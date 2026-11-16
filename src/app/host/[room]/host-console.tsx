@@ -23,16 +23,18 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
 
   if (status === "denied") {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
-        <h1 className="font-display text-3xl font-black">{denial === "room-not-found" ? "Room not found" : "Not your room"}</h1>
-        <p className="text-muted">
-          {denial === "room-not-found"
-            ? "This room does not exist."
-            : "This phone is not the moderator for this room. Use the recovery code on the moderator home page to take over."}
-        </p>
-        <Link href="/host" className="btn-primary">
-          Moderator home
-        </Link>
+      <main className="auth-page">
+        <div className="auth-card team-card">
+          <h1 className="font-display text-3xl">{denial === "room-not-found" ? "Room not found" : "Not your room"}</h1>
+          <p className="text-muted">
+            {denial === "room-not-found"
+              ? "This room does not exist."
+              : "This phone is not the moderator for this room. Use the recovery code on the moderator home page to take over."}
+          </p>
+          <Link href="/host" className="btn-primary">
+            Moderator home
+          </Link>
+        </div>
       </main>
     );
   }
@@ -52,9 +54,9 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
     <main className="flex min-h-dvh flex-col pb-44">
       <TopBar view={view} online={online} />
       <div className="mx-auto flex w-full max-w-xl flex-col gap-3 p-3">
-        {!online && <p className="rounded-xl border-2 border-strike bg-paper p-3 text-sm font-semibold text-strike">↻ Reconnecting. Controls are paused.</p>}
+        {!online && <p className="alert-error">↻ Reconnecting. Controls are paused.</p>}
         {error && (
-          <button onClick={() => setError(null)} className="rounded-xl border-2 border-strike bg-paper p-3 text-left text-sm font-semibold text-strike">
+          <button onClick={() => setError(null)} className="alert-error w-full text-left">
             ✕ {error} <span className="font-normal text-muted">(tap to dismiss)</span>
           </button>
         )}
@@ -104,12 +106,12 @@ function phaseLabel(s: GameState): string {
 function TopBar({ view, online }: { view: HostView; online: boolean }) {
   const s = view.state;
   return (
-    <header className="sticky top-0 z-20 border-b-2 border-line bg-paper pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-xl flex-col gap-2 px-3 py-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate font-display text-lg font-black">{phaseLabel(s)}</span>
+          <span className="badge-gold truncate !text-sm">{phaseLabel(s)}</span>
           <span className="flex shrink-0 items-center gap-2 text-sm">
-            <span className="font-display font-black tracking-widest text-royal">{s.code}</span>
+            <span className="rounded-full border border-line px-2.5 py-0.5 font-mono font-semibold tracking-widest text-muted">{s.code}</span>
             <span className={`font-semibold ${online ? "text-success" : "text-strike"}`}>{online ? "● Live" : "↻ Offline"}</span>
           </span>
         </div>
@@ -118,7 +120,7 @@ function TopBar({ view, online }: { view: HostView; online: boolean }) {
             const team = s.teams[t];
             const connected = view.presence[t];
             return (
-              <div key={t} className={`flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 ${TEAM_FILL[t]}`}>
+              <div key={t} className={`flex items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 ${TEAM_FILL[t]}`}>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold">{team.name}</span>
                   <span className="block text-xs font-semibold opacity-90">{!team.claimed ? (team.named === false ? "○ Not joined" : "○ No phone") : connected ? "● Phone on" : "↻ Phone off"}</span>
@@ -135,7 +137,7 @@ function TopBar({ view, online }: { view: HostView; online: boolean }) {
 
 function ActionBar({ children, hint }: { children: React.ReactNode; hint?: React.ReactNode }) {
   return (
-    <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-paper px-3 pt-3">
+    <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 px-3 pt-3 shadow-[0_-6px_20px_#0f172a0d] backdrop-blur">
       <div className="mx-auto flex max-w-xl flex-col gap-2">
         {hint && <div className="text-center text-sm font-semibold text-muted">{hint}</div>}
         <div className="flex gap-2 [&>*]:flex-1">{children}</div>
@@ -333,7 +335,7 @@ function LobbyPanel({ s, run }: { s: GameState; run: Run }) {
 function BuzzerStatus({ s, run, fo }: { s: GameState; run: Run; fo: FaceoffState }) {
   if (fo.first) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-xl border-2 border-line bg-canvas p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-line bg-canvas p-3">
       <p className="font-semibold" role="status">
         {fo.buzzed ? (
           <>
@@ -378,7 +380,7 @@ function FaceoffPanel({ s, run }: { s: GameState; run: Run }) {
       <QuestionCard label="Read aloud" text={q.prompt}>
         {downLine ? (
           !fo.first && (
-            <p className="rounded-xl border-2 border-line bg-canvas p-3 font-semibold" role="status">
+            <p className="rounded-xl border border-line bg-canvas p-3 font-semibold" role="status">
               Both missed. Go down the line: take one answer from the next player on each team, alternating, until someone finds an
               answer on the board.{" "}
               {RULES.faceoffDownLineFirstAnswerWins ? "That team wins the face-off." : "The other side then gets one chance to beat it."}
@@ -609,7 +611,7 @@ function FmSetupPanel({ s, run }: { s: GameState; run: Run }) {
           <input id="p2" className="input" value={p2} onChange={(e) => setP2(e.target.value)} maxLength={40} />
         </div>
       </div>
-      <label className="flex min-h-12 items-start gap-3 rounded-xl border-2 border-line p-3">
+      <label className="flex min-h-12 items-start gap-3 rounded-xl border border-line p-3">
         <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={away} onChange={(e) => setAway(e.target.checked)} />
         <span>Player 2 is out of hearing range and cannot see the board.</span>
       </label>
@@ -817,7 +819,7 @@ function FmRevealPanel({ s, run }: { s: GameState; run: Run }) {
           {fm.won ? <span className="text-success"> ✓ Won</span> : ""}
         </p>
         {done && fm.turn === 0 && fm.p1Hidden && (
-          <label className="flex min-h-12 items-start gap-3 rounded-xl border-2 border-line p-3">
+          <label className="flex min-h-12 items-start gap-3 rounded-xl border border-line p-3">
             <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={back} onChange={(e) => setBack(e.target.checked)} />
             <span>Player 2 is back and player 1&apos;s answers are hidden.</span>
           </label>

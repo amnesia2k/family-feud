@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import FixturesClient from "./fixtures-client.tsx";
 
-export const metadata: Metadata = { title: "Fixtures · Family Feud" };
+export const metadata: Metadata = pageMeta({ title: "Fixtures", description: "Design fixtures.", index: false });
 
 /** Development-only gallery of every board and buzzer state. */
 export default function Page() {

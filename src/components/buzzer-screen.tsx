@@ -85,7 +85,7 @@ export function BuzzerScreen({
 
       <footer className="safe-bottom grid grid-cols-2 gap-3 px-4 pt-2">
         {(["A", "B"] as const).map((t) => (
-          <div key={t} className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper p-2">
+          <div key={t} className="flex items-center gap-2 rounded-xl border border-line bg-paper p-2">
             <span className={`h-8 w-2 shrink-0 rounded-full ${t === "A" ? "bg-royal" : "bg-gold"}`} />
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{view.teams[t].name}</div>

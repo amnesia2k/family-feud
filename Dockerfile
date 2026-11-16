@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN npm install -g bun@1.3.12 && bun install --frozen-lockfile
 COPY . .
+# Public address baked into canonical links, the sitemap and share images.
+ARG SITE_URL=""
+ENV SITE_URL=$SITE_URL
 RUN bun run build
 
 FROM node:22-bookworm-slim

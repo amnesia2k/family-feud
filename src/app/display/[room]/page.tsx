@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/site";
 import { Suspense } from "react";
 import Display from "./display.tsx";
 
-export const metadata: Metadata = { title: "Board · Family Feud" };
+export const metadata: Metadata = pageMeta({ title: "Game board", description: "The shared game board for this room.", index: false });
 
 export default function Page({ params }: PageProps<"/display/[room]">) {
   return (

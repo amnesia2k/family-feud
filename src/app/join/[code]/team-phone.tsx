@@ -133,7 +133,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
                 Already joined: <strong className="text-ink">{joined.map((t) => info.teams[t].name).join(", ")}</strong>
               </p>
             )}
-            {error && <p className="rounded-xl border-2 border-strike bg-paper p-3 text-sm font-semibold text-strike">✕ {error}</p>}
+            {error && <p className="alert-error">✕ {error}</p>}
             <button className="btn-primary w-full text-lg" disabled={!teamName.trim() || claiming !== null}>
               {claiming === "new" ? "Joining…" : "Join game"}
             </button>
@@ -147,7 +147,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
               <>
                 <h1 className="font-display text-3xl font-black">Rejoin your team</h1>
                 <p className="text-muted">The moderator released this team&apos;s buzzer. Tap your team to take it over.</p>
-                {error && <p className="w-full rounded-xl border-2 border-strike bg-paper p-3 text-sm font-semibold text-strike">✕ {error}</p>}
+                {error && <p className="w-full alert-error">✕ {error}</p>}
               </>
             )}
             {rejoin.map((t) => (
@@ -166,7 +166,11 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-5 p-6 text-center">{children}</main>;
+  return (
+    <main className="auth-page">
+      <div className="auth-card team-card items-center text-center">{children}</div>
+    </main>
+  );
 }
 
 function Buzzer({ roomId, team }: { roomId: string; team: TeamId }) {

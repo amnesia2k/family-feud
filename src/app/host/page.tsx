@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppShell, PageTitle } from "@/components/app-shell";
 import { Select } from "@/components/select.tsx";
+import { SiteIcon } from "@/components/site-icon";
 import { api } from "@/lib/client.ts";
 
 interface PackSummary {
@@ -78,23 +80,38 @@ export default function HostHome() {
   const selected = session?.packs.find((p) => p.id === packId);
 
   return (
-    <main className="flex flex-col pb-[env(safe-area-inset-bottom)]">
-      <header className="surface-dark bg-royal px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-5 text-white">
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-          <Link href="/" className="font-display text-2xl font-black">
-            Family Feud
-          </Link>
-          <Link href="/host/packs" className="btn-secondary !min-h-11 text-sm">
-            ✎ Question packs
-          </Link>
+    <AppShell>
+      <PageTitle
+        title="Host a game"
+        subtitle="Pick a question pack, open a room, and put the board on screen."
+        actions={
+          <>
+            <Link href="/host/packs" className="pill">
+              <SiteIcon name="book" /> Question packs
+            </Link>
+            <Link href="/how-to-play" className="pill pill-blue">
+              <SiteIcon name="help" /> How to play
+            </Link>
+          </>
+        }
+      />
+
+      {error && (
+        <p className="alert-error" role="alert">
+          <SiteIcon name="alert" /> {error}
+        </p>
+      )}
+
+      <form onSubmit={create} className="panel panel-warm flex flex-col gap-5">
+        <div className="flex items-center gap-4">
+          <span className="panel-icon" aria-hidden="true">
+            <SiteIcon name="play" />
+          </span>
+          <div>
+            <h2>New game</h2>
+            <p className="text-muted">Teams name themselves when they scan the QR code on the board.</p>
+          </div>
         </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 p-4">
-
-      {error && <p className="rounded-xl border-2 border-strike bg-paper p-3 text-sm font-semibold text-strike">✕ {error}</p>}
-
-      <form onSubmit={create} className="card flex flex-col gap-4">
-        <h1 className="font-display text-2xl font-black">New game</h1>
         <div>
           <label className="label" htmlFor="pack">
             Question pack
@@ -113,9 +130,8 @@ export default function HostHome() {
               disabled: !p.playable,
             }))}
           />
-          {selected?.practice && <p className="mt-1 text-sm text-muted">ⓘ Practice counts: written for rehearsal, not from a real survey.</p>}
+          {selected?.practice && <p className="mt-2 text-sm text-muted">Practice counts: written for rehearsal, not from a real survey.</p>}
         </div>
-        <p className="rounded-xl bg-sky-tint p-3 text-sm">ⓘ Teams name themselves when they scan the QR code on the board.</p>
         <div>
           <label className="label" htmlFor="prize">
             Fast Money prize (optional)
@@ -123,30 +139,47 @@ export default function HostHome() {
           <input id="prize" className="input" value={prize} onChange={(e) => setPrize(e.target.value)} placeholder="Bragging rights" maxLength={80} />
         </div>
         <button className="btn-primary w-full text-lg" disabled={busy || !packId}>
+          <SiteIcon name="play" className="h-5 w-5" />
           {busy ? "Creating…" : "Create room"}
         </button>
       </form>
 
       {session && session.rooms.length > 0 && (
-        <section className="card flex flex-col gap-2">
-          <h2 className="font-display text-xl font-black">Your rooms</h2>
+        <section className="panel flex flex-col gap-3">
+          <h2>Your rooms</h2>
           {session.rooms.map((r) => (
-            <Link key={r.id} href={`/host/${r.id}`} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-line p-3 hover:border-royal">
-              <span>
-                <span className="font-display font-black text-royal">{r.code}</span> · {r.teams[0]} vs {r.teams[1]}
-                <span className="block text-sm text-muted">
+            <Link
+              key={r.id}
+              href={`/host/${r.id}`}
+              className="flex min-h-14 items-center justify-between gap-3 rounded-[10px] border border-line p-3 transition-colors hover:border-royal hover:bg-sky-tint"
+            >
+              <span className="min-w-0">
+                <span className="badge-gold mr-2 font-mono">{r.code}</span>
+                <span className="font-display font-semibold">
+                  {r.teams[0]} vs {r.teams[1]}
+                </span>
+                <span className="mt-1 block text-sm text-muted">
                   {r.packName} · {r.stage} · {r.scores[0]}–{r.scores[1]}
                 </span>
               </span>
-              <span className="shrink-0 font-semibold text-royal">Resume →</span>
+              <span className="flex shrink-0 items-center gap-1 font-display font-semibold text-royal">
+                Resume <SiteIcon name="arrow" className="h-4 w-4" />
+              </span>
             </Link>
           ))}
         </section>
       )}
 
-      <form onSubmit={doRecover} className="card flex flex-col gap-3">
-        <h2 className="font-display text-xl font-black">Recover a room on this phone</h2>
-        <p className="text-sm text-muted">Lost the moderator phone? Enter the room code and the recovery code shown when the room was created.</p>
+      <form onSubmit={doRecover} className="panel flex flex-col gap-4">
+        <div className="flex items-center gap-4">
+          <span className="panel-icon panel-icon-gold" aria-hidden="true">
+            <SiteIcon name="key" />
+          </span>
+          <div>
+            <h2 className="panel-heading-sm">Recover a room on this phone</h2>
+            <p className="text-sm text-muted">Lost the moderator phone? Enter the room code and the recovery code shown when the room was created.</p>
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <input className="input uppercase" aria-label="Room code" placeholder="Room code" value={recover.code} onChange={(e) => setRecover({ ...recover, code: e.target.value })} />
           <input
@@ -161,7 +194,6 @@ export default function HostHome() {
           Recover
         </button>
       </form>
-      </div>
-    </main>
+    </AppShell>
   );
 }

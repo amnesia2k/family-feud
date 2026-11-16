@@ -20,22 +20,21 @@ const multLabel = MULT.map((m) => `${m}×`).join(", ");
 
 export default function HowToPlay() {
   return (
-    <main className="flex min-h-dvh flex-col">
-      <header className="surface-dark bg-royal px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10 text-white">
-        <div className="mx-auto flex max-w-2xl flex-col gap-4">
-          <Link href="/" className="w-fit text-sm font-semibold underline underline-offset-4">
-            ← Family Feud
-          </Link>
-          <h1 className="font-display text-5xl leading-none font-black sm:text-6xl">How to play</h1>
-          <p className="text-lg">
-            Two teams try to guess the most popular answers to questions asked of {RULES.surveySize} people. The format
-            follows the Family Feud TV show. The moderator judges what players say out loud. The app keeps the score, the
-            buzzers, the strikes, and the clocks.
-          </p>
-        </div>
-      </header>
+    <main className="landing rules-page">
+      <div className="surface-dark home-hero">
+        <nav className="home-nav" aria-label="Main navigation">
+          <Link href="/" className="home-brand">Family Feud.</Link>
+          <div className="flex items-center gap-3"><Link href="/join" className="btn-secondary">Join a game</Link><Link href="/host" className="btn-gold">Host a game</Link></div>
+        </nav>
+        <header className="hero-content rules-hero">
+          <span className="hero-badge">The guide to game night</span>
+          <h1>Learn the rules.<br /><span>Own the board.</span></h1>
+          <p className="hero-description">Two teams. {RULES.surveySize} survey answers. A room full of big guesses. Here is how to take your team from the first buzzer to Fast Money.</p>
+          <a href="#game-guide" className="btn-gold hero-cta">Let&apos;s play</a>
+        </header>
+      </div>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-6 py-10">
+      <div id="game-guide" className="rules-content">
         <Section title="The game at a glance">
           <Table
             head={["Stage", "How it works"]}
@@ -56,7 +55,7 @@ export default function HowToPlay() {
         <Section title="1. Set up the room">
           <Steps>
             <li>
-              The moderator picks a question pack, names the two teams, and can add an optional Fast Money prize. The prize can be anything,
+              The moderator picks a question pack and can add an optional Fast Money prize. The prize can be anything,
               like pizza night or bragging rights.
             </li>
             <li>Open the board link on a laptop or projector and go fullscreen. The board only shows what the room is allowed to see.</li>
@@ -236,8 +235,8 @@ export default function HowToPlay() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-display text-3xl leading-tight font-black">{title}</h2>
+    <section className="rule-section flex flex-col gap-5">
+      <h2 className="font-display text-3xl leading-tight font-bold text-royal">{title}</h2>
       {children}
     </section>
   );
@@ -253,12 +252,12 @@ function Note({ children }: { children: ReactNode }) {
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border-2 border-line bg-paper">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
       <table className="w-full text-left text-sm">
-        <thead className="bg-stage text-white">
+        <thead className="bg-sky-tint text-royal">
           <tr>
             {head.map((h) => (
-              <th key={h} scope="col" className="px-3 py-2 font-display font-black">
+              <th key={h} scope="col" className="px-4 py-4 font-display font-black">
                 {h}
               </th>
             ))}
@@ -266,14 +265,14 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row[0]} className="border-t-2 border-line align-top">
+            <tr key={row[0]} className="border-t border-line align-top">
               {row.map((cell, i) =>
                 i === 0 ? (
-                  <th key={i} scope="row" className="px-3 py-2 font-semibold whitespace-nowrap">
+                  <th key={i} scope="row" className="px-4 py-4 font-semibold whitespace-nowrap">
                     {cell}
                   </th>
                 ) : (
-                  <td key={i} className="px-3 py-2">
+                  <td key={i} className="px-4 py-4">
                     {cell}
                   </td>
                 ),

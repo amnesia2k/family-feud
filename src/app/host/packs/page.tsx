@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AppShell, PageTitle } from "@/components/app-shell";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { SiteIcon } from "@/components/site-icon";
 import { api } from "@/lib/client.ts";
 import type { Pack } from "@/shared/types.ts";
 
@@ -56,25 +58,28 @@ export default function PacksPage() {
   }
 
   return (
-    <main className="flex flex-col pb-16">
-      <header className="surface-dark bg-royal px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-5 text-white">
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-          <h1 className="font-display text-3xl font-black">Question packs</h1>
-          <Link href="/host" className="btn-secondary !min-h-11 text-sm">
-            ← Host
-          </Link>
-        </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 p-4">
-      <p className="text-sm text-muted">Packs are private to this phone. A game freezes a copy of its pack when the room is created, so later edits never change a running game.</p>
-      {error && <p className="rounded-xl border-2 border-strike bg-paper p-3 text-sm font-semibold text-strike">✕ {error}</p>}
+    <AppShell>
+      <PageTitle title="Question packs" subtitle="Packs live on this phone. A game freezes a copy when its room is created, so later edits never change a running game." />
+      {error && (
+        <p className="alert-error" role="alert">
+          <SiteIcon name="alert" /> {error}
+        </p>
+      )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <button className="btn-primary" onClick={() => create({ kind: "blank" })}>
-          + New pack
+      <div className="grid gap-4 sm:grid-cols-2">
+        <button className="choice-card choice-card-blue" onClick={() => create({ kind: "blank" })}>
+          <span className="panel-icon" aria-hidden="true">
+            <SiteIcon name="plus" />
+          </span>
+          <span className="panel-heading">New pack</span>
+          <span className="text-muted">Write your own questions, answers, and survey counts.</span>
         </button>
-        <button className="btn-secondary" onClick={() => fileRef.current?.click()}>
-          Import JSON file
+        <button className="choice-card choice-card-gold" onClick={() => fileRef.current?.click()}>
+          <span className="panel-icon panel-icon-gold" aria-hidden="true">
+            <SiteIcon name="upload" />
+          </span>
+          <span className="panel-heading">Import JSON</span>
+          <span className="text-muted">Load a pack file exported from this app.</span>
         </button>
         <input
           ref={fileRef}
@@ -89,63 +94,81 @@ export default function PacksPage() {
         />
       </div>
 
-      <ul className="flex flex-col gap-2">
-        {packs?.map((p) => (
-          <li key={p.id} className="card flex flex-wrap items-center justify-between gap-3 !p-3">
-            <div className="min-w-0">
-              <div className="font-display font-black break-words">{p.name}</div>
-              <div className="text-sm">
-                {p.playable ? <span className="font-semibold text-success">✓ Ready to play</span> : <span className="font-semibold text-strike">✕ {p.errors} issue{p.errors === 1 ? "" : "s"} to fix</span>}
-                {p.builtIn && <span className="text-muted"> · built-in</span>}
-                {p.practice && <span className="text-muted"> · practice counts</span>}
+      <section className="flex flex-col gap-3" aria-labelledby="packs-heading">
+        <h2 id="packs-heading" className="font-display text-2xl font-bold">
+          Your packs
+        </h2>
+        {!packs && !error && <p className="text-muted">Loading packs…</p>}
+        <ul className="flex flex-col gap-3">
+          {packs?.map((p) => (
+            <li key={p.id} className="panel flex flex-wrap items-center justify-between gap-3 !p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${p.builtIn ? "bg-gold-tint text-gold-edge" : "bg-royal-tint text-royal"}`} aria-hidden="true">
+                  <SiteIcon name="book" className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-display text-lg font-semibold break-words">{p.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    {p.playable ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-success">
+                        <SiteIcon name="check" className="h-4 w-4" /> Ready to play
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-medium text-strike">
+                        <SiteIcon name="alert" className="h-4 w-4" /> {p.errors} issue{p.errors === 1 ? "" : "s"} to fix
+                      </span>
+                    )}
+                    {p.builtIn && <span className="badge-gold">Built-in</span>}
+                    {p.practice && <span className="text-muted">Practice counts</span>}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              {p.builtIn ? (
-                <>
-                  <Link href={`/host/packs/${p.id}`} className="btn-secondary !min-h-11 text-sm">
-                    View
-                  </Link>
-                  <button className="btn-secondary !min-h-11 text-sm" onClick={() => create({ kind: "copy", id: p.id })}>
-                    Duplicate
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link href={`/host/packs/${p.id}`} className="btn-secondary !min-h-11 text-sm">
-                    Edit
-                  </Link>
-                  <button
-                    className="btn-secondary !min-h-11 text-sm"
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: `Delete “${p.name}”?`,
-                        body: "The pack is removed from this phone. Games already using it keep their own copy.",
-                        confirmLabel: "Delete",
-                      });
-                      if (!ok) return;
-                      await api(`/api/host/packs/${p.id}`, { method: "DELETE" });
-                      void load();
-                    }}
-                  >
-                    Delete
-                  </button>
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+              <div className="flex shrink-0 gap-2">
+                {p.builtIn ? (
+                  <>
+                    <Link href={`/host/packs/${p.id}`} className="pill">
+                      <SiteIcon name="eye" /> View
+                    </Link>
+                    <button className="pill" onClick={() => create({ kind: "copy", id: p.id })}>
+                      <SiteIcon name="copy" /> Duplicate
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link href={`/host/packs/${p.id}`} className="pill">
+                      <SiteIcon name="edit" /> Edit
+                    </Link>
+                    <button
+                      className="pill pill-danger"
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: `Delete “${p.name}”?`,
+                          body: "The pack is removed from this phone. Games already using it keep their own copy.",
+                          confirmLabel: "Delete",
+                        });
+                        if (!ok) return;
+                        await api(`/api/host/packs/${p.id}`, { method: "DELETE" });
+                        void load();
+                      }}
+                    >
+                      <SiteIcon name="trash" /> Delete
+                    </button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <details className="card">
-        <summary className="cursor-pointer font-display font-black">Paste pack JSON</summary>
+      <details className="panel">
+        <summary className="cursor-pointer font-display text-lg font-semibold">Paste pack JSON</summary>
         <textarea aria-label="Pack JSON" className="input mt-3 h-40 font-mono text-sm" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder='{"name": "...", "main": [...], ...}' />
-        <button className="btn-secondary mt-2 w-full" disabled={!paste.trim()} onClick={() => importText(paste)}>
+        <button className="btn-secondary mt-3 w-full" disabled={!paste.trim()} onClick={() => importText(paste)}>
           Import
         </button>
       </details>
-      </div>
       {confirmDialog}
-    </main>
+    </AppShell>
   );
 }

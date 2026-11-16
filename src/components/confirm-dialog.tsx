@@ -76,7 +76,7 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
       onClick={(e) => e.target === e.currentTarget && finish(false)}
       className="dialog-pop m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible bg-transparent p-0 text-ink backdrop:bg-stage/70"
     >
-      <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] border-2 border-line bg-paper p-5 shadow-[0_4px_0_var(--color-line)]">
+      <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-line bg-paper p-5 shadow-[0_4px_0_var(--color-line)]">
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useMemo, useState } from "react";
+import { AppShell, PageTitle } from "@/components/app-shell";
 import { Board, Stage } from "@/components/board.tsx";
+import { SiteIcon } from "@/components/site-icon";
 import { api } from "@/lib/client.ts";
 import {
   SECTION_LABEL,
@@ -98,29 +100,36 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
   const req = SECTION_REQUIREMENTS[section];
 
   return (
-    <main className="flex min-h-dvh flex-col">
-      <header className="surface-dark bg-royal px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 text-white">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
-          <Link href="/host/packs" className="font-semibold">
-            ← Packs
-          </Link>
-          <div className="flex gap-2">
-            <button className="btn-secondary !min-h-11 text-sm" onClick={exportJson}>
-              Export JSON
+    <AppShell>
+      <PageTitle
+        title={builtIn ? "View pack" : "Pack builder"}
+        subtitle={builtIn ? "Built-in packs are read-only." : "Write your boards step by step. Answers rank by survey count."}
+        actions={
+          <>
+            <Link href="/host/packs" className="pill">
+              <SiteIcon name="back" /> All packs
+            </Link>
+            <button className="pill" onClick={exportJson}>
+              <SiteIcon name="download" /> Export JSON
             </button>
             {builtIn && (
-              <button className="btn-gold !min-h-11 text-sm" onClick={duplicate}>
-                Duplicate to edit
+              <button className="pill pill-blue" onClick={duplicate}>
+                <SiteIcon name="copy" /> Duplicate to edit
               </button>
             )}
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-3">
-        {builtIn && <p className="rounded-xl border-2 border-royal bg-sky-tint p-3 text-sm">ⓘ Built-in packs are read-only. Duplicate this one to make your own version.</p>}
+      <div className="flex flex-1 flex-col gap-5">
+        {builtIn && (
+          <p className="alert-info">
+            <SiteIcon name="info" /> Built-in packs are read-only. Duplicate this one to make your own version.
+          </p>
+        )}
 
-        <section className="card flex flex-col gap-3">
+        <section className="panel panel-warm flex flex-col gap-4">
+          <h2>Pack details</h2>
           <div>
             <label className="label" htmlFor="pname">
               Pack name
@@ -141,7 +150,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
           </label>
         </section>
 
-        <nav className="sticky top-0 z-10 -mx-3 grid grid-cols-3 gap-2 border-b-2 border-line bg-canvas px-3 py-2" aria-label="Pack sections">
+        <nav className="sticky top-16 z-10 grid grid-cols-3 gap-1 rounded-[12px] border border-line bg-canvas p-1" aria-label="Pack sections">
           {(["main", "suddenDeath", "fastMoney"] as const).map((sec) => {
             const n = issues.filter((i) => i.section === sec && i.level === "error").length;
             const active = section === sec;
@@ -150,7 +159,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
                 key={sec}
                 onClick={() => setSection(sec)}
                 aria-current={active}
-                className={`flex min-h-12 items-center justify-center gap-1 rounded-xl border-2 px-2 text-sm font-bold ${active ? "border-royal bg-royal text-white" : "border-line bg-paper"}`}
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[9px] px-2 font-display text-sm font-semibold transition-colors ${active ? "bg-royal text-white" : "text-ink hover:bg-paper"}`}
               >
                 {SECTION_LABEL[sec]}
                 {n > 0 && <span className={`rounded-full px-1.5 text-xs ${active ? "bg-paper text-strike" : "bg-strike text-white"}`}>{n}</span>}
@@ -174,13 +183,13 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
           />
         ))}
         {!builtIn && pack[section].length < req.max && (
-          <button className="btn-secondary" onClick={() => update((p) => ({ ...p, [section]: [...p[section], blankQuestion()] }))}>
-            + Add {SECTION_LABEL[section]} question
+          <button className="btn-primary w-full" onClick={() => update((p) => ({ ...p, [section]: [...p[section], blankQuestion()] }))}>
+            <SiteIcon name="plus" className="h-5 w-5" /> Add {SECTION_LABEL[section]} question
           </button>
         )}
 
         {issues.filter((i) => i.index === undefined).length > 0 && (
-          <ul className="card flex flex-col gap-1 text-sm">
+          <ul className="panel flex flex-col gap-1 text-sm">
             {issues
               .filter((i) => i.index === undefined)
               .map((i, n) => (
@@ -194,8 +203,8 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
       </div>
 
       {!builtIn && (
-        <div className="safe-bottom sticky bottom-0 z-20 border-t-2 border-line bg-paper px-3 pt-3">
-          <div className="mx-auto flex max-w-2xl items-center gap-3">
+        <div className="safe-bottom sticky bottom-3 z-20 rounded-[14px] border border-line bg-paper px-4 pt-3 shadow-[0_8px_24px_#0f172a14]">
+          <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 text-sm font-semibold" role="status" aria-live="polite">
               {save.kind === "saving" ? (
                 <span className="text-muted">Saving…</span>
@@ -218,12 +227,12 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
               )}
             </p>
             <button className="btn-primary shrink-0" disabled={save.kind === "saving" || !dirty} onClick={doSave}>
-              Save draft
+              <SiteIcon name="check" className="h-5 w-5" /> Save draft
             </button>
           </div>
         </div>
       )}
-    </main>
+    </AppShell>
   );
 }
 
@@ -288,12 +297,12 @@ function QuestionEditor({
   const questionErrors = issues.filter((i) => i.level === "error");
 
   return (
-    <section className={`card flex flex-col gap-3 ${questionErrors.length ? "!border-strike" : ""}`}>
+    <section className={`panel panel-warm flex flex-col gap-4 ${questionErrors.length ? "!border-strike" : ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display text-lg font-black">{title}</h3>
+        <h3 className="font-display text-xl font-bold">{title}</h3>
         {onRemove && !readOnly && (
-          <button className="btn-secondary !min-h-10 text-sm text-strike" onClick={onRemove}>
-            Remove question
+          <button className="pill pill-danger" onClick={onRemove}>
+            <SiteIcon name="trash" /> Remove question
           </button>
         )}
       </div>
@@ -319,19 +328,19 @@ function QuestionEditor({
           const tiedDown = r < ranked.length - 1 && ranked[r + 1].points === a.points;
           const tied = tiedUp || tiedDown;
           return (
-            <div key={a.id} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
+            <div key={a.id} className="flex flex-col gap-2 rounded-[12px] border border-line bg-paper p-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold">
-                  Rank <span className="font-display text-base font-black text-royal">{r + 1}</span>
+                <span className="flex items-center text-sm font-bold">
+                  <span className="rank-chip">#{r + 1}</span>
                   {tied && <span className="ml-2 rounded bg-gold px-1.5 py-0.5 text-xs text-ink">Tied count</span>}
                 </span>
                 {!readOnly && (
                   <button
-                    className="text-sm font-semibold text-strike"
+                    className="grid h-9 w-9 place-items-center rounded-lg text-strike hover:bg-[#fef2f2]"
                     onClick={() => onChange({ ...q, answers: q.answers.filter((x) => x.id !== a.id) })}
                     aria-label={`Remove answer ${a.label || r + 1}`}
                   >
-                    Remove
+                    <SiteIcon name="trash" className="h-5 w-5" />
                   </button>
                 )}
               </div>
@@ -409,7 +418,7 @@ function QuestionEditor({
       )}
 
       <div>
-        <div className="h-3 overflow-hidden rounded-full border-2 border-line bg-canvas">
+        <div className="h-3 overflow-hidden rounded-full border border-line bg-canvas">
           <div className={`h-full ${over ? "bg-strike" : "bg-royal"}`} style={{ width: `${Math.min(100, total)}%` }} />
         </div>
         <p className={`mt-1 text-sm font-semibold ${over ? "text-strike" : ""}`}>
