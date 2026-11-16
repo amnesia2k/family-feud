@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka } from "next/font/google";
+import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // One rounded family across the app, matching the reference: regular weights
@@ -7,8 +8,31 @@ import "./globals.css";
 const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Family Feud",
-  description: "A host-led survey showdown for two teams, phone buzzers, and a projected board.",
+  metadataBase: SITE_URL,
+  title: {
+    default: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  category: "games",
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
+    description: SITE_DESCRIPTION,
+    images: [SHARE_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
+    description: SITE_DESCRIPTION,
+    images: [SHARE_IMAGE.url],
+  },
+  robots: { index: true, follow: true },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

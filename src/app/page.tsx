@@ -1,5 +1,38 @@
-import { SiteIcon } from "@/components/site-icon";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteIcon } from "@/components/site-icon";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, shareTags } from "@/lib/site";
+
+const TITLE = `${SITE_NAME}: Host a Game Night with Phone Buzzers`;
+
+export const metadata: Metadata = shareTags("/", TITLE, SITE_DESCRIPTION);
+
+const faqs = [
+  ["What do we need to play?", "A moderator's phone, one phone per team, and a laptop connected to a TV or projector for the shared board."],
+  ["Can I bring my own questions?", "Yes. Open Question packs from the host screen to write and save your own questions, answers, and survey counts."],
+  ["How do teams join?", "Scan the QR code on the lobby screen or enter its room code. Then claim an available team slot."],
+  ["Who controls the game?", "The moderator reads questions, judges spoken answers, reveals the board, and runs the rounds from a separate private screen."],
+];
+
+// Structured data so search engines understand the app and can show the FAQ.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      name: SITE_NAME,
+      url: SITE_URL.href,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "GameApplication",
+      operatingSystem: "Any (runs in the browser)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+    },
+  ],
+};
 
 const steps = [
   ["01", "Set the stage", "Pick a question pack or write your own. Create a room and get ready to host.", "game"],
@@ -15,6 +48,7 @@ const devices = [
 export default function Home() {
   return (
     <main className="landing">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="surface-dark home-hero">
         <nav className="home-nav" aria-label="Main navigation">
           <Link href="/" className="home-brand">Family Feud<span aria-hidden="true">.</span></Link>
@@ -67,12 +101,7 @@ export default function Home() {
       </section>
       <section className="home-section home-faq" aria-labelledby="faq-heading">
         <h2 id="faq-heading">Before the first buzzer</h2>
-        {[
-          ["What do we need to play?", "A moderator's phone, one phone per team, and a laptop connected to a TV or projector for the shared board."],
-          ["Can I bring my own questions?", "Yes. Open Question packs from the host screen to write and save your own questions, answers, and survey counts."],
-          ["How do teams join?", "Scan the QR code on the lobby screen or enter its room code. Then claim an available team slot."],
-          ["Who controls the game?", "The moderator reads questions, judges spoken answers, reveals the board, and runs the rounds from a separate private screen."],
-        ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}
+        {faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}
       </section>
       <footer className="home-footer"><Link href="/" className="home-brand">Family Feud.</Link><Link href="/host">Host a game</Link><Link href="/join">Join a team</Link><Link href="/how-to-play">How to play</Link></footer>
     </main>

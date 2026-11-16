@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { pageMeta } from "@/lib/site";
 import { RULES } from "@/shared/rules.ts";
 
 // Every number on this page comes from RULES, so the guide cannot drift from
 // what the engine enforces. House rulings that differ from the TV format are
 // listed at the bottom and mirror docs/rules-decisions.md.
 
-export const metadata: Metadata = {
-  title: "How to play · Family Feud",
-  description: "Rules for the face-off, board play, steals, Sudden Death, and Fast Money, as the app runs them.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "How to Play Family Feud: Rules & Fast Money",
+  description:
+    "Learn how to play Family Feud: the face-off, playing or passing the board, strikes and steals, round multipliers, Sudden Death, and the Fast Money bonus round.",
+  path: "/how-to-play",
+});
 
 const [P1_SECONDS, P2_SECONDS] = RULES.fastMoneySeconds;
 const MULT = RULES.multipliers;

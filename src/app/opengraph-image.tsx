@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 
 // The preview card for links shared on WhatsApp, X, Facebook, Slack, etc.
@@ -7,10 +8,27 @@ export const alt = "Family Feud: host a survey showdown with phone buzzers and a
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// The app's display font (Fredoka Bold, SIL Open Font License), read at build time.
-const font = await readFile(join(process.cwd(), "src/app/_og/Fredoka-Bold.ttf"));
+/**
+ * The app's display font (Fredoka Bold, SIL Open Font License), in public/ so
+ * it ships in the production image too.
+ *
+ * Read inside a cached function, never at module load: Next imports this
+ * module at runtime to build every page's metadata, and a failed top-level
+ * read crashed every room page. A missing file falls back to the built-in
+ * font instead of failing. 'use cache' keeps the card prerendered at build.
+ */
+async function loadFont(): Promise<Uint8Array | null> {
+  "use cache";
+  cacheLife("max");
+  try {
+    return new Uint8Array(await readFile(join(process.cwd(), "public/fonts/Fredoka-Bold.ttf")));
+  } catch {
+    return null;
+  }
+}
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const font = await loadFont();
   const tiles = [
     ["1", "38"],
     ["2", "24"],
@@ -28,7 +46,7 @@ export default function OpengraphImage() {
           padding: "0 80px",
           gap: 64,
           color: "white",
-          fontFamily: "Fredoka",
+          fontFamily: font ? "Fredoka" : undefined,
           textShadow: "0 3px 12px rgba(11, 26, 92, 0.35)",
           backgroundColor: "#0055ff",
           backgroundImage: "linear-gradient(135deg, #1f5bff 0%, #6b62ff 30%, #c46cf5 55%, #ec8fa6 78%, #ffbf00 100%)",
@@ -65,6 +83,6 @@ export default function OpengraphImage() {
         </div>
       </div>
     ),
-    { ...size, fonts: [{ name: "Fredoka", data: font, weight: 700, style: "normal" }] },
+    { ...size, fonts: font ? [{ name: "Fredoka", data: font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLength) as ArrayBuffer, weight: 700, style: "normal" }] : undefined },
   );
 }

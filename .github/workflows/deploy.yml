@@ -73,8 +73,38 @@ jobs:
           file: Dockerfile
           tags: ${{ env.IMAGE_NAME }}
           load: true
+          # Public site address for SEO (canonical links, sitemap, share
+          # images). Set it under Settings > Secrets and variables > Variables.
+          build-args: |
+            SITE_URL=${{ vars.SITE_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Run the exact image we're about to ship and load every kind of page.
+      # Room pages render at request time, so build-time checks can't catch
+      # runtime crashes there (a missing file once broke every room page).
+      - name: Smoke Test Docker Image
+        run: |
+          docker run -d --name ff-smoke -p 3999:3999 -e PORT=3999 -e HOST=0.0.0.0 "$IMAGE_NAME"
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:3999/healthz > /dev/null && break
+            sleep 2
+          done
+          fail=0
+          for p in / /how-to-play /host /join /host/packs /host/packs/starter \
+                   /host/smoke-room /display/smoke-room /join/SMOKE \
+                   /robots.txt /sitemap.xml /opengraph-image /apple-icon /manifest.webmanifest; do
+            code=$(curl -s -o page.html -w '%{http_code}' "http://127.0.0.1:3999$p")
+            if [ "$code" -ge 500 ] || grep -q 'digest' page.html; then
+              echo "::error::$p failed to render (HTTP $code)"
+              fail=1
+            else
+              echo "ok $code $p"
+            fi
+          done
+          docker logs ff-smoke 2>&1 | tail -40
+          docker rm -f ff-smoke > /dev/null
+          exit $fail
 
       - name: Package Docker Image
         run: |
