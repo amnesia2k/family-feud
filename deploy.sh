@@ -27,8 +27,8 @@ docker compose -p "$PROJECT" up -d --force-recreate
 
 PORT=$(grep -E '^PORT=' .env | cut -d= -f2 || true)
 for i in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:${PORT:-3400}/healthz" > /dev/null; then
-    echo "Deployed. Healthy on port ${PORT:-3400}."
+  if curl -fsS "http://127.0.0.1:${PORT:-3010}/healthz" > /dev/null; then
+    echo "Deployed. Healthy on port ${PORT:-3010}."
     exit 0
   fi
   sleep 2
