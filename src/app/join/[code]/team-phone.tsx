@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { BuzzerScreen } from "@/components/buzzer-screen.tsx";
 import { TEAM_FILL } from "@/components/board.tsx";
 import { api, useGameSocket } from "@/lib/client.ts";
@@ -21,16 +22,29 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   const [info, setInfo] = useState<JoinInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<TeamId | "new" | null>(null);
-  const [teamName, setTeamName] = useState("");
+  // A team name typed on /join arrives as ?team=…; join with it straight away.
+  const preset = (useSearchParams().get("team") ?? "").trim().slice(0, 30);
+  const [teamName, setTeamName] = useState(preset);
+  const autoJoined = useRef(false);
 
   const refresh = useCallback(() => {
     api<JoinInfo>(`/api/join/${encodeURIComponent(code)}`).then(
       (i) => {
         setInfo(i);
         setError(null);
+        // A name typed on /join: join with it once, if a new-team slot is open.
+        if (!i.yourTeam && preset && !autoJoined.current) {
+          const free = (["A", "B"] as const).filter((t) => !i.teams[t].claimed);
+          if (free.some((t) => !i.teams[t].named) || (i.stage === "lobby" && free.length > 0)) {
+            autoJoined.current = true;
+            void claim({ name: preset });
+          }
+        }
       },
       (e: Error) => setError(e.message),
     );
+    // claim is hoisted; preset never changes for this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   useEffect(() => {

@@ -3,17 +3,22 @@
 import { use, useEffect, useRef, useState } from "react";
 import { DisplayStage, type JoinInfo } from "@/components/display-stage.tsx";
 import { api, useGameSocket, useServerClock } from "@/lib/client.ts";
-import { playCue, unlockAudio } from "@/lib/sound.ts";
+import { armAudio, audioRunning, playCue, unlockAudio } from "@/lib/sound.ts";
 import type { Cue } from "@/shared/types.ts";
 import type { PublicView } from "@/shared/views.ts";
 
 export default function Display({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
   const { view, status, denial, serverNow } = useGameSocket<PublicView>("display", room, (v) => v.revision);
-  const [soundOn, setSoundOn] = useState(false);
+  // Sound is on by default; the Mute button turns it off.
+  const [soundOn, setSoundOn] = useState(true);
+  const [audioReady, setAudioReady] = useState(false);
   const [join, setJoin] = useState<JoinInfo | null>(null);
   const cue = useCueEffects(view?.cue ?? null, soundOn);
   const now = useServerClock(view?.fastMoney?.status === "running", serverNow);
+
+  // Browsers hold audio until the first tap or key press; unlock it then.
+  useEffect(() => armAudio(() => setAudioReady(audioRunning())), []);
 
   useEffect(() => {
     api<JoinInfo>(`/api/display/${room}/join`).then(setJoin, () => setJoin(null));
@@ -33,7 +38,15 @@ export default function Display({ params }: { params: Promise<{ room: string }> 
     <main className="relative h-dvh w-full overflow-hidden bg-stage select-none">
       {/* The last confirmed board stays up while reconnecting. */}
       <DisplayStage view={view} now={now} join={join} cue={cue} />
-      <Toolbar soundOn={soundOn} onSound={() => setSoundOn(unlockAudio())} reconnecting={status !== "online"} />
+      <Toolbar
+        soundOn={soundOn}
+        audioReady={audioReady}
+        onSound={() => {
+          unlockAudio();
+          setSoundOn((on) => !on);
+        }}
+        reconnecting={status !== "online"}
+      />
     </main>
   );
 }
@@ -47,19 +60,21 @@ function Message({ title, body }: { title: string; body: string }) {
   );
 }
 
-function Toolbar({ soundOn, onSound, reconnecting }: { soundOn: boolean; onSound: () => void; reconnecting: boolean }) {
+function Toolbar({ soundOn, audioReady, onSound, reconnecting }: { soundOn: boolean; audioReady: boolean; onSound: () => void; reconnecting: boolean }) {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const h = () => setFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", h);
     return () => document.removeEventListener("fullscreenchange", h);
   }, []);
-  const hideIdle = full && soundOn && !reconnecting;
+  const blocked = soundOn && !audioReady;
+  const hideIdle = full && !blocked && !reconnecting;
   return (
-    <div className={`surface-dark absolute right-3 bottom-3 z-20 flex items-center gap-2 transition-opacity ${hideIdle ? "opacity-0 focus-within:opacity-100 hover:opacity-100" : ""}`}>
+    <div className={`surface-dark absolute top-[5dvh] left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 transition-opacity ${hideIdle ? "opacity-0 focus-within:opacity-100 hover:opacity-100" : ""}`}>
       {reconnecting && <span className="rounded-xl bg-strike px-3 py-2 text-sm font-bold text-white">↻ Reconnecting. Showing the last board</span>}
-      <button className="btn-secondary !min-h-10 !py-1.5 text-sm" onClick={onSound} aria-pressed={soundOn} disabled={soundOn}>
-        {soundOn ? "🔊 Sound on" : "🔇 Enable sound"}
+      {blocked && <span className="rounded-xl bg-gold px-3 py-2 text-sm font-bold text-ink">Tap anywhere to turn sound on</span>}
+      <button className="btn-secondary !min-h-10 !py-1.5 text-sm" onClick={onSound} aria-pressed={!soundOn}>
+        {soundOn ? "🔊 Mute" : "🔇 Unmute"}
       </button>
       <button
         className="btn-secondary !min-h-10 !py-1.5 text-sm"

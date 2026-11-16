@@ -25,7 +25,13 @@ const PATHS: Record<string, string> = {
   alert: "M12 3 2 20h20L12 3Zm0 6v5m0 3h.01",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-11v6m0-9h.01",
   menu: "M4 6h16M4 12h16M4 18h16",
-  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z",
+  qr: "M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-4 4h2v2h-2v-2Zm4 4v-2m0-2h2v4h-4",
+  tv: "M3 7h18v12H3V7Zm5-4 4 4 4-4",
+  more: "M12 5h.01M12 12h.01M12 19h.01",
+  bolt: "M13 2 4 14h7l-1 8 9-12h-7l1-8Z",
+  close: "M6 6l12 12M18 6 6 18",
+  link: "M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1",
+  sparkle:"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z",
 };
 
 export function SiteIcon({ name, className = "" }: { name: string; className?: string }) {

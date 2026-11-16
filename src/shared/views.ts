@@ -39,6 +39,10 @@ export interface PublicFmRow {
 export interface PublicView {
   roomId: string;
   code: string;
+  /** Name of the question pack, shown as the game title. */
+  title: string;
+  /** Number of main rounds in this game. */
+  rounds: number;
   stage: Stage;
   stageId: number;
   revision: number;
@@ -113,6 +117,8 @@ export function publicView(s: GameState, presence: Presence): PublicView {
   const view: PublicView = {
     roomId: s.roomId,
     code: s.code,
+    title: s.pack.name,
+    rounds: s.pack.main.length,
     stage: s.stage,
     stageId: s.stageId,
     revision: s.revision,
@@ -200,10 +206,8 @@ export function teamView(s: GameState, presence: Presence, team: TeamId): TeamVi
   const v = publicView(s, presence);
   const buzzer = v.round?.buzzer ?? v.suddenDeath?.buzzer ?? null;
   const canBuzz = !!buzzer && buzzer.open && (s.stage === "faceoff" || (s.stage === "suddenDeath" && !s.suddenDeath?.winner));
-  // Team phones do not need the question text; leave it out to keep the
-  // phone focused on the buzzer.
-  if (v.round) v.round = { ...v.round, prompt: "" };
-  if (v.suddenDeath) v.suddenDeath = { ...v.suddenDeath, prompt: "" };
+  // The question is already public on the TV board; phones show it too,
+  // above the answer slots, so players can follow along.
   return { ...v, you: team, canBuzz };
 }
 

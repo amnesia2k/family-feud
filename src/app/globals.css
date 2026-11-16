@@ -32,6 +32,8 @@
   /* Hero: one soft diagonal sweep, blue -> violet -> gold. */
   --hero-gradient: linear-gradient(135deg, #1f5bff 0%, #6b62ff 30%, #c46cf5 55%, #ec8fa6 78%, #ffbf00 100%);
   --hero-accent: #ffc928;
+  /* Soft pastel wash behind game screens, like the reference app. */
+  --page-gradient: linear-gradient(135deg, #eaf0ff 0%, #f6efff 45%, #fff8ec 100%);
 
   --font-sans: var(--font-fredoka), system-ui, sans-serif;
   --font-display: var(--font-fredoka), system-ui, sans-serif;
@@ -404,7 +406,7 @@ body {
 .alert-error svg, .alert-info svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
 
 /* ---------- Centered card pages (join, team phone) like the reference sign-in ---------- */
-.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); background: var(--color-page-tint); }
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); background-color: var(--color-page-tint); background-image: var(--page-gradient); }
 .auth-card { width: 100%; max-width: 448px; border-radius: 14px; background: var(--color-paper); padding: 32px 24px; box-shadow: 0 4px 24px #0f172a0f; display: flex; flex-direction: column; gap: 18px; }
 .auth-card-head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .auth-card-head > svg { width: 52px; height: 52px; color: var(--color-gold); }
@@ -422,3 +424,38 @@ body {
 .choice-card-gold:hover { background: var(--color-gold-tint); }
 @media (prefers-reduced-motion: reduce) { .choice-card:hover { transform: none; } }
 .team-card h1 { color: var(--color-royal); font-weight: 700; }
+
+/* TV board: deep navy with a soft lift in the middle, like the reference. */
+.tv-stage {
+  background-color: var(--color-stage);
+  background-image: linear-gradient(180deg, #040a1d 0%, var(--color-stage) 52%, #040a1d 100%);
+}
+
+/* ---------- Game screens (moderator console, team phones) ---------- */
+.phone-card { border: 1px solid var(--color-gold-soft); border-radius: 16px; background: var(--color-paper); padding: 20px; box-shadow: 0 1px 2px #0f172a0a; }
+.phase-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: var(--color-royal); color: white; padding: 8px 18px; font-family: var(--font-display); font-weight: 600; font-size: 15px; white-space: nowrap; }
+.phase-pill-gold { background: var(--color-gold); color: var(--color-ink); }
+.phase-pill-done { background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-line); }
+.phase-pill svg { width: 18px; height: 18px; }
+
+/* Win / lose screens on the team phones. */
+.result-win { background-color: var(--color-royal); background-image: var(--hero-gradient); }
+.result-lose { background: linear-gradient(180deg, #eef1f6 0%, #dfe4ec 100%); }
+.result-trophy { animation: trophy-bounce 1.6s ease-in-out infinite; display: inline-block; }
+.result-sad { animation: sad-sway 3s ease-in-out infinite; display: inline-block; filter: grayscale(0.2); }
+@keyframes trophy-bounce { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
+@keyframes sad-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(4px); } }
+.confetti-piece { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; opacity: 0.95; animation-name: confetti-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes confetti-fall { from { translate: 0 -20px; rotate: 0deg; } to { translate: 30px 110vh; rotate: 540deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .result-trophy, .result-sad, .confetti-piece { animation: none; }
+  .confetti-piece { display: none; }
+}
+.console-card { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-paper); padding: 20px 24px; box-shadow: 0 1px 2px #0f172a0a; }
+@media (max-width: 640px) { .console-card { padding: 16px; } }
+.menu-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-weight: 500; text-align: left; }
+.menu-item:hover { background: var(--color-canvas); }
+.menu-item svg { width: 17px; height: 17px; }
+.dialog-pop-in { animation: dialog-in 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .dialog-pop-in { animation: none; } }
+.game-bg { background-color: var(--color-page-tint); background-image: var(--page-gradient); background-attachment: fixed; }

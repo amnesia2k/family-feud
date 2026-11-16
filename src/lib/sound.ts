@@ -16,6 +16,34 @@ export function unlockAudio(): boolean {
   }
 }
 
+/** True once the browser lets us play sound. */
+export function audioRunning(): boolean {
+  return ctx?.state === "running";
+}
+
+/**
+ * Sound on by default. Browsers only allow audio after the page has been
+ * clicked, tapped, or a key pressed, so try right away (allowed on some
+ * setups) and again on the first interaction anywhere on the page.
+ * Calls `onChange` whenever the audio state changes. Returns a cleanup.
+ */
+export function armAudio(onChange: () => void): () => void {
+  unlockAudio();
+  if (ctx) ctx.onstatechange = onChange;
+  const events = ["pointerdown", "keydown", "touchstart"] as const;
+  const unlock = () => {
+    unlockAudio();
+    if (ctx) ctx.onstatechange = onChange;
+    onChange();
+    if (audioRunning()) events.forEach((e) => window.removeEventListener(e, unlock, true));
+  };
+  events.forEach((e) => window.addEventListener(e, unlock, true));
+  return () => {
+    events.forEach((e) => window.removeEventListener(e, unlock, true));
+    if (ctx) ctx.onstatechange = null;
+  };
+}
+
 function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.25) {
   if (!ctx) return;
   const t = ctx.currentTime + start;
