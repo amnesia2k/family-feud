@@ -17,8 +17,8 @@ concurrency:
 env:
   IMAGE_NAME: family-feud:latest
   PROJECT: family-feud
-  # Relative to the SSH user's home: /home/ola/apps/family-feud
-  APP_DIR: apps/family-feud
+  # Absolute folder on the server (owned by ola).
+  APP_DIR: /var/ola/family-feud
 
 jobs:
   test:
@@ -71,7 +71,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 5
           command: |
-            ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "mkdir -p ~/$APP_DIR"
+            ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "mkdir -p $APP_DIR"
             scp -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
               family-feud.tar.gz docker-compose.yml \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:$APP_DIR/
@@ -81,10 +81,10 @@ jobs:
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             APP_DIR="$APP_DIR" IMAGE_NAME="$IMAGE_NAME" PROJECT="$PROJECT" 'bash -s' << 'EOF'
             set -e
-            cd ~/"$APP_DIR"
+            cd "$APP_DIR"
 
             if [ ! -f .env ]; then
-              echo "Missing ~/$APP_DIR/.env. Create it from .env.example first." >&2
+              echo "Missing $APP_DIR/.env. Create it from .env.example first." >&2
               exit 1
             fi
 
@@ -127,7 +127,7 @@ jobs:
             docker image prune -f
 
             echo "Removing any leftover tar files..."
-            find ~/apps/family-feud -maxdepth 1 -name "*.tar*" -delete
+            find /var/ola/family-feud -maxdepth 1 -name "*.tar*" -delete
 
             echo "Done. Current disk usage:"
             df -h /

@@ -3,7 +3,7 @@
 # Run as ola from a git clone of this repo:  ./deploy.sh [dir] [branch]
 set -e
 
-TARGET_DIR=${1:-"$HOME/apps/family-feud"}
+TARGET_DIR=${1:-"/var/ola/family-feud"}
 BRANCH=${2:-"master"}
 PROJECT=family-feud
 

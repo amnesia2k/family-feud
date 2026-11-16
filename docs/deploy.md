@@ -1,11 +1,11 @@
 # Deploying to the shared server
 
-This follows the bridgepay-server setup: GitHub Actions builds the Docker image, copies it to the server over SSH, and restarts it with `docker compose`. The difference is that it deploys as **`ola`** into `~/apps/family-feud`, not as root into `/var/www`.
+This follows the bridgepay-server setup: GitHub Actions builds the Docker image, copies it to the server over SSH, and restarts it with `docker compose`. The difference is that it deploys as **`ola`** into `/var/ola/family-feud`, not as root into `/var/www`.
 
 | | bridgepay-server | family-feud |
 | --- | --- | --- |
 | SSH user | root | `ola` |
-| Folder on server | `/var/www/api` | `/home/ola/apps/family-feud` |
+| Folder on server | `/var/www/api` | `/var/ola/family-feud` |
 | Compose project | `api` / `staging` | `family-feud` |
 | Port (host network) | 3300 / 3301 | **3010** (loopback only) |
 | Data | none | Docker volume `family-feud-data` (SQLite) |
@@ -28,11 +28,11 @@ ssh ola@SERVER_IP
 # ola must be able to run docker without sudo (needs root/sudo once):
 groups | grep -q docker || sudo usermod -aG docker ola   # then log out and back in
 
-mkdir -p ~/apps/family-feud
-nano ~/apps/family-feud/.env      # contents below
+mkdir -p /var/ola/family-feud
+nano /var/ola/family-feud/.env      # contents below
 ```
 
-`~/apps/family-feud/.env`:
+`/var/ola/family-feud/.env`:
 
 ```env
 PORT=3010
@@ -87,19 +87,19 @@ Either way, use a **fixed** ngrok domain so `PUBLIC_URL` and the QR code stay co
 Push to `master`. The workflow (`.github/workflows/deploy.yml`):
 
 1. Runs typecheck, lint, and the test suite. A failure stops the deploy.
-2. Builds the image and copies it to `~/apps/family-feud` with `docker-compose.yml`.
+2. Builds the image and copies it to `/var/ola/family-feud` with `docker-compose.yml`.
 3. Loads it and runs `docker compose -p family-feud up -d --force-recreate`.
 4. Waits for `/healthz` and prints the container logs if it doesn't come up.
 5. Prunes dangling images.
 
 You can also trigger it by hand from the **Actions** tab (`workflow_dispatch`). Room data lives in the `family-feud-data` volume, so deploys don't wipe games or question packs.
 
-**Manual alternative:** clone the repo into `~/apps/family-feud` on the server and run `./deploy.sh`, the same approach as bridgepay's `deploy.sh`.
+**Manual alternative:** clone the repo into `/var/ola/family-feud` on the server and run `./deploy.sh`, the same approach as bridgepay's `deploy.sh`.
 
 ## Day-to-day commands (on the server, as `ola`)
 
 ```sh
-cd ~/apps/family-feud
+cd /var/ola/family-feud
 docker compose -p family-feud ps                 # status
 docker compose -p family-feud logs -f game       # logs
 docker compose -p family-feud restart game       # restart
