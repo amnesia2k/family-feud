@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Family Feud
 
-## Getting Started
+A host-led survey showdown for in-person game nights. A moderator runs the game from a phone. Each of two teams uses one phone as a buzzer, and a laptop on a projector shows the public board.
 
-First, run the development server:
+- **Moderator:** `/host` on a phone. Create a room, judge answers, and run Fast Money.
+- **Teams:** scan the QR code on the board, or open `/join` and type the code.
+- **Board:** `/display/<room>` on the laptop. It is a read-only link; use fullscreen and enable sound.
+- **Question editor:** `/host/packs`. Write packs on a phone, preview boards, and import or export JSON.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+One Node process (`server/index.ts`) serves the Next.js 16 pages, a small JSON API, and Socket.IO. State lives in SQLite through the built-in `node:sqlite` module, so no native build step is needed.
+
+| Path | What it is |
+| --- | --- |
+| `src/shared/engine.ts` | Pure rules engine: `(state, actor, command, now) → state \| rejection` |
+| `src/shared/rules.ts` | Every rule constant and ruling flag (see `docs/rules-decisions.md`) |
+| `src/shared/views.ts` | Role-specific snapshots. Public views never include hidden answers or future questions. |
+| `src/shared/pack.ts` | Pack schema, ranking, validation, answer matching |
+| `server/rooms.ts` | Per-room command queue: dedupe → engine → persist → broadcast, plus Fast Money timers |
+| `server/socket.ts` | Socket auth per role and room, commands, presence |
+| `server/http.ts` | Cookies, room creation, slot claims, packs, QR code |
+
+## Local setup
+
+Requires **Node 22.18+**, which runs TypeScript directly, and **bun** (or npm) for installing.
+
+```sh
+bun install
+bun run dev          # http://localhost:3000 (phones use your LAN IP; the QR code does this for you)
+bun run test         # rules engine, packs, and multi-client socket tests
+bun run typecheck && bun run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `/fixtures` in development to review every board, Fast Money, and team-phone state at 1920×1080, 1280×720, and 320/375/430 px phone widths. The fixtures are produced by the real rules engine, and the page returns 404 in production.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Data is stored in `./data/game.sqlite`. Set `DATA_DIR` to change the location.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Phones must be on the same network as the laptop running the server. When the board is opened at `localhost`, the QR code swaps in the machine's LAN address automatically. Set `PUBLIC_URL` to override this (for example, behind a proxy).
 
-## Learn More
+## Playing on phones during development
 
-To learn more about Next.js, take a look at the following resources:
+**Same Wi-Fi (simplest):** run `bun run dev`, then open the board on the laptop at `http://localhost:3000`. The QR code points at the laptop's Wi-Fi address (for example `http://192.168.1.12:3000`), so phones on the same network can scan and play. Windows must allow Node.js through the firewall. Guest or venue Wi-Fi often blocks devices from reaching each other; use a tunnel there.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Tunnel (different networks, or Wi-Fi that isolates devices):**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+ngrok http 3000                                  # or
+cloudflared tunnel --url http://localhost:3000   # no account needed
+```
 
-## Deploy on Vercel
+Open the moderator page and the board **through the tunnel URL**. The QR code then points at the tunnel too. Free ngrok shows a one-time "Visit site" warning on each phone. Tunnel domains are already allowed in `next.config.ts`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploying
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Shared server (ngrok + Docker, deploys via GitHub Actions):** see [`docs/deploy.md`](docs/deploy.md).
+
+
+The service needs persistent WebSockets, one instance, and a persistent volume.
+
+```sh
+docker build -t family-feud .
+docker run -p 3000:3000 -v family-feud-data:/data -e PUBLIC_URL=https://game.example.com family-feud
+```
+
+- Terminate HTTPS at the proxy or platform. Forward `X-Forwarded-Proto` and `X-Forwarded-Host`, and allow WebSocket upgrades on `/socket.io/`. Cookies are marked `Secure` automatically when requests arrive over HTTPS.
+- Mount the volume at `/data`. The image sets `DATA_DIR=/data`.
+- Run **one** instance. Room state is serialized in-process.
+- Health check: `GET /healthz`.
+
+Without Docker: `bun run build`, then `bun run start` (adds `--production`). Use `PORT` and `HOST` to bind.
+
+## How to host a game
+
+1. Open `/host` on your phone. Pick a pack and optionally set a Fast Money prize. **Write down the recovery code**: with the room code, it lets another phone take over.
+2. Copy the board link and open it on the laptop. Press **Fullscreen** and **Enable sound**.
+3. Each team scans the QR code with one phone and types its team name. The first two teams to join get the two slots. Rename a team in *Moderator tools* if needed. Start when both show as connected.
+4. Each round: read the question, tap **Open buzzers**, and judge whoever buzzed first. Tap the matching answer or **Not on the board**. Then record play or pass, and reveal answers or add strikes. After three strikes, judge the single steal.
+5. After an award, show the remaining answers if you like and advance. First to 300 goes to Fast Money. If nobody reaches it after four rounds, Sudden Death begins.
+6. **Fast Money:** enter two players and confirm player 2 is out of earshot. Read question 1, start the clock, and type or tap each answer (**Pass** skips; skipped questions come back around). Then score the answers, lock them, and reveal them one by one. Hide player 1's answers, bring player 2 back, and repeat. Use **Duplicate!** when player 2 repeats an answer.
+
+### Reconnect procedure
+
+- **Any device refreshes or drops:** it reconnects to the same room and receives the current phase, scores, buzzer state, and timer automatically.
+- **A team phone is lost:** in *Moderator tools*, tap **Release** for that team. The old phone is signed out immediately. Any phone can then scan the QR code and claim the slot.
+- **The buzzer phone misbehaves:** in a face-off, use *Phone trouble? Give the buzz manually*.
+- **The moderator phone dies:** on another phone, open `/host` → *Recover a room*, and enter the room code and recovery code.
+- **The server restarts:** state is in SQLite. A running Fast Money clock resumes. If its deadline passed while the server was down, the turn ends when the server comes back.
+- **Scoring mistake:** *Moderator tools* → *Score correction*.
+
+## Pack format
+
+Packs are JSON. Export any pack from the editor to get a template.
+
+```jsonc
+{
+  "name": "Office Party",
+  "description": "",
+  "practice": false,          // true = counts were made up for rehearsal
+  "main":        [ /* exactly 4 questions (1×, 1×, 2×, 3×) */ ],
+  "suddenDeath": [ /* at least 2 questions; No. 1 must be unique or designated */ ],
+  "fastMoney":   [ /* exactly 5 questions */ ],
+}
+```
+
+Each question:
+
+```jsonc
+{
+  "id": "q1",
+  "prompt": "Name something you bring to the beach.",
+  "answers": [
+    { "id": "a1", "label": "Towel", "points": 44, "aliases": ["beach towel"] },
+    { "id": "a2", "label": "Sunscreen", "points": 27, "aliases": ["sunblock"] }
+  ],
+  "designatedTopId": "a1"     // only needed when the top count is tied
+}
+```
+
+`points` is the raw count out of 100 people surveyed. Rank is derived from it, and ties keep list order. Validation rejects duplicate IDs, labels, or aliases within a question; totals over 100; non-integer or negative counts; and missing questions. Main boards hold at most 8 answers. A room freezes a copy of its pack when it is created.
+
+## Rules that still need footage review
+
+See `docs/rules-decisions.md`. The flags marked *PENDING FOOTAGE* are best guesses from the format description, and each is one line to change.

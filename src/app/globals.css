@@ -1,26 +1,243 @@
 @import "tailwindcss";
 
+/*
+ * Solid-color system: no gradients anywhere. Depth comes from hard color
+ * boundaries and a 4px darker lower edge on raised controls and hidden tiles.
+ */
+@theme {
+  --color-stage: #102653;
+  --color-royal: #1554d8;
+  --color-royal-edge: #0b3594;
+  --color-gold: #ffc629;
+  --color-gold-edge: #b88a00;
+  --color-canvas: #faf7ef;
+  --color-paper: #ffffff;
+  --color-ink: #14213a;
+  --color-muted: #54627a;
+  --color-strike: #b42332;
+  --color-strike-edge: #7a1520;
+  --color-success: #166646;
+  --color-line: #d7ddea;
+  --color-sky-tint: #e8effd;
+
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-display: var(--font-nunito), var(--font-instrument), system-ui, sans-serif;
+
+  --radius-control: 12px;
+  --radius-panel: 16px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --focus: var(--color-royal);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Tailwind v4 resets buttons to the default cursor. Everything clickable gets
+ * a pointer; anything that can't take an action says so.
+ */
+@layer base {
+  button,
+  [role="button"],
+  summary,
+  select,
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  label:has(> input:disabled),
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/* Surfaces with dark backgrounds switch the focus ring to gold. */
+.surface-dark {
+  --focus: var(--color-gold);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Answer tile flip (≈220ms; instant with reduced motion) ---------- */
+.tile {
+  perspective: 900px;
+}
+.tile-inner {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 220ms ease-out;
+}
+.tile[data-revealed="true"] .tile-inner {
+  transform: rotateX(180deg);
+}
+.tile-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.tile-back {
+  transform: rotateX(180deg);
+}
+
+/* ---------- Cues ---------- */
+@keyframes cue-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  15% { transform: scale(1); opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.cue-pop {
+  animation: cue-pop 1.3s ease-out forwards;
+}
+
+/* One short gold accent for the final result. */
+@keyframes accent-sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.accent-sweep {
+  transform-origin: left;
+  animation: accent-sweep 600ms ease-out both;
+}
+
+/* Confirm dialog: quick pop-in for the panel, fade for the backdrop. */
+@keyframes dialog-in {
+  from { transform: translateY(8px) scale(0.97); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.dialog-pop[open] {
+  animation: dialog-in 160ms ease-out;
+}
+.dialog-pop[open]::backdrop {
+  animation: backdrop-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-pop[open],
+  .dialog-pop[open]::backdrop { animation: none; }
+  .tile-inner { transition: none; }
+  .cue-pop { animation-duration: 1.3s; animation-name: none; opacity: 1; }
+  .accent-sweep { animation: none; }
+}
+
+/* ---------- Controls ---------- */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-control);
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  user-select: none;
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+/* Raised: solid darker lower edge; pressing moves the cap down 2px. */
+@utility raised {
+  box-shadow: 0 4px 0 var(--edge, #0b3594);
+  margin-bottom: 4px;
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--edge, #0b3594);
+  }
+}
+
+@utility btn-primary {
+  @apply btn raised bg-royal text-white;
+  --edge: var(--color-royal-edge);
+}
+@utility btn-gold {
+  @apply btn raised bg-gold text-ink;
+  --edge: var(--color-gold-edge);
+}
+@utility btn-danger {
+  @apply btn raised bg-strike text-white;
+  --edge: var(--color-strike-edge);
+}
+/* Routine actions stay flat with a visible border. */
+@utility btn-secondary {
+  @apply btn border-2 border-line bg-paper text-ink;
+  &:active:not(:disabled) {
+    background: var(--color-sky-tint);
+  }
+}
+
+@utility input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.625rem 0.75rem;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  &::placeholder {
+    color: var(--color-muted);
+  }
+  &:focus {
+    outline: 3px solid var(--color-royal);
+    outline-offset: 1px;
+    border-color: var(--color-royal);
+  }
+  &:disabled {
+    background: var(--color-canvas);
+  }
+}
+
+@utility card {
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper);
+  padding: 1rem;
+}
+
+@utility label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+@utility safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

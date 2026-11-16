@@ -1,0 +1,44 @@
+# Production stack on the shared server. Same pattern as bridgepay-server:
+# host networking, a server-side .env, and `docker compose -p family-feud ...`.
+#
+# Deploy (CI does this):  IMAGE_NAME=family-feud:latest docker compose -p family-feud up -d --force-recreate
+# Manual on the server:   ./deploy.sh
+
+services:
+  game:
+    build: .
+    image: ${IMAGE_NAME:-family-feud:latest}
+    container_name: ${CONTAINER_NAME:-family-feud}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      # Bridgepay uses 3300 (prod) and 3301 (staging). Keep this different.
+      PORT: ${PORT:-3010}
+      # Loopback only: the game is reached through ngrok, not the server's public IP.
+      HOST: ${HOST:-127.0.0.1}
+    network_mode: "host"
+    volumes:
+      # Rooms, packs, and sessions (SQLite). Survives redeploys.
+      - game-data:/data
+
+  # Optional: an ngrok tunnel run as a container. Turn it on with
+  # COMPOSE_PROFILES=ngrok in .env, or skip it and point the ngrok agent
+  # already on the server at http://localhost:${PORT}.
+  ngrok:
+    image: ngrok/ngrok:3
+    container_name: ${CONTAINER_NAME:-family-feud}-ngrok
+    profiles: ["ngrok"]
+    restart: unless-stopped
+    network_mode: "host"
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    command: ["http", "${PORT:-3010}", "--url=${NGROK_DOMAIN:-}"]
+    depends_on:
+      - game
+
+volumes:
+  game-data:
+    name: family-feud-data

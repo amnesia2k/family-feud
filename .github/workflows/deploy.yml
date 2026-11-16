@@ -1,0 +1,136 @@
+# DISABLED: uncomment everything below to turn automatic deploys back on.
+#
+# name: Deploy Family Feud
+#
+# # Same flow as bridgepay-server: build the image on GitHub, ship it to the
+# # server over SSH, load it, and restart with docker compose. Deploys to the
+# # `ola` user's home directory instead of /var/www.
+#
+# on:
+#   push:
+#     branches:
+#       - master
+#   workflow_dispatch:
+#
+# concurrency:
+#   group: deploy-production
+#   cancel-in-progress: false
+#
+# env:
+#   IMAGE_NAME: family-feud:latest
+#   PROJECT: family-feud
+#   # Relative to the SSH user's home: /home/ola/apps/family-feud
+#   APP_DIR: apps/family-feud
+#
+# jobs:
+#   test:
+#     runs-on: ubuntu-latest
+#     steps:
+#       - name: Checkout Code
+#         uses: actions/checkout@v4
+#
+#       - name: Set up Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: "22"
+#
+#       - name: Set up Bun
+#         uses: oven-sh/setup-bun@v2
+#         with:
+#           bun-version: 1.3.12
+#
+#       - name: Install, typecheck, lint, test
+#         run: |
+#           bun install --frozen-lockfile
+#           bunx next typegen
+#           bun run typecheck
+#           bun run lint
+#           bun run test
+#
+#   deploy-production:
+#     needs: test
+#     runs-on: ubuntu-latest
+#
+#     steps:
+#       - name: Checkout Code
+#         uses: actions/checkout@v4
+#
+#       - name: Build Docker Image
+#         run: |
+#           docker build -t $IMAGE_NAME -f Dockerfile .
+#           docker save $IMAGE_NAME | gzip -6 > family-feud.tar.gz
+#           ls -lh family-feud.tar.gz
+#
+#       - name: Setup SSH
+#         uses: webfactory/ssh-agent@v0.9.0
+#         with:
+#           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+#
+#       - name: Transfer Docker Image to Server
+#         uses: nick-fields/retry@v3
+#         with:
+#           timeout_minutes: 25
+#           max_attempts: 3
+#           retry_wait_seconds: 5
+#           command: |
+#             ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "mkdir -p ~/$APP_DIR"
+#             scp -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+#               family-feud.tar.gz docker-compose.yml \
+#               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:$APP_DIR/
+#
+#       - name: Load and Run on Server
+#         run: |
+#           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+#             APP_DIR="$APP_DIR" IMAGE_NAME="$IMAGE_NAME" PROJECT="$PROJECT" 'bash -s' << 'EOF'
+#             set -e
+#             cd ~/"$APP_DIR"
+#
+#             if [ ! -f .env ]; then
+#               echo "Missing ~/$APP_DIR/.env. Create it from .env.example first." >&2
+#               exit 1
+#             fi
+#
+#             echo "Loading Docker image..."
+#             docker load -i family-feud.tar.gz
+#             rm -f family-feud.tar.gz
+#
+#             echo "Restarting containers..."
+#             IMAGE_NAME="$IMAGE_NAME" docker compose -p "$PROJECT" up -d --force-recreate --no-build
+#
+#             echo "Waiting for the health check..."
+#             PORT=$(grep -E '^PORT=' .env | cut -d= -f2 || true)
+#             for i in $(seq 1 30); do
+#               if curl -fsS "http://127.0.0.1:${PORT:-3010}/healthz" > /dev/null; then
+#                 echo "Healthy on port ${PORT:-3010}."
+#                 exit 0
+#               fi
+#               sleep 2
+#             done
+#             echo "The game did not become healthy. Recent logs:" >&2
+#             docker compose -p "$PROJECT" logs --tail 50 game >&2
+#             exit 1
+#           EOF
+#
+#   cleanup-production:
+#     needs: deploy-production
+#     runs-on: ubuntu-latest
+#     continue-on-error: true
+#
+#     steps:
+#       - name: Setup SSH
+#         uses: webfactory/ssh-agent@v0.9.0
+#         with:
+#           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+#
+#       - name: Prune old images on Server
+#         run: |
+#           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+#             echo "Removing dangling images..."
+#             docker image prune -f
+#
+#             echo "Removing any leftover tar files..."
+#             find ~/apps/family-feud -maxdepth 1 -name "*.tar*" -delete
+#
+#             echo "Done. Current disk usage:"
+#             df -h /
+#           EOF

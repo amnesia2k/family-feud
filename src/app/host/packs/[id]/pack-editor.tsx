@@ -1,0 +1,472 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { use, useEffect, useMemo, useState } from "react";
+import { Board, Stage } from "@/components/board.tsx";
+import { api } from "@/lib/client.ts";
+import {
+  SECTION_LABEL,
+  SECTION_REQUIREMENTS,
+  blankQuestion,
+  newId,
+  rankAnswers,
+  validatePack,
+  type PackIssue,
+  type Section,
+} from "@/shared/pack.ts";
+import { RULES } from "@/shared/rules.ts";
+import type { Answer, Pack, Question } from "@/shared/types.ts";
+
+type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { kind: "saved"; playable: boolean } | { kind: "error"; message: string };
+
+export default function PackEditor({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const [pack, setPack] = useState<Pack | null>(null);
+  const [builtIn, setBuiltIn] = useState(false);
+  const [save, setSave] = useState<SaveState>({ kind: "idle" });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [section, setSection] = useState<Section>("main");
+
+  useEffect(() => {
+    api<{ pack: Pack; builtIn: boolean }>(`/api/host/packs/${encodeURIComponent(id)}`).then(
+      (r) => {
+        setPack(r.pack);
+        setBuiltIn(r.builtIn);
+      },
+      (e: Error) => setLoadError(e.message),
+    );
+  }, [id]);
+
+  const dirty = save.kind === "dirty" || save.kind === "error";
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [dirty]);
+
+  const issues = useMemo(() => (pack ? validatePack(pack) : []), [pack]);
+  const errors = issues.filter((i) => i.level === "error");
+
+  if (loadError && !pack) {
+    return (
+      <main className="mx-auto flex max-w-xl flex-col gap-4 p-6">
+        <p className="font-semibold text-strike">✕ {loadError}</p>
+        <Link href="/host/packs" className="btn-secondary">
+          Back to packs
+        </Link>
+      </main>
+    );
+  }
+  if (!pack) return <main className="flex min-h-dvh items-center justify-center text-muted">Loading pack…</main>;
+
+  const update = (fn: (p: Pack) => Pack) => {
+    if (builtIn) return;
+    setPack((p) => (p ? fn(p) : p));
+    setSave({ kind: "dirty" });
+  };
+
+  async function doSave() {
+    if (!pack) return;
+    setSave({ kind: "saving" });
+    try {
+      const r = await api<{ pack: Pack }>(`/api/host/packs/${encodeURIComponent(pack.id)}`, { method: "PUT", body: pack });
+      setPack(r.pack);
+      setSave({ kind: "saved", playable: validatePack(r.pack).every((i) => i.level !== "error") });
+    } catch (e) {
+      setSave({ kind: "error", message: (e as Error).message });
+    }
+  }
+
+  async function duplicate() {
+    const r = await api<{ pack: Pack }>("/api/host/packs", { method: "POST", body: { kind: "copy", id: pack!.id } });
+    router.push(`/host/packs/${r.pack.id}`);
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${pack!.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "pack"}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const setQuestion = (sec: Section, index: number, q: Question) => update((p) => ({ ...p, [sec]: p[sec].map((x, i) => (i === index ? q : x)) }));
+  const req = SECTION_REQUIREMENTS[section];
+
+  return (
+    <main className="flex min-h-dvh flex-col">
+      <header className="surface-dark bg-royal px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-4 text-white">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+          <Link href="/host/packs" className="font-semibold">
+            ← Packs
+          </Link>
+          <div className="flex gap-2">
+            <button className="btn-secondary !min-h-11 text-sm" onClick={exportJson}>
+              Export JSON
+            </button>
+            {builtIn && (
+              <button className="btn-gold !min-h-11 text-sm" onClick={duplicate}>
+                Duplicate to edit
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-3">
+        {builtIn && <p className="rounded-xl border-2 border-royal bg-sky-tint p-3 text-sm">ⓘ Built-in packs are read-only. Duplicate this one to make your own version.</p>}
+
+        <section className="card flex flex-col gap-3">
+          <div>
+            <label className="label" htmlFor="pname">
+              Pack name
+            </label>
+            <input id="pname" className="input text-lg font-semibold" value={pack.name} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
+          </div>
+          <div>
+            <label className="label" htmlFor="pdesc">
+              Description
+            </label>
+            <input id="pdesc" className="input" value={pack.description} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
+          </div>
+          <label className="flex min-h-12 items-start gap-3">
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={pack.practice} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, practice: e.target.checked }))} />
+            <span className="text-sm">
+              <strong>Practice counts.</strong> The numbers were made up for rehearsal, not collected from a survey. The moderator sees this label so nobody mistakes them for real results.
+            </span>
+          </label>
+        </section>
+
+        <nav className="sticky top-0 z-10 -mx-3 grid grid-cols-3 gap-2 border-b-2 border-line bg-canvas px-3 py-2" aria-label="Pack sections">
+          {(["main", "suddenDeath", "fastMoney"] as const).map((sec) => {
+            const n = issues.filter((i) => i.section === sec && i.level === "error").length;
+            const active = section === sec;
+            return (
+              <button
+                key={sec}
+                onClick={() => setSection(sec)}
+                aria-current={active}
+                className={`flex min-h-12 items-center justify-center gap-1 rounded-xl border-2 px-2 text-sm font-bold ${active ? "border-royal bg-royal text-white" : "border-line bg-paper"}`}
+              >
+                {SECTION_LABEL[sec]}
+                {n > 0 && <span className={`rounded-full px-1.5 text-xs ${active ? "bg-paper text-strike" : "bg-strike text-white"}`}>{n}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        <SectionHelp section={section} />
+
+        {pack[section].map((q, i) => (
+          <QuestionEditor
+            key={q.id}
+            section={section}
+            index={i}
+            q={q}
+            readOnly={builtIn}
+            issues={issues.filter((x) => x.section === section && x.index === i)}
+            onChange={(nq) => setQuestion(section, i, nq)}
+            onRemove={pack[section].length > req.min ? () => update((p) => ({ ...p, [section]: p[section].filter((_, j) => j !== i) })) : undefined}
+          />
+        ))}
+        {!builtIn && pack[section].length < req.max && (
+          <button className="btn-secondary" onClick={() => update((p) => ({ ...p, [section]: [...p[section], blankQuestion()] }))}>
+            + Add {SECTION_LABEL[section]} question
+          </button>
+        )}
+
+        {issues.filter((i) => i.index === undefined).length > 0 && (
+          <ul className="card flex flex-col gap-1 text-sm">
+            {issues
+              .filter((i) => i.index === undefined)
+              .map((i, n) => (
+                <li key={n} className={i.level === "error" ? "font-semibold text-strike" : "text-muted"}>
+                  {i.level === "error" ? "✕ " : "! "}
+                  {i.message}
+                </li>
+              ))}
+          </ul>
+        )}
+      </div>
+
+      {!builtIn && (
+        <div className="safe-bottom sticky bottom-0 z-20 border-t-2 border-line bg-paper px-3 pt-3">
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm font-semibold" role="status" aria-live="polite">
+              {save.kind === "saving" ? (
+                <span className="text-muted">Saving…</span>
+              ) : save.kind === "error" ? (
+                <span className="text-strike">✕ Not saved: {save.message}</span>
+              ) : save.kind === "saved" ? (
+                save.playable ? (
+                  <span className="text-success">✓ Saved. Ready to play.</span>
+                ) : (
+                  <span className="text-muted">✓ Draft saved. Fix {errors.length} issue{errors.length === 1 ? "" : "s"} before playing.</span>
+                )
+              ) : save.kind === "dirty" ? (
+                <span className="text-ink">● Unsaved changes{errors.length ? ` · ${errors.length} issue${errors.length === 1 ? "" : "s"}` : ""}</span>
+              ) : errors.length ? (
+                <span className="text-muted">
+                  {errors.length} issue{errors.length === 1 ? "" : "s"} before this pack is playable
+                </span>
+              ) : (
+                <span className="text-success">✓ Playable</span>
+              )}
+            </p>
+            <button className="btn-primary shrink-0" disabled={save.kind === "saving" || !dirty} onClick={doSave}>
+              Save draft
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function SectionHelp({ section }: { section: Section }) {
+  const text: Record<Section, React.ReactNode> = {
+    main: (
+      <>
+        Exactly {RULES.multipliers.length} boards with up to {RULES.maxBoardAnswers} answers each. The game multiplies rounds by{" "}
+        {RULES.multipliers.map((m) => `${m}×`).join(", ")} and checks the <strong>{RULES.target}-point</strong> match target after each round is awarded.
+      </>
+    ),
+    suddenDeath: <>At least 2 reserve questions. Only the No. 1 answer counts, so each needs a clear top answer.</>,
+    fastMoney: (
+      <>
+        Exactly {RULES.fastMoneyQuestions} questions, asked to both players in order. Raw counts with no multiplier. The team needs <strong>{RULES.fastMoneyTarget}</strong> combined.
+      </>
+    ),
+  };
+  return <p className="text-sm text-muted">{text[section]}</p>;
+}
+
+function QuestionEditor({
+  section,
+  index,
+  q,
+  readOnly,
+  issues,
+  onChange,
+  onRemove,
+}: {
+  section: Section;
+  index: number;
+  q: Question;
+  readOnly: boolean;
+  issues: PackIssue[];
+  onChange: (q: Question) => void;
+  onRemove?: () => void;
+}) {
+  const [preview, setPreview] = useState(false);
+  const ranked = rankAnswers(q);
+  const rankOf = new Map(ranked.map((a, i) => [a.id, i]));
+  const total = q.answers.reduce((n, a) => n + (a.points || 0), 0);
+  const mult = section === "main" ? RULES.multipliers[index] : section === "suddenDeath" ? RULES.suddenDeathMultiplier : 1;
+  const topTied = ranked.length > 1 && ranked[0].points === ranked[1].points;
+  const over = total > RULES.surveySize;
+
+  const setAnswer = (id: string, patch: Partial<Answer>) => onChange({ ...q, answers: q.answers.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
+
+  /** Swap rank with the tied neighbour above (-1) or below (+1). */
+  const moveTie = (id: string, dir: -1 | 1) => {
+    const r = rankOf.get(id)!;
+    const neighbour = ranked[r + dir];
+    if (!neighbour || neighbour.points !== ranked[r].points) return;
+    const i = q.answers.findIndex((a) => a.id === id);
+    const j = q.answers.findIndex((a) => a.id === neighbour.id);
+    const next = [...q.answers];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange({ ...q, answers: next, designatedTopId: q.designatedTopId });
+  };
+
+  const title = section === "main" ? `Round ${index + 1} · ${mult}×` : section === "suddenDeath" ? `Reserve ${index + 1}` : `Question ${index + 1}`;
+  const questionErrors = issues.filter((i) => i.level === "error");
+
+  return (
+    <section className={`card flex flex-col gap-3 ${questionErrors.length ? "!border-strike" : ""}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-lg font-black">{title}</h3>
+        {onRemove && !readOnly && (
+          <button className="btn-secondary !min-h-10 text-sm text-strike" onClick={onRemove}>
+            Remove question
+          </button>
+        )}
+      </div>
+
+      <div>
+        <label className="label" htmlFor={`prompt-${q.id}`}>
+          Question
+        </label>
+        <textarea
+          id={`prompt-${q.id}`}
+          className="input min-h-20 text-lg"
+          placeholder="Name something…"
+          value={q.prompt}
+          disabled={readOnly}
+          onChange={(e) => onChange({ ...q, prompt: e.target.value })}
+        />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {q.answers.map((a, i) => {
+          const r = rankOf.get(a.id)!;
+          const tiedUp = r > 0 && ranked[r - 1].points === a.points;
+          const tiedDown = r < ranked.length - 1 && ranked[r + 1].points === a.points;
+          const tied = tiedUp || tiedDown;
+          return (
+            <div key={a.id} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold">
+                  Rank <span className="font-display text-base font-black text-royal">{r + 1}</span>
+                  {tied && <span className="ml-2 rounded bg-gold px-1.5 py-0.5 text-xs text-ink">Tied count</span>}
+                </span>
+                {!readOnly && (
+                  <button
+                    className="text-sm font-semibold text-strike"
+                    onClick={() => onChange({ ...q, answers: q.answers.filter((x) => x.id !== a.id) })}
+                    aria-label={`Remove answer ${a.label || r + 1}`}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-[1fr_6.5rem] gap-2">
+                <div>
+                  <label className="label" htmlFor={`label-${a.id}`}>
+                    Answer
+                  </label>
+                  <input id={`label-${a.id}`} className="input" value={a.label} disabled={readOnly} onChange={(e) => setAnswer(a.id, { label: e.target.value })} />
+                </div>
+                <div>
+                  <label className="label" htmlFor={`count-${a.id}`}>
+                    Survey count
+                  </label>
+                  <input
+                    id={`count-${a.id}`}
+                    className="input text-center font-display text-lg font-black tabular"
+                    inputMode="numeric"
+                    value={String(a.points)}
+                    disabled={readOnly}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "");
+                      setAnswer(a.id, { points: v === "" ? 0 : Math.min(RULES.surveySize, Number.parseInt(v, 10)) });
+                    }}
+                    aria-describedby={i === 0 ? `guide-${q.id}` : undefined}
+                  />
+                </div>
+              </div>
+              {i === 0 && (
+                <p id={`guide-${q.id}`} className="rounded-lg bg-sky-tint p-2 text-sm">
+                  Survey 100 people. Each person who gave an answer adds one point to it. If 38 people said “Rice,” enter 38. Higher counts rank first.
+                </p>
+              )}
+              {mult > 1 && a.points > 0 && (
+                <p className="text-sm text-muted">
+                  {a.points} base points × {mult} = <strong className="text-ink">{a.points * mult}</strong> {section === "suddenDeath" ? "in Sudden Death" : "if awarded in this round"}
+                </p>
+              )}
+              <div>
+                <label className="label" htmlFor={`alias-${a.id}`}>
+                  Also accept (optional, comma separated)
+                </label>
+                <AliasInput id={`alias-${a.id}`} value={a.aliases} disabled={readOnly} onChange={(aliases) => setAnswer(a.id, { aliases })} />
+              </div>
+              {tied && !readOnly && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-canvas p-2">
+                  <span className="text-sm font-semibold">Tie order</span>
+                  <button className="btn-secondary !min-h-10 text-sm" disabled={!tiedUp} onClick={() => moveTie(a.id, -1)}>
+                    ↑ Rank higher
+                  </button>
+                  <button className="btn-secondary !min-h-10 text-sm" disabled={!tiedDown} onClick={() => moveTie(a.id, 1)}>
+                    ↓ Rank lower
+                  </button>
+                  {section === "suddenDeath" && topTied && r <= 1 && a.points === ranked[0].points && (
+                    <label className="flex min-h-10 items-center gap-2 text-sm font-semibold">
+                      <input type="radio" className="h-5 w-5 accent-royal" name={`top-${q.id}`} checked={q.designatedTopId === a.id} onChange={() => onChange({ ...q, designatedTopId: a.id })} />
+                      Designate as No. 1
+                    </label>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {!readOnly && (
+        <button
+          className="btn-secondary"
+          disabled={section === "main" && q.answers.length >= RULES.maxBoardAnswers}
+          onClick={() => onChange({ ...q, answers: [...q.answers, { id: newId("a"), label: "", points: 0, aliases: [] }] })}
+        >
+          + Add answer
+        </button>
+      )}
+
+      <div>
+        <div className="h-3 overflow-hidden rounded-full border-2 border-line bg-canvas">
+          <div className={`h-full ${over ? "bg-strike" : "bg-royal"}`} style={{ width: `${Math.min(100, total)}%` }} />
+        </div>
+        <p className={`mt-1 text-sm font-semibold ${over ? "text-strike" : ""}`}>
+          {over ? "✕ " : ""}
+          {total} of {RULES.surveySize} responses on the board
+        </p>
+        {!over && total < RULES.surveySize && total > 0 && <p className="text-sm text-muted">That&apos;s fine: less common answers can be left off the board.</p>}
+      </div>
+
+      {issues.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm">
+          {issues.map((i, n) => (
+            <li key={n} className={i.level === "error" ? "font-semibold text-strike" : "text-muted"}>
+              {i.level === "error" ? "✕ " : "! "}
+              {i.message.replace(/^[^:]+: /, "")}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <button className="btn-secondary" onClick={() => setPreview((p) => !p)} aria-expanded={preview}>
+        {preview ? "Hide board preview" : "Preview board"}
+      </button>
+      {preview && (
+        <div>
+          <Stage className="aspect-video w-full rounded-xl">
+            <div className="flex h-full flex-col gap-[3cqh] p-[4cqh]">
+              <p className="line-clamp-2 text-center font-display text-[6cqh] leading-tight font-black">{q.prompt || "Your question"}</p>
+              <div className="min-h-0 flex-1">
+                <Board tiles={ranked.map((a, i) => ({ rank: i + 1, revealed: true, label: a.label || "(blank)", points: a.points }))} />
+              </div>
+            </div>
+          </Stage>
+          <p className="mt-1 text-sm text-muted">Tiles show base counts. {mult > 1 ? `The round pot applies ×${mult}.` : ""}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AliasInput({ id, value, onChange, disabled }: { id: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
+  const [text, setText] = useState(value.join(", "));
+  return (
+    <input
+      id={id}
+      className="input"
+      value={text}
+      disabled={disabled}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(
+          e.target.value
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        );
+      }}
+    />
+  );
+}

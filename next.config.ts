@@ -1,7 +1,16 @@
+import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
+// Phones open the dev server at this laptop's network address (the QR code
+// points there) or through a tunnel. Next.js dev blocks its scripts for
+// unlisted origins, which would leave phones on a page that never hydrates.
+const lanAddresses = Object.values(networkInterfaces())
+  .flat()
+  .filter((ni) => ni && ni.family === "IPv4" && !ni.internal)
+  .map((ni) => ni!.address);
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: [...lanAddresses, "*.trycloudflare.com", "*.ngrok-free.app", "*.ngrok.app", "*.ngrok.io", "*.loca.lt"],
   experimental: {
     agentFeedback: true,
   },

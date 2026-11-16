@@ -1,0 +1,96 @@
+// Rule constants and the explicit rulings the engine encodes.
+//
+// Rulings marked "PENDING FOOTAGE" were chosen from the public format
+// description and still need a timestamped check against broadcast episodes
+// (see docs/rules-decisions.md). Each one is a single flag, so a change after
+// the footage review is a one-line edit plus the matching acceptance test.
+
+export const RULES = {
+  /** Point multipliers for the four main-game boards. */
+  multipliers: [1, 1, 2, 3] as const,
+  /** Main-game target, checked only after a round pot is awarded. */
+  target: 300,
+  /** Maximum entries on one main-game board. */
+  maxBoardAnswers: 8,
+  /** Survey size per question. Counts above this total are rejected. */
+  surveySize: 100,
+
+  // ----- Face-off -----
+  /**
+   * When both opening face-off players miss, play goes down the line (TV
+   * format): the next player from each team answers in turn, starting with
+   * the team that buzzed, until someone finds a board answer.
+   * Set to false to reset instead: a new buzzer window opens for the next
+   * pair on the same question.
+   */
+  faceoffAlternateOnDoubleMiss: true,
+  /**
+   * Down the line, the first answer found on the board wins control outright,
+   * whatever its rank. Set to false to give the other side one chance to
+   * beat it (as in the opening pair). PENDING FOOTAGE.
+   */
+  faceoffDownLineFirstAnswerWins: true,
+  /**
+   * Ties cannot occur between two different board answers because each
+   * answer has a distinct rank. A second team naming an answer that is
+   * already revealed is judged as a miss.
+   */
+
+  // ----- Steal -----
+  /**
+   * The successful steal answer is revealed and its value joins the pot
+   * before the pot is awarded to the stealing team. PENDING FOOTAGE.
+   */
+  stealAnswerAddsToPot: true,
+
+  // ----- Sudden Death -----
+  /** Only the No. 1 answer qualifies. */
+  suddenDeathTopOnly: true,
+  /**
+   * The Sudden Death winner adds the No. 1 answer's count times this
+   * multiplier to their score. PENDING FOOTAGE (score treatment).
+   */
+  suddenDeathMultiplier: 3,
+  suddenDeathAwardsPoints: true,
+
+  // ----- Fast Money -----
+  fastMoneySeconds: [20, 25] as const,
+  fastMoneyQuestions: 5,
+  fastMoneyTarget: 200,
+  /**
+   * If player one reaches the target alone, the team wins and player two
+   * does not play. PENDING FOOTAGE.
+   */
+  fastMoneyFirstPlayerCanWinAlone: true,
+  /**
+   * When the combined total crosses the target mid-reveal, the win is shown
+   * immediately and the moderator may keep revealing the remaining answers.
+   * PENDING FOOTAGE.
+   */
+  fastMoneyContinueRevealAfterWin: true,
+} as const;
+
+export const MAIN_ROUNDS = RULES.multipliers.length;
+
+export function multiplierFor(roundIndex: number): number {
+  return RULES.multipliers[roundIndex] ?? 1;
+}
+
+export function fastMoneySeconds(turn: 0 | 1): number {
+  return RULES.fastMoneySeconds[turn];
+}
+
+/** Pot value for a set of scored base points in a round with a multiplier. */
+export function potValue(basePoints: number, multiplier: number): number {
+  return basePoints * multiplier;
+}
+
+/** Main-game threshold check (inclusive). */
+export function reachesTarget(score: number): boolean {
+  return score >= RULES.target;
+}
+
+/** Fast Money win boundary (inclusive: exactly 200 wins). */
+export function fastMoneyWins(total: number): boolean {
+  return total >= RULES.fastMoneyTarget;
+}
