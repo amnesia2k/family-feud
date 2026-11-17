@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { buildAiPackPrompt } from "@/shared/ai-prompt.ts";
 import { RULES } from "@/shared/rules.ts";
@@ -17,6 +17,16 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
   const [reply, setReply] = useState("");
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   const [importing, setImporting] = useState(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  // Next.js keeps this page alive (hidden) after navigating away, which would
+  // leave the panel open on the next visit. Close it when the page is hidden.
+  useLayoutEffect(() => {
+    const details = detailsRef.current;
+    return () => {
+      if (details) details.open = false;
+    };
+  }, []);
   const prompt = buildAiPackPrompt({ topics, notes, suddenDeath: withSd, fastMoney: withFm });
 
   async function copy() {
@@ -25,7 +35,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
   }
 
   return (
-    <details className="panel panel-warm" id="ai-helper">
+    <details ref={detailsRef} className="panel panel-warm" id="ai-helper">
       <summary className="flex cursor-pointer list-none items-center gap-3">
         <span className="panel-icon panel-icon-gold !h-11 !w-11" aria-hidden="true">
           <SiteIcon name="sparkle" className="!h-5 !w-5" />
@@ -50,7 +60,11 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
               onChange={(e) => setTopics(e.target.value)}
               placeholder="e.g. Nigerian food, school days, Christmas, 90s music"
               maxLength={300}
+              aria-describedby="ai-topics-hint"
             />
+            <p id="ai-topics-hint" className="mt-1 text-sm text-muted">
+              Topics are comma separated.
+            </p>
           </div>
           <div>
             <label className="label" htmlFor="ai-notes">

@@ -43,7 +43,27 @@ describe("pack validation", () => {
     // A started question still counts and is checked.
     p.fastMoney[0].prompt = "Name a fruit.";
     assert.ok(errors(p).some((m) => m.includes("exactly 5 questions, or none")));
-    assert.ok(errors(p).some((m) => m.includes("add at least one answer")));
+    assert.ok(errors(p).some((m) => m.includes("an answer has no text")));
+  });
+
+  it("every question needs exactly 8 answers, in every section", () => {
+    for (const section of ["main", "suddenDeath", "fastMoney"] as const) {
+      const p = clone();
+      p[section][0].answers.pop();
+      assert.ok(errors(p).some((m) => m.includes("needs exactly 8 answers (has 7)")), section);
+      const q = clone();
+      q[section][0].answers.push({ id: "extra", label: "Something new", points: 0, aliases: [] });
+      assert.ok(errors(q).some((m) => m.includes("needs exactly 8 answers (has 9)")), section);
+    }
+    for (const section of ["main", "suddenDeath", "fastMoney"] as const) {
+      for (const q of STARTER_PACK[section]) assert.equal(q.answers.length, 8);
+    }
+  });
+
+  it("a new question comes with 8 empty answer rows", () => {
+    const q = blankQuestion();
+    assert.equal(q.answers.length, 8);
+    assert.ok(q.answers.every((a) => a.label === "" && a.points === 0));
   });
 
   it("a new blank pack starts with empty optional sections", () => {
@@ -68,7 +88,7 @@ describe("pack validation", () => {
   it("rejects a missing top answer and invalid JSON scores", () => {
     const p = clone();
     p.fastMoney[0].answers = [];
-    assert.ok(errors(p).some((m) => m.includes("at least one answer")));
+    assert.ok(errors(p).some((m) => m.includes("add 8 answers")));
     const bad = JSON.parse(JSON.stringify(STARTER_PACK));
     bad.main[0].answers[0].points = -3;
     assert.ok("error" in parsePack(bad));
@@ -157,6 +177,13 @@ describe("AI-written pack import", () => {
     assert.match(p, new RegExp(`exactly ${AI_PACK_SIZES.main} questions`));
     assert.match(p, new RegExp(`exactly ${AI_PACK_SIZES.fastMoney} questions`));
     assert.match(buildAiPackPrompt(), /\[WRITE YOUR TOPICS HERE\]/);
+  });
+
+  it("the prompt demands exactly 8 answers and its example shows 8 per question", () => {
+    const p = buildAiPackPrompt({ topics: "x" });
+    assert.match(p, /EXACTLY 8 answers/);
+    const example = JSON.parse(p.slice(p.indexOf("\n{"))) as typeof AI_PACK_EXAMPLE;
+    for (const q of [...example.main, ...example.suddenDeath, ...example.fastMoney]) assert.equal(q.answers.length, 8);
   });
 
   it("a prompt without the optional rounds asks for empty lists, and that reply is playable", () => {

@@ -240,7 +240,7 @@ function SectionHelp({ section }: { section: Section }) {
   const text: Record<Section, React.ReactNode> = {
     main: (
       <>
-        Exactly {RULES.multipliers.length} boards with up to {RULES.maxBoardAnswers} answers each. The game multiplies rounds by{" "}
+        Exactly {RULES.multipliers.length} boards. Every question in every section has exactly {RULES.answersPerQuestion} answers. The game multiplies rounds by{" "}
         {RULES.multipliers.map((m) => `${m}×`).join(", ")} and checks the <strong>{RULES.target}-point</strong> match target after each round is awarded.
       </>
     ),
@@ -417,10 +417,10 @@ function QuestionEditor({
       {!readOnly && (
         <button
           className="btn-secondary"
-          disabled={section === "main" && q.answers.length >= RULES.maxBoardAnswers}
+          disabled={q.answers.length >= RULES.answersPerQuestion}
           onClick={() => onChange({ ...q, answers: [...q.answers, { id: newId("a"), label: "", points: 0, aliases: [] }] })}
         >
-          + Add answer
+          + Add answer ({q.answers.length} of {RULES.answersPerQuestion})
         </button>
       )}
 

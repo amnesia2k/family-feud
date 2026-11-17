@@ -137,9 +137,9 @@ export function snapshotPack(pack: Pack): Pack {
   };
 }
 
-/** True for a question nobody has started writing: no text and no answers. */
+/** True for a question nobody has started writing: no text and only empty answer rows. */
 export function isBlankQuestion(q: Question): boolean {
-  return !q.prompt.trim() && q.answers.length === 0;
+  return !q.prompt.trim() && q.answers.every((a) => !a.label.trim() && a.points === 0 && a.aliases.length === 0);
 }
 
 /** Questions in a section that count. Blank ones are ignored in optional sections. */
@@ -219,13 +219,12 @@ export function validatePack(pack: Pack): PackIssue[] {
       if (!q.prompt.trim()) push("error", "the question text is empty.");
 
       if (q.answers.length === 0) {
-        push("error", "add at least one answer.");
+        push("error", `add ${RULES.answersPerQuestion} answers.`);
         return;
       }
-      if (section === "main" && q.answers.length > RULES.maxBoardAnswers) {
-        push("error", `a board holds at most ${RULES.maxBoardAnswers} answers.`);
+      if (q.answers.length !== RULES.answersPerQuestion) {
+        push("error", `needs exactly ${RULES.answersPerQuestion} answers (has ${q.answers.length}).`);
       }
-      if (section === "main" && q.answers.length < 3) push("warning", "boards usually show at least 3 answers.");
 
       const answerIds = new Set<string>();
       const terms = new Map<string, string>(); // normalized term -> answer id
@@ -281,8 +280,13 @@ export function newId(prefix = ""): string {
   return `${prefix}${Date.now().toString(36).slice(-4)}${rand}`;
 }
 
+/** A new question with a full set of empty answer rows to fill in. */
 export function blankQuestion(): Question {
-  return { id: newId("q"), prompt: "", answers: [] };
+  return {
+    id: newId("q"),
+    prompt: "",
+    answers: Array.from({ length: RULES.answersPerQuestion }, () => ({ id: newId("a"), label: "", points: 0, aliases: [] })),
+  };
 }
 
 export function blankPack(name = "Untitled pack"): Pack {

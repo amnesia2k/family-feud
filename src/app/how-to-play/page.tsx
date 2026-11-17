@@ -69,7 +69,7 @@ export default function HowToPlay() {
             <li>Both teams start at 0. The game starts once both phones show as connected.</li>
           </Steps>
           <Note>
-            A pack needs exactly {MULT.length} main boards with up to {RULES.maxBoardAnswers} answers each. Sudden Death and Fast Money questions are
+            A pack needs exactly {MULT.length} main boards, and every question has exactly {RULES.answersPerQuestion} answers. Sudden Death and Fast Money questions are
             optional. Without Sudden Death questions, the moderator writes one on the spot if the game needs it. Without Fast Money, the game
             ends when a team wins. Answer counts on a question can&apos;t add up to more than {RULES.surveySize}. A board can total less than{" "}
             {RULES.surveySize} because it only shows the top answers.

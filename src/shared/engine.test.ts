@@ -214,7 +214,7 @@ describe("regular play and steals", () => {
   it("clearing the board awards the pot to the playing team once", () => {
     const s = clearBoard(playing());
     assert.equal(s.stage, "roundResult");
-    assert.equal(s.teams.A.score, 31 + 22 + 15 + 12 + 8 + 5);
+    assert.equal(s.teams.A.score, 31 + 22 + 15 + 12 + 8 + 5 + 4 + 3);
     assert.equal(s.teams.B.score, 0);
     assert.equal(rejected(s, HOST, { type: "reveal", answerId: ans(s, 1) }), "stage");
   });
@@ -274,8 +274,10 @@ describe("multipliers, target, and Sudden Death", () => {
       if (s.winner) break;
       s = host(s, { type: "next" });
     }
-    // Round totals 93, 93, 94×2, 95×3 → A: 93+188 = 281, B: 93+285 = 378.
-    assert.equal(s.winner, "B");
+    // Every board totals 100: A takes 100, B takes 100, then A takes 100×2 = 300 in round 3.
+    assert.deepEqual(pots, [100, 100, 200]);
+    assert.equal(s.teams.A.score, 300);
+    assert.equal(s.winner, "A");
     assert.equal(s.stage, "roundResult");
     s = host(s, { type: "next" });
     assert.equal(s.stage, "fmSetup");
@@ -585,7 +587,7 @@ describe("Fast Money", () => {
     assert.equal(publicView(s, presence).fastMoney!.combined, 200);
     assert.equal(s.fastMoney!.won, true);
     assert.ok(crossedAt > 0 && crossedAt <= 10);
-    assert.equal(s.teams.B.score, 300 + 31 + 22 + 15 + 12 + 8 + 5, "main-game score untouched by Fast Money");
+    assert.equal(s.teams.B.score, 300 + 100, "main-game score untouched by Fast Money");
   });
 
   it("199 does not win", () => {

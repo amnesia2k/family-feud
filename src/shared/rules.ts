@@ -12,6 +12,8 @@ export const RULES = {
   target: 300,
   /** Maximum entries on one main-game board. */
   maxBoardAnswers: 8,
+  /** Every question in every section has exactly this many answers. */
+  answersPerQuestion: 8,
   /** Survey size per question. Counts above this total are rejected. */
   surveySize: 100,
 
