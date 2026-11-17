@@ -160,6 +160,8 @@ function MainBoard({ view }: { view: PublicView }) {
   const sd = view.suddenDeath;
   const name = (t: TeamId | null | undefined) => (t ? view.teams[t].name : "");
   const buzzer = r?.buzzer ?? sd?.buzzer ?? null;
+  // The moderator is writing the next Sudden Death question.
+  const awaitingSd = !!sd && !sd.prompt;
 
   let status = "";
   let statusTone: "plain" | "gold" = "plain";
@@ -169,7 +171,7 @@ function MainBoard({ view }: { view: PublicView }) {
     else if (buzzer.downLine && buzzer.answering) status = `Down the line: ${name(buzzer.answering)} answer next`;
     else if (buzzer.buzzed) status = buzzer.answering && buzzer.answering !== buzzer.buzzed ? `${name(buzzer.answering)} answer next` : `${name(buzzer.buzzed)} buzzed first`;
     else status = "Face-off. Get ready to buzz";
-  } else if (sd?.exhausted && !sd.winner) status = "The moderator will decide the winner";
+  } else if (sd?.exhausted && !sd.winner) status = "Next question coming up";
   else if (view.stage === "playOrPass" && r?.faceoffWinner) status = `${name(r.faceoffWinner)}: play or pass?`;
   else if (view.stage === "play" && r?.control) status = `${name(r.control)} playing the board`;
   else if (view.stage === "steal" && r?.control) {
@@ -188,11 +190,11 @@ function MainBoard({ view }: { view: PublicView }) {
     <div className="flex h-full flex-col gap-[3cqh]">
       <div className="flex flex-col items-center gap-[1.4cqh]">
         {sd && <span className="rounded-full bg-gold px-[2cqh] py-[0.6cqh] text-[2.4cqh] font-bold text-ink">Sudden Death · find the No. 1 answer</span>}
-        <h1 className="line-clamp-2 text-center font-display text-[6.4cqh] leading-tight font-bold break-words">{r?.prompt ?? sd?.prompt}</h1>
+        <h1 className="line-clamp-2 text-center font-display text-[6.4cqh] leading-tight font-bold break-words">{awaitingSd ? "Sudden Death continues…" : (r?.prompt ?? sd?.prompt)}</h1>
       </div>
       <div className="min-h-0 flex-1">
         {r && <Board tiles={r.tiles} />}
-        {sd && (
+        {sd && !awaitingSd && (
           <div className="mx-auto h-[13cqh] w-[60%]">
             <Tile tile={sd.top ? { rank: 1, revealed: true, ...sd.top } : { rank: 1, revealed: false }} />
           </div>

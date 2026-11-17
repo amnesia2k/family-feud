@@ -333,7 +333,7 @@ body {
 .hero-footnote a svg { display: inline-block; width: 18px; height: 18px; vertical-align: middle; }
 .rules-hero { padding-bottom: 64px; }
 .rules-content { max-width: 1160px; margin: auto; padding: 72px 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
-.rule-section { border: 1px solid var(--color-line); border-radius: 18px; padding: 32px; background: white; font-size: 17px; line-height: 1.75; }
+.rule-section { min-width: 0; border: 1px solid var(--color-line); border-radius: 18px; padding: 32px; background: white; font-size: 17px; line-height: 1.75; }
 .rule-section:first-child, .rule-section:nth-child(7), .rule-section:last-of-type { grid-column: 1 / -1; }
 .rule-section:first-child { border: 0; padding: 0 0 28px; }
 .rule-section:first-child h2 { font-size: 42px; text-align: center; margin-bottom: 12px; }
@@ -341,7 +341,8 @@ body {
 .rule-section ol { gap: 16px; }
 .rules-content > div:last-child { grid-column: 1 / -1; justify-content: center; padding: 28px; }
 @media (max-width: 760px) {
-  .rules-content { grid-template-columns: 1fr; padding: 40px 20px; }
+  /* minmax(0, …) so wide tables scroll inside their box instead of stretching the page. */
+  .rules-content { grid-template-columns: minmax(0, 1fr); padding: 40px 20px; }
   .rule-section { padding: 24px; }
   .rule-section:first-child h2 { font-size: 32px; }
 }

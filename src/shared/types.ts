@@ -114,7 +114,18 @@ export interface SuddenDeathState {
   topRevealed: boolean;
   winner: TeamId | null;
   awardedPoints: number;
+  /**
+   * No unused Sudden Death question is left. Play pauses until the moderator
+   * writes another one; Sudden Death never ends without a No. 1 answer.
+   */
   exhausted: boolean;
+}
+
+/** State restored by "undo": the round and stage before one ruling. */
+export interface UndoEntry {
+  label: string;
+  stage: Stage;
+  round: RoundState;
 }
 
 export type FmJudgement = "match" | "none" | "duplicate";
@@ -177,6 +188,12 @@ export interface GameState {
   suddenDeath: SuddenDeathState | null;
   fastMoney: FastMoneyState | null;
   winner: TeamId | null;
+  /**
+   * Snapshots taken before each moderator ruling in the current round, newest
+   * last, so a disputed ruling can be undone until the pot is awarded.
+   * Cleared when a round starts or its pot is awarded. Missing on older saves.
+   */
+  undo?: UndoEntry[];
   /** The moderator ended the game before it finished. Missing on older saved states. */
   endedEarly?: boolean;
   history: RoundHistory[];

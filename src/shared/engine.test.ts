@@ -231,14 +231,15 @@ describe("regular play and steals", () => {
     assert.equal(rejected(s, HOST, { type: "stealJudge", answerId: null }), "stage");
   });
 
-  it("a successful steal pays the opposing team, including the steal answer", () => {
+  it("a successful steal reveals the answer but pays only the banked pot", () => {
     let s = playing();
     for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
     s = host(s, { type: "stealJudge", answerId: ans(s, 4) });
-    const expected = 31 + (RULES.stealAnswerAddsToPot ? 12 : 0);
-    assert.equal(s.teams.B.score, expected);
+    assert.equal(RULES.stealAnswerAddsToPot, false);
+    assert.equal(s.teams.B.score, 31);
     assert.equal(s.teams.A.score, 0);
     assert.equal(s.round!.awardedTo, "B");
+    assert.ok(s.round!.revealed.includes(ans(s, 4)));
   });
 
   it("passing gives the board to the other team", () => {
@@ -335,18 +336,138 @@ describe("multipliers, target, and Sudden Death", () => {
     assert.equal(s.winner, "B");
   });
 
-  it("lets the moderator declare a winner only once the reserves run out", () => {
+  it("keeps going when the prepared questions run out: the moderator writes another one", () => {
     let s = toSuddenDeath();
-    assert.equal(rejected(s, HOST, { type: "sdDeclare", team: "A" }), "stage");
-    for (let i = 0; i < s.pack.suddenDeath.length; i++) {
+    const extra: HostCommand = { type: "sdAddQuestion", prompt: "Name a colour.", answer: { label: "Blue", points: 40, aliases: ["navy"] } };
+    assert.equal(rejected(s, HOST, extra), "stage");
+    const prepared = s.pack.suddenDeath.length;
+    for (let i = 0; i < prepared; i++) {
       s = host(s, { type: "openBuzzers" });
       s = buzz(s, "A");
       s = host(s, { type: "sdJudge", hit: false });
       s = host(s, { type: "sdJudge", hit: false });
     }
     assert.equal(s.suddenDeath!.exhausted, true);
-    s = host(s, { type: "sdDeclare", team: "A" });
-    assert.equal(s.winner, "A");
+    assert.equal(s.winner, null);
+    assert.equal(rejected(s, HOST, { type: "openBuzzers" }), "stage");
+    assert.equal(publicView(s, presence).suddenDeath!.prompt, "");
+    s = host(s, extra);
+    assert.equal(s.suddenDeath!.exhausted, false);
+    assert.equal(s.suddenDeath!.questionIndex, prepared);
+    assert.equal(publicView(s, presence).suddenDeath!.prompt, "Name a colour.");
+    s = host(s, { type: "openBuzzers" });
+    s = buzz(s, "B");
+    s = host(s, { type: "sdJudge", hit: true });
+    assert.equal(s.winner, "B");
+    assert.equal(s.teams.B.score, 40 * RULES.suddenDeathMultiplier);
+  });
+});
+
+describe("packs without the optional rounds", () => {
+  const bare = (sd: boolean, fm: boolean): Pack => ({
+    ...STARTER_PACK,
+    suddenDeath: sd ? STARTER_PACK.suddenDeath : [],
+    fastMoney: fm ? STARTER_PACK.fastMoney : [],
+  });
+
+  /** Plays all four rounds; `takers` decides who wins each face-off (every steal fails). */
+  function playMain(pack: Pack, takers: TeamId[]) {
+    let s = host(game(pack), { type: "start" });
+    for (const t of takers) {
+      s = winFaceoff(s, t);
+      for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
+      s = host(s, { type: "stealJudge", answerId: null });
+      s = host(s, { type: "next" });
+    }
+    return s;
+  }
+
+  it("without Sudden Death questions, nobody wins on points: the moderator writes a tie-breaker", () => {
+    let s = playMain(bare(false, true), ["A", "A", "B", "A"]);
+    assert.ok(s.teams.A.score > s.teams.B.score);
+    assert.equal(s.winner, null);
+    assert.equal(s.stage, "suddenDeath");
+    assert.equal(s.suddenDeath!.exhausted, true);
+    s = host(s, { type: "sdAddQuestion", prompt: "Name a pet.", answer: { label: "Dog", points: 45, aliases: [] } });
+    s = host(s, { type: "openBuzzers" });
+    s = buzz(s, "B");
+    s = host(s, { type: "sdJudge", hit: true });
+    assert.equal(s.winner, "B");
+    assert.equal(host(s, { type: "next" }).stage, "fmSetup");
+  });
+
+  it("without Fast Money, the game ends at the winner", () => {
+    let w = host(game(bare(true, false)), { type: "start" });
+    w = host(w, { type: "adjustScore", team: "B", delta: 290 });
+    w = winFaceoff(w, "B");
+    w = clearBoard(w);
+    assert.equal(w.winner, "B");
+    assert.equal(host(w, { type: "next" }).stage, "final");
+  });
+});
+
+describe("face-off ties and moderator corrections", () => {
+  /** Starter pack whose first board has answers 2 and 3 tied on count. */
+  const tiedPack = (): Pack => {
+    const p = structuredClone(STARTER_PACK);
+    const q = p.main[0];
+    const ranked = [...q.answers].sort((a, b) => b.points - a.points);
+    ranked[2].points = ranked[1].points;
+    return p;
+  };
+  const opened = (p: Pack) => host(host(game(p), { type: "start" }), { type: "openBuzzers" });
+
+  it("with equal counts, the answer given first wins the face-off", () => {
+    let s = buzz(opened(tiedPack()), "A");
+    s = host(s, { type: "faceoffJudge", answerId: ans(s, 3) });
+    s = host(s, { type: "faceoffJudge", answerId: ans(s, 2) });
+    assert.equal(s.round!.faceoffWinner, "A");
+  });
+
+  it("an answer tied with the top count wins immediately as the No. 1 answer", () => {
+    const p = tiedPack();
+    const ranked = [...p.main[0].answers].sort((a, b) => b.points - a.points);
+    ranked[1].points = ranked[0].points;
+    let s = buzz(opened(p), "B");
+    s = host(s, { type: "faceoffJudge", answerId: ans(s, 2) });
+    assert.equal(s.stage, "playOrPass");
+    assert.equal(s.round!.faceoffWinner, "B");
+  });
+
+  it("the moderator can override the face-off result before play or pass", () => {
+    let s = winFaceoff(host(game(), { type: "start" }), "A", "play");
+    s = host(s, { type: "undo" }); // back to play or pass
+    assert.equal(s.stage, "playOrPass");
+    s = host(s, { type: "faceoffOverride", team: "B" });
+    assert.equal(s.round!.faceoffWinner, "B");
+    s = host(s, { type: "playOrPass", choice: "play" });
+    assert.equal(s.round!.control, "B");
+  });
+
+  it("undo takes back strikes and reveals until the pot is awarded", () => {
+    let s = winFaceoff(host(game(), { type: "start" }), "A");
+    s = host(s, { type: "reveal", answerId: ans(s, 3) });
+    for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
+    assert.equal(s.stage, "steal");
+    s = host(s, { type: "undo" });
+    assert.equal(s.stage, "play");
+    assert.equal(s.round!.strikes, 2);
+    s = host(s, { type: "undo" });
+    s = host(s, { type: "undo" });
+    assert.equal(s.round!.strikes, 0);
+    s = host(s, { type: "undo" });
+    assert.ok(!s.round!.revealed.includes(ans(s, 3)));
+    // Once the pot is awarded, rulings are final.
+    s = clearBoard(s);
+    assert.equal(s.stage, "roundResult");
+    assert.equal(rejected(s, HOST, { type: "undo" }), "stage");
+  });
+
+  it("undo is not sent to players or the board", () => {
+    let s = winFaceoff(host(game(), { type: "start" }), "A");
+    s = host(s, { type: "strike" });
+    assert.ok(!JSON.stringify(publicView(s, presence)).includes('"undo"'));
+    assert.ok(!JSON.stringify(teamView(s, presence, "A")).includes('"undo"'));
   });
 });
 

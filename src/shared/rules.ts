@@ -31,17 +31,29 @@ export const RULES = {
    */
   faceoffDownLineFirstAnswerWins: true,
   /**
-   * Ties cannot occur between two different board answers because each
-   * answer has a distinct rank. A second team naming an answer that is
-   * already revealed is judged as a miss.
+   * When both face-off answers have the same survey count, the answer given
+   * first wins control, and any answer tied with the top count counts as the
+   * No. 1 answer. Set to false to break ties by the order in the pack.
+   * A second team naming an answer that is already revealed is judged as a
+   * miss. The moderator can still override the result before play or pass.
    */
+  faceoffTieGoesToFirstAnswer: true,
+
+  // ----- Board play -----
+  /**
+   * Seconds a player has to start answering during board play before the
+   * moderator calls a strike. A guideline the moderator counts out loud;
+   * the app does not time it.
+   */
+  boardAnswerSeconds: 5,
 
   // ----- Steal -----
   /**
-   * The successful steal answer is revealed and its value joins the pot
-   * before the pot is awarded to the stealing team. PENDING FOOTAGE.
+   * Modern (Steve Harvey era) format: a successful steal answer is revealed
+   * to confirm the steal, but its points do NOT join the pot. The stealing
+   * team takes the pot as banked. Earlier eras counted it; set to true for that.
    */
-  stealAnswerAddsToPot: true,
+  stealAnswerAddsToPot: false,
 
   // ----- Sudden Death -----
   /** Only the No. 1 answer qualifies. */
@@ -58,8 +70,8 @@ export const RULES = {
   fastMoneyQuestions: 5,
   fastMoneyTarget: 200,
   /**
-   * If player one reaches the target alone, the team wins and player two
-   * does not play. PENDING FOOTAGE.
+   * House rule, not a confirmed TV rule: if player one reaches the target
+   * alone, the team wins and player two does not play.
    */
   fastMoneyFirstPlayerCanWinAlone: true,
   /**

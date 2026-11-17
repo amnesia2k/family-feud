@@ -66,6 +66,7 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
               </button>
             )}
             <RecoveryNotice roomId={s.roomId} />
+            <UndoBar s={s} run={run} />
             <StagePanel s={s} run={run} serverNow={serverNow} />
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
@@ -210,6 +211,22 @@ function HeaderMenu({ s, run }: { s: GameState; run: Run }) {
 }
 
 /** The instruction + main action card at the top of the left column. */
+/** Takes back the last ruling in this round. Gone once the pot is awarded. */
+function UndoBar({ s, run }: { s: GameState; run: Run }) {
+  const last = s.undo?.at(-1);
+  if (!last || !["faceoff", "playOrPass", "play", "steal"].includes(s.stage)) return null;
+  return (
+    <section className="console-card flex flex-wrap items-center justify-between gap-2 !py-2 text-sm">
+      <span className="text-muted">
+        Disputed ruling? Last: <strong className="text-ink">{last.label}</strong>
+      </span>
+      <button type="button" className="pill" onClick={() => run({ type: "undo" })}>
+        ↶ Undo
+      </button>
+    </section>
+  );
+}
+
 function ActionBar({ children, hint }: { children: React.ReactNode; hint?: React.ReactNode }) {
   return (
     <section className="console-card order-[-1] flex flex-col gap-3">
@@ -570,6 +587,9 @@ function PlayOrPassPanel({ s, run }: { s: GameState; run: Run }) {
         <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "playOrPass", choice: "pass" })}>
           Pass
         </button>
+        <button type="button" className="btn-secondary" onClick={() => run({ type: "faceoffOverride", team: w === "A" ? "B" : "A" })}>
+          Ruling: {teamName(s, w === "A" ? "B" : "A")} won instead
+        </button>
       </ActionBar>
       <QuestionCard text={q.prompt} badge={{ text: "Visible to players", tone: "blue" }}>
         <AnswerKey q={q} revealed={r.revealed} />
@@ -640,7 +660,14 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
   const r = s.round!;
   const q = s.pack.main[r.index];
   const hidden = q.answers.filter((a) => !r.revealed.includes(a.id)).length;
-  const nextLabel = s.winner ? "Go to Fast Money" : r.index + 1 < RULES.multipliers.length ? `Start round ${r.index + 2} face-off` : "Start Sudden Death";
+  const hasFm = s.pack.fastMoney.length > 0;
+  const nextLabel = s.winner
+    ? hasFm
+      ? "Go to Fast Money"
+      : "Finish game"
+    : r.index + 1 < RULES.multipliers.length
+      ? `Start round ${r.index + 2} face-off`
+      : "Start Sudden Death";
   return (
     <>
       <ActionBar
@@ -649,7 +676,7 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
             <TeamChip s={s} team={r.awardedTo!} /> won <strong className="tabular">{r.awardedPoints}</strong> points{r.steal?.answerId ? " with a steal!" : "."}
             {s.winner && (
               <span className="mt-1 block font-semibold text-success">
-                ✓ {teamName(s, s.winner)} reached {RULES.target}. They play Fast Money.
+                ✓ {teamName(s, s.winner)} reached {RULES.target}. {hasFm ? "They play Fast Money." : "They win the game."}
               </span>
             )}
             {hidden > 0 && <span className="mt-1 block">Optional: show the rest of the board for the room. No points.</span>}
@@ -674,16 +701,17 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
 
 function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
   const sd = s.suddenDeath!;
-  const q = s.pack.suddenDeath[sd.questionIndex];
+  const q = s.pack.suddenDeath[sd.questionIndex] as Question | undefined;
   const fo = sd.faceoff;
   const answering = faceoffAnswering(fo);
-  const top = q.answers[0];
   const hint = sd.winner ? (
     <>
       <TeamChip s={s} team={sd.winner} /> win Sudden Death{sd.awardedPoints ? ` (+${sd.awardedPoints})` : ""}!
     </>
   ) : sd.exhausted ? (
-    "Every reserve question was missed. Declare the winner, for example the higher score."
+    q
+      ? "Both teams missed and the prepared questions are used up. Sudden Death keeps going: write another question below."
+      : "This pack has no Sudden Death questions. Write one below to start the tie-breaker."
   ) : answering ? (
     <>
       Judge <TeamChip s={s} team={answering} />: did they name the No. 1 answer?
@@ -698,15 +726,9 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
       <ActionBar hint={hint}>
         {sd.winner ? (
           <button type="button" className="btn-primary text-lg" onClick={() => run({ type: "next" })}>
-            Go to Fast Money
+            {s.pack.fastMoney.length > 0 ? "Go to Fast Money" : "Finish game"}
           </button>
-        ) : sd.exhausted ? (
-          (["A", "B"] as const).map((t) => (
-            <button key={t} type="button" className={t === "A" ? "btn-primary" : "btn-gold"} onClick={() => run({ type: "sdDeclare", team: t })}>
-              {teamName(s, t)} win
-            </button>
-          ))
-        ) : answering ? (
+        ) : sd.exhausted ? null : answering ? (
           <>
             <button type="button" className="btn-danger text-lg" onClick={() => run({ type: "sdJudge", hit: false })}>
               ✕ Miss
@@ -721,7 +743,91 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
           </button>
         )}
       </ActionBar>
-      <QuestionCard label={`Sudden Death · reserve ${sd.questionIndex + 1} of ${s.pack.suddenDeath.length}`} text={q.prompt} badge={{ text: "No. 1 only", tone: "gold" }}>
+      {sd.exhausted && !sd.winner ? (
+        <SdQuestionForm run={run} />
+      ) : (
+        q && <SuddenDeathQuestion q={q} index={sd.questionIndex} total={s.pack.suddenDeath.length} />
+      )}
+    </>
+  );
+}
+
+/** Writes a Sudden Death question on the spot when the prepared ones run out. */
+function SdQuestionForm({ run }: { run: Run }) {
+  const [prompt, setPrompt] = useState("");
+  const [label, setLabel] = useState("");
+  const [points, setPoints] = useState("");
+  const [aliases, setAliases] = useState("");
+  const count = Number.parseInt(points, 10);
+  const ready = prompt.trim() && label.trim() && count >= 1 && count <= RULES.surveySize;
+  return (
+    <form
+      className="console-card flex flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!ready) return;
+        const ok = await run({
+          type: "sdAddQuestion",
+          prompt: prompt.trim(),
+          answer: {
+            label: label.trim(),
+            points: count,
+            aliases: aliases
+              .split(",")
+              .map((a) => a.trim())
+              .filter(Boolean),
+          },
+        });
+        if (ok) {
+          setPrompt("");
+          setLabel("");
+          setPoints("");
+          setAliases("");
+        }
+      }}
+    >
+      <div>
+        <div className="text-xs font-semibold tracking-wide text-muted uppercase">New Sudden Death question</div>
+        <p className="text-sm text-muted">Only you see this. Players see the question once you add it; the answer stays hidden until a team names it.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="sd-prompt">
+          Question
+        </label>
+        <textarea id="sd-prompt" className="input" rows={2} maxLength={300} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Name something…" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+        <div>
+          <label className="label" htmlFor="sd-label">
+            No. 1 answer
+          </label>
+          <input id="sd-label" className="input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
+        </div>
+        <div>
+          <label className="label" htmlFor="sd-points">
+            Its count
+          </label>
+          <input id="sd-points" className="input" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="1–100" />
+        </div>
+      </div>
+      <div>
+        <label className="label" htmlFor="sd-aliases">
+          Also accept <span className="font-normal text-muted">(optional, comma separated)</span>
+        </label>
+        <input id="sd-aliases" className="input" value={aliases} onChange={(e) => setAliases(e.target.value)} autoComplete="off" />
+      </div>
+      <button className="btn-primary text-lg" disabled={!ready}>
+        Add question and continue
+      </button>
+    </form>
+  );
+}
+
+function SuddenDeathQuestion({ q, index, total }: { q: Question; index: number; total: number }) {
+  const top = q.answers[0];
+  return (
+    <>
+      <QuestionCard label={`Sudden Death · reserve ${index + 1} of ${total}`} text={q.prompt} badge={{ text: "No. 1 only", tone: "gold" }}>
         <div className="overflow-hidden rounded-[12px] border-2 border-royal bg-royal-wash">
           <div className="flex items-center gap-3 px-4 py-3">
             <span className="font-display text-xl font-bold text-royal">#1</span>
@@ -804,10 +910,10 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
 
   return (
     <>
-      <ActionBar hint={turn.duplicateCues > 0 ? `Duplicate cues this turn: ${turn.duplicateCues}` : turn.status === "ready" ? "Read question 1, then start the clock." : "Type what they say, or tap a survey answer. Pass skips the question."}>
+      <ActionBar hint={turn.duplicateCues > 0 ? `Duplicate cues this turn: ${turn.duplicateCues}` : turn.status === "ready" ? "Start the clock as you begin reading question 1, then ask all five without stopping." : "Type what they say, or tap a survey answer. Pass skips the question; passed questions come back after question 5 while time remains."}>
         {turn.status === "ready" ? (
           <button type="button" className="btn-primary text-lg" onClick={() => run({ type: "fmStartClock" })}>
-            ▶ Start {RULES.fastMoneySeconds[fm.turn]}s clock
+            ▶ Start {RULES.fastMoneySeconds[fm.turn]}s clock and ask question 1
           </button>
         ) : (
           <>
@@ -836,7 +942,7 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
       </section>
 
       {turn.status === "ready" ? (
-        <QuestionCard label="Question 1: read it, then start the clock" text={s.pack.fastMoney[0].prompt}>
+        <QuestionCard label="Question 1: start the clock as you begin reading it" text={s.pack.fastMoney[0].prompt}>
           {fm.turn === 1 && <p className="text-muted">Player 1&apos;s answers are hidden on the board.</p>}
         </QuestionCard>
       ) : (

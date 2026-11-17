@@ -179,7 +179,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
             readOnly={builtIn}
             issues={issues.filter((x) => x.section === section && x.index === i)}
             onChange={(nq) => setQuestion(section, i, nq)}
-            onRemove={pack[section].length > req.min ? () => update((p) => ({ ...p, [section]: p[section].filter((_, j) => j !== i) })) : undefined}
+            onRemove={req.optional || pack[section].length > req.min ? () => update((p) => ({ ...p, [section]: p[section].filter((_, j) => j !== i) })) : undefined}
           />
         ))}
         {!builtIn && pack[section].length < req.max && (
@@ -244,10 +244,17 @@ function SectionHelp({ section }: { section: Section }) {
         {RULES.multipliers.map((m) => `${m}×`).join(", ")} and checks the <strong>{RULES.target}-point</strong> match target after each round is awarded.
       </>
     ),
-    suddenDeath: <>At least 2 reserve questions. Only the No. 1 answer counts, so each needs a clear top answer.</>,
+    suddenDeath: (
+      <>
+        <strong>Optional.</strong> Tie-breaker questions used when nobody reaches {RULES.target} after the main rounds. Only the No. 1 answer counts, so each needs a clear top
+        answer. Leave this empty if you like: Sudden Death still happens when it&apos;s needed, and the moderator writes a question on the spot. The
+        same happens if every prepared question is missed.
+      </>
+    ),
     fastMoney: (
       <>
-        Exactly {RULES.fastMoneyQuestions} questions, asked to both players in order. Raw counts with no multiplier. The team needs <strong>{RULES.fastMoneyTarget}</strong> combined.
+        <strong>Optional.</strong> Exactly {RULES.fastMoneyQuestions} questions, asked to both players in order. Raw counts with no multiplier. The team needs{" "}
+        <strong>{RULES.fastMoneyTarget}</strong> combined. Leave this empty to end the game when a team wins. Blank questions are ignored.
       </>
     ),
   };

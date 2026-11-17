@@ -43,6 +43,51 @@ export function parsePack(input: unknown): { pack: Pack } | { error: string } {
   return { pack: result.data as Pack };
 }
 
+/**
+ * Fills the gaps hand-written or AI-written pack JSON usually has before it is
+ * parsed: missing or repeated question/answer IDs, missing aliases, a missing
+ * name, and counts written as strings ("38"). Anything else passes through
+ * untouched so parsePack and validatePack still report real problems.
+ */
+export function fillImportDefaults(input: unknown): unknown {
+  if (!isRecord(input)) return input;
+  const seenQuestions = new Set<string>();
+  const fixQuestion = (q: unknown): unknown => {
+    if (!isRecord(q)) return q;
+    const seenAnswers = new Set<string>();
+    const answers = Array.isArray(q.answers)
+      ? q.answers.map((a: unknown) => {
+          if (!isRecord(a)) return a;
+          const id = freshId(a.id, seenAnswers, "a");
+          const points = typeof a.points === "string" && /^\s*\d+\s*$/.test(a.points) ? Number(a.points) : a.points;
+          return { ...a, id, points, aliases: a.aliases ?? [] };
+        })
+      : q.answers;
+    return { ...q, id: freshId(q.id, seenQuestions, "q"), answers };
+  };
+  const out: Record<string, unknown> = { ...input };
+  if (typeof out.name !== "string" || !out.name.trim()) out.name = "Imported pack";
+  for (const section of ["main", "suddenDeath", "fastMoney"] as const) {
+    out[section] = Array.isArray(input[section]) ? input[section].map(fixQuestion) : (input[section] ?? []);
+  }
+  return out;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** Keeps a usable, unique ID; otherwise issues a new one. */
+function freshId(id: unknown, seen: Set<string>, prefix: string): string {
+  let next = typeof id === "string" && id.trim() ? id.trim() : "";
+  if (!next || seen.has(next)) {
+    do next = newId(prefix);
+    while (seen.has(next));
+  }
+  seen.add(next);
+  return next;
+}
+
 // ---------- Ranking ----------
 
 /**
@@ -77,15 +122,29 @@ export function tiedRanks(ranked: Answer[]): Set<number> {
   return tied;
 }
 
-/** A copy of the pack with every question's answers stored in rank order. */
+/**
+ * A copy of the pack with every question's answers stored in rank order.
+ * Untouched blank questions in the optional sections are dropped, so a game
+ * only ever sees questions that can be played.
+ */
 export function snapshotPack(pack: Pack): Pack {
   const rankQ = (q: Question): Question => ({ ...q, answers: rankAnswers(q).map((a) => ({ ...a, aliases: [...a.aliases] })) });
   return {
     ...pack,
     main: pack.main.map(rankQ),
-    suddenDeath: pack.suddenDeath.map(rankQ),
-    fastMoney: pack.fastMoney.map(rankQ),
+    suddenDeath: usedQuestions(pack.suddenDeath).map(rankQ),
+    fastMoney: usedQuestions(pack.fastMoney).map(rankQ),
   };
+}
+
+/** True for a question nobody has started writing: no text and no answers. */
+export function isBlankQuestion(q: Question): boolean {
+  return !q.prompt.trim() && q.answers.length === 0;
+}
+
+/** Questions in a section that count. Blank ones are ignored in optional sections. */
+export function usedQuestions(list: Question[]): Question[] {
+  return list.filter((q) => !isBlankQuestion(q));
 }
 
 // ---------- Validation ----------
@@ -105,10 +164,16 @@ export const SECTION_LABEL: Record<Section, string> = {
   fastMoney: "Fast Money",
 };
 
-export const SECTION_REQUIREMENTS: Record<Section, { min: number; max: number }> = {
-  main: { min: RULES.multipliers.length, max: RULES.multipliers.length },
-  suddenDeath: { min: 2, max: 10 },
-  fastMoney: { min: RULES.fastMoneyQuestions, max: RULES.fastMoneyQuestions },
+/**
+ * Question counts per section. Optional sections may be left empty (or hold
+ * only untouched blank questions); once used, they must meet min and max.
+ * Sudden Death still happens without prepared questions: the moderator writes
+ * one live. Without Fast Money questions, the game ends at the winner.
+ */
+export const SECTION_REQUIREMENTS: Record<Section, { min: number; max: number; optional: boolean }> = {
+  main: { min: RULES.multipliers.length, max: RULES.multipliers.length, optional: false },
+  suddenDeath: { min: 1, max: 10, optional: true },
+  fastMoney: { min: RULES.fastMoneyQuestions, max: RULES.fastMoneyQuestions, optional: true },
 };
 
 export function normalizeAnswer(s: string): string {
@@ -132,18 +197,19 @@ export function validatePack(pack: Pack): PackIssue[] {
     const list = pack[section];
     const req = SECTION_REQUIREMENTS[section];
     const label = SECTION_LABEL[section];
-    if (list.length < req.min || list.length > req.max) {
+    const count = req.optional ? usedQuestions(list).length : list.length;
+    const skipped = req.optional && count === 0;
+    if (!skipped && (count < req.min || count > req.max)) {
+      const [word, n] = req.min === req.max ? ["exactly", req.min] : count < req.min ? ["at least", req.min] : ["at most", req.max];
       issues.push({
         level: "error",
         section,
-        message:
-          req.min === req.max
-            ? `${label} needs exactly ${req.min} questions (has ${list.length}).`
-            : `${label} needs at least ${req.min} questions (has ${list.length}).`,
+        message: `${label} needs ${word} ${n} question${n === 1 ? "" : "s"}${req.optional ? ", or none to skip it" : ""} (has ${count}).`,
       });
     }
 
     list.forEach((q, index) => {
+      if (req.optional && isBlankQuestion(q)) return;
       const where = { section, index };
       const name = `${label} ${index + 1}`;
       const push = (level: PackIssue["level"], message: string) => issues.push({ level, ...where, message: `${name}: ${message}` });
@@ -226,7 +292,8 @@ export function blankPack(name = "Untitled pack"): Pack {
     description: "",
     practice: false,
     main: Array.from({ length: SECTION_REQUIREMENTS.main.min }, blankQuestion),
-    suddenDeath: Array.from({ length: SECTION_REQUIREMENTS.suddenDeath.min }, blankQuestion),
-    fastMoney: Array.from({ length: SECTION_REQUIREMENTS.fastMoney.min }, blankQuestion),
+    // Optional sections start empty; the editor adds questions on request.
+    suddenDeath: [],
+    fastMoney: [],
   };
 }

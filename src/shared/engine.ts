@@ -82,6 +82,17 @@ function setStage(s: GameState, stage: Stage) {
   s.stageId += 1;
 }
 
+const MAX_UNDO = 30;
+const UNDO_STAGES: Stage[] = ["faceoff", "playOrPass", "play", "steal"];
+
+/** Saves the round before a ruling so the moderator can undo it before the pot is awarded. */
+function checkpoint(s: GameState, label: string) {
+  if (!s.round || !UNDO_STAGES.includes(s.stage)) return;
+  const stack = (s.undo ??= []);
+  stack.push({ label, stage: s.stage, round: structuredClone(s.round) });
+  if (stack.length > MAX_UNDO) stack.shift();
+}
+
 function cue(s: GameState, kind: CueKind, extra: { team?: TeamId; count?: number } = {}) {
   s.cue = { id: s.revision + 1, kind, ...extra };
 }
@@ -126,6 +137,7 @@ function requireStage(s: GameState, ...stages: Stage[]) {
 
 function beginRound(s: GameState, index: number) {
   const q = s.pack.main[index];
+  s.undo = [];
   s.round = {
     index,
     questionId: q.id,
@@ -165,6 +177,7 @@ export function roundPot(s: GameState, r: RoundState): number {
 
 function award(s: GameState, r: RoundState, team: TeamId) {
   if (r.awardedTo) fail("This round's pot was already awarded.", "awarded");
+  s.undo = [];
   const points = roundPot(s, r);
   r.awardedTo = team;
   r.awardedPoints = points;
@@ -179,6 +192,24 @@ function award(s: GameState, r: RoundState, team: TeamId) {
   } else {
     cue(s, "award", { team });
   }
+}
+
+/**
+ * After the last main round with nobody at the target: always Sudden Death,
+ * whoever is ahead. A pack without Sudden Death questions pauses until the
+ * moderator writes one (see sdAddQuestion).
+ */
+function endMainGame(s: GameState) {
+  startSuddenDeath(s);
+  if (s.pack.suddenDeath.length === 0) {
+    s.suddenDeath!.exhausted = true;
+    log(s, "This pack has no Sudden Death questions. The moderator writes one to continue.");
+  }
+}
+
+/** Fast Money when the pack has it; otherwise the game is over. */
+function afterWinner(s: GameState) {
+  setStage(s, s.pack.fastMoney.length > 0 ? "fmSetup" : "final");
 }
 
 function startSuddenDeath(s: GameState) {
@@ -358,6 +389,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (!fo.buzzed) fail("Nobody has buzzed in yet.", "faceoff");
       if (cmd.answerId) requireFreshAnswer(q, r, cmd.answerId);
       const team = faceoffAnswering(fo) ?? fail("Both face-off answers are already judged.", "faceoff");
+      checkpoint(s, `face-off answer from ${s.teams[team].name}`);
       const attempt = { team, answerId: cmd.answerId };
       if (cmd.answerId) {
         revealAnswer(s, r, cmd.answerId, true);
@@ -366,6 +398,9 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
         cue(s, "strike", { count: 1 });
       }
       const rank = (id: string | null) => (id ? q.answers.findIndex((a) => a.id === id) : Infinity);
+      const count = (id: string | null) => (id ? (q.answers.find((a) => a.id === id)?.points ?? -1) : -1);
+      // Answers are stored in rank order, so answers[0] holds the top count.
+      const isTop = (id: string | null) => (RULES.faceoffTieGoesToFirstAnswer ? !!id && count(id) === q.answers[0].points : rank(id) === 0);
 
       const opponent = s.teams[otherTeam(team)].name;
       if (!fo.first) {
@@ -378,10 +413,10 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
         if (cmd.answerId && goingDownLine(fo) && RULES.faceoffDownLineFirstAnswerWins) {
           fo.first = attempt;
           fo.turn = null;
-          return faceoffWon(s, r, team, rank(cmd.answerId) === 0 ? "found the No. 1 answer" : "found an answer on the board down the line");
+          return faceoffWon(s, r, team, isTop(cmd.answerId) ? "found the No. 1 answer" : "found an answer on the board down the line");
         }
         fo.first = attempt;
-        if (cmd.answerId && rank(cmd.answerId) === 0) return faceoffWon(s, r, team, "found the No. 1 answer");
+        if (cmd.answerId && isTop(cmd.answerId)) return faceoffWon(s, r, team, "found the No. 1 answer");
         log(s, `${s.teams[team].name}: ${cmd.answerId ? "on the board" : "miss"}. ${opponent} answer next.`);
         return;
       }
@@ -403,11 +438,15 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
         log(s, "Both missed. Rotate representatives and reopen the buzzers.");
         return;
       }
-      const winner = secondRank < firstRank ? attempt.team : fo.first.team;
-      return faceoffWon(s, r, winner, "had the higher answer");
+      // Equal counts: the answer given first wins (unless ties fall back to pack order).
+      const secondBetter = RULES.faceoffTieGoesToFirstAnswer ? count(attempt.answerId) > count(fo.first.answerId) : secondRank < firstRank;
+      const winner = secondBetter ? attempt.team : fo.first.team;
+      const tied = !!attempt.answerId && !!fo.first.answerId && count(attempt.answerId) === count(fo.first.answerId);
+      return faceoffWon(s, r, winner, tied ? "answered first with an equal count" : "had the higher answer");
     }
     case "playOrPass": {
       requireStage(s, "playOrPass");
+      checkpoint(s, "play or pass");
       const r = s.round!;
       const chooser = r.faceoffWinner!;
       r.control = cmd.choice === "play" ? chooser : otherTeam(chooser);
@@ -421,6 +460,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const r = s.round!;
       const q = roundQuestion(s, r);
       requireFreshAnswer(q, r, cmd.answerId);
+      checkpoint(s, `revealed "${q.answers.find((a) => a.id === cmd.answerId)!.label}"`);
       revealAnswer(s, r, cmd.answerId, true);
       cue(s, "reveal");
       if (r.revealed.length >= q.answers.length) {
@@ -432,6 +472,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     case "strike": {
       requireStage(s, "play");
       const r = s.round!;
+      checkpoint(s, `strike ${r.strikes + 1}`);
       r.strikes += 1;
       cue(s, "strike", { count: r.strikes });
       log(s, `Strike ${r.strikes}.`);
@@ -474,12 +515,12 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     }
     case "next": {
       if (s.stage === "roundResult") {
-        if (s.winner) return void setStage(s, "fmSetup");
+        if (s.winner) return afterWinner(s);
         const idx = s.round!.index + 1;
         if (idx < MAIN_ROUNDS) return beginRound(s, idx);
-        return startSuddenDeath(s);
+        return endMainGame(s);
       }
-      if (s.stage === "suddenDeath" && s.suddenDeath?.winner) return void setStage(s, "fmSetup");
+      if (s.stage === "suddenDeath" && s.suddenDeath?.winner) return afterWinner(s);
       return fail("Nothing to advance to yet.", "stage");
     }
     case "sdJudge": {
@@ -517,21 +558,48 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (sd.questionIndex >= s.pack.suddenDeath.length) {
         sd.questionIndex = s.pack.suddenDeath.length - 1;
         sd.exhausted = true;
-        log(s, "Reserve questions exhausted. The moderator must declare a winner.");
+        log(s, "Both missed and no Sudden Death questions are left. The moderator writes another one.");
         return;
       }
       sd.faceoff = newFaceoff(s);
       log(s, "Both missed. Moving to the next reserve question.");
       return;
     }
-    case "sdDeclare": {
+    case "sdAddQuestion": {
       requireStage(s, "suddenDeath");
       const sd = s.suddenDeath!;
-      if (!sd.exhausted) fail("Declare a winner only after the reserve questions run out.", "stage");
-      sd.winner = cmd.team;
-      s.winner = cmd.team;
-      s.history.push({ label: "Sudden Death (declared)", awardedTo: cmd.team, points: 0 });
-      cue(s, "win", { team: cmd.team });
+      if (sd.winner) fail("Sudden Death is already won.", "stage");
+      if (!sd.exhausted) fail("Use the next prepared Sudden Death question first.", "stage");
+      const n = s.pack.suddenDeath.length + 1;
+      s.pack.suddenDeath.push({
+        id: `live-q${n}`,
+        prompt: cmd.prompt,
+        answers: [{ id: `live-a${n}`, label: cmd.answer.label, points: cmd.answer.points, aliases: cmd.answer.aliases }],
+      });
+      sd.questionIndex = s.pack.suddenDeath.length - 1;
+      sd.exhausted = false;
+      sd.topRevealed = false;
+      sd.faceoff = newFaceoff(s);
+      log(s, "The moderator added a Sudden Death question.");
+      return;
+    }
+    case "faceoffOverride": {
+      requireStage(s, "playOrPass");
+      const r = s.round!;
+      if (r.faceoffWinner === cmd.team) fail(`${s.teams[cmd.team].name} already have control.`);
+      checkpoint(s, "face-off override");
+      r.faceoffWinner = cmd.team;
+      s.stageId += 1;
+      log(s, `Moderator ruling: ${s.teams[cmd.team].name} win the face-off.`);
+      return;
+    }
+    case "undo": {
+      if (!UNDO_STAGES.includes(s.stage)) fail("Rulings can only be undone before the round's pot is awarded.", "stage");
+      const last = s.undo?.pop() ?? fail("There is nothing to undo in this round.", "stage");
+      s.round = last.round;
+      setStage(s, last.stage);
+      s.cue = null;
+      log(s, `Moderator undid: ${last.label}.`);
       return;
     }
     case "endGame": {

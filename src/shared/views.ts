@@ -158,11 +158,12 @@ export function publicView(s: GameState, presence: Presence): PublicView {
 
   if (s.suddenDeath && s.stage === "suddenDeath") {
     const sd = s.suddenDeath;
-    const q = currentQuestion(s)!;
+    // Empty prompt while the moderator writes the next question (none prepared are left).
+    const q = sd.exhausted && !sd.winner ? null : currentQuestion(s);
     view.suddenDeath = {
-      prompt: q.prompt,
+      prompt: q?.prompt ?? "",
       buzzer: publicBuzzer(sd.faceoff),
-      top: sd.topRevealed ? { label: q.answers[0].label, points: q.answers[0].points } : null,
+      top: q && sd.topRevealed ? { label: q.answers[0].label, points: q.answers[0].points } : null,
       winner: sd.winner,
       awardedPoints: sd.awardedPoints,
       exhausted: sd.exhausted,

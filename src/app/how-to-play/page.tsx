@@ -43,10 +43,13 @@ export default function HowToPlay() {
             head={["Stage", "How it works"]}
             rows={[
               ["Teams", "Two teams. Each team uses one phone as its buzzer. The TV show uses five players a side, but the app works with any number."],
-              ["Survey", `Every question was asked of ${RULES.surveySize} people. Each answer is worth one point per person who gave it.`],
+              [
+                "Survey",
+                `Every question is scored as if ${RULES.surveySize} people were asked: each answer is worth one point per person who gave it. A pack can use real survey results, or counts the moderator assigns on the same ${RULES.surveySize}-point scale. Assigned counts are labelled "Practice counts".`,
+              ],
               ["Main game", `${MULT.length} rounds worth ${multLabel}.`],
               ["Goal", `The first team at ${RULES.target} or more after a round is awarded wins the main game.`],
-              ["Sudden Death", `If nobody has ${RULES.target} after round ${MULT.length}, the first team to name the No. 1 answer wins.`],
+              ["Sudden Death", `If nobody has ${RULES.target} after round ${MULT.length}, tie-breaker questions continue until a team names the No. 1 answer. That team wins.`],
               [
                 "Fast Money",
                 `Two players from the winning team answer the same ${RULES.fastMoneyQuestions} questions in ${P1_SECONDS} and ${P2_SECONDS} seconds. ${RULES.fastMoneyTarget} combined points wins the prize.`,
@@ -66,9 +69,10 @@ export default function HowToPlay() {
             <li>Both teams start at 0. The game starts once both phones show as connected.</li>
           </Steps>
           <Note>
-            A pack has exactly {MULT.length} main boards with up to {RULES.maxBoardAnswers} answers each, at least two Sudden Death questions,
-            and exactly {RULES.fastMoneyQuestions} Fast Money questions. Answer counts on a question can&apos;t add up to more than{" "}
-            {RULES.surveySize}. A board can total less than {RULES.surveySize} because it only shows the top answers.
+            A pack needs exactly {MULT.length} main boards with up to {RULES.maxBoardAnswers} answers each. Sudden Death and Fast Money questions are
+            optional. Without Sudden Death questions, the moderator writes one on the spot if the game needs it. Without Fast Money, the game
+            ends when a team wins. Answer counts on a question can&apos;t add up to more than {RULES.surveySize}. A board can total less than{" "}
+            {RULES.surveySize} because it only shows the top answers.
           </Note>
         </Section>
 
@@ -79,9 +83,10 @@ export default function HowToPlay() {
               answers are on the board.
             </li>
             <li>The moderator reads the question and opens the buzzers. The first phone to buzz answers first.</li>
-            <li>If that answer is the No. 1 answer, that team wins control right away.</li>
+            <li>If that answer is the No. 1 answer, or tied with its count, that team wins control right away.</li>
             <li>
-              Otherwise the other player gets to answer. The higher-ranked answer wins control. Any answer on the board beats a miss.
+              Otherwise the other player gets to answer. The answer with the higher count wins control. If both answers have the same count, the
+              one given first wins. Any answer on the board beats a miss.
             </li>
             <li>
               If both players miss, go down the line. The next player on each team answers in turn, starting with the team that buzzed,
@@ -100,21 +105,50 @@ export default function HowToPlay() {
         <Section title="3. Play the board, then the steal">
           <ul className="flex list-disc flex-col gap-2 pl-5">
             <li>The team in control goes down its line. Each player gives one answer per turn.</li>
+            <li>
+              <strong>No conferring.</strong> Players answer on their own. Teammates can&apos;t help, hint, or discuss answers during board play.
+              The only time a team talks it over is the steal.
+            </li>
+            <li>
+              Each player has about <strong>{RULES.boardAnswerSeconds} seconds</strong> to start answering. The moderator counts it out. Hesitating
+              past that counts as no answer.
+            </li>
             <li>The moderator decides whether the answer matches a survey answer. A match flips that answer and adds its points to the pot.</li>
-            <li>A wrong answer, or no answer at all, earns a strike.</li>
+            <li>A wrong answer, or no answer in time, earns a strike.</li>
             <li>
               If the team uncovers every answer, it wins the pot. On the <strong>third strike</strong>, its turn ends and the other team gets{" "}
               <strong>one</strong> chance to steal.
             </li>
             <li>
-              The stealing team can talk it over, then its captain gives one answer. If that answer is still on the board, the stealing team wins
-              the pot. If not, the pot goes to the team that played the board.
+              The stealing team can talk it over, then its captain gives one answer. If that answer is still on the board, it&apos;s revealed and the
+              stealing team wins the pot as it stands. The steal answer&apos;s own points are not added. If the answer isn&apos;t on the board, the
+              pot goes to the team that played the board.
             </li>
             <li>After the round, the moderator can show the rest of the answers for the room. They are worth no points.</li>
           </ul>
         </Section>
 
-        <Section title="4. Score the round">
+        <Section title="4. Judging answers">
+          <ul className="flex list-disc flex-col gap-2 pl-5">
+            <li>
+              <strong>Synonyms count.</strong> Accept an answer that means the same as a board answer: a synonym, a plural, a brand name, or a more
+              specific version (&ldquo;Labrador&rdquo; for &ldquo;Dog&rdquo;). The moderator&apos;s screen lists alternatives the pack already
+              accepts.
+            </li>
+            <li>
+              <strong>Too vague? Ask once.</strong> If an answer could match more than one board answer, or none clearly (&ldquo;food&rdquo; when the
+              board has &ldquo;Pizza&rdquo;), ask the player to be more specific before you rule. Their clarified answer is final.
+            </li>
+            <li>The moderator&apos;s ruling stands. Players can&apos;t argue an answer onto the board.</li>
+            <li>
+              <strong>Fixing a wrong call.</strong> Until the round&apos;s pot is awarded, the moderator can tap <strong>Undo</strong> to take back
+              the last ruling, one step at a time: a reveal, a strike, a face-off judgement, or play or pass. Right after a face-off, the moderator can
+              also give control to the other team. Once the pot is awarded, the result is final. Fix any later mistake with a score correction.
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="5. Score the round">
           <p>The pot is the total of the uncovered answers, multiplied by the round value. It goes to one team, once.</p>
           <Table
             head={["Round", "Value", `A ${SAMPLE_POT}-point board pays`]}
@@ -122,11 +156,12 @@ export default function HowToPlay() {
           />
           <p>
             After each round, check the scores. The first team at <strong>{RULES.target} or more</strong> wins the main game and goes to Fast
-            Money. If both teams are under {RULES.target} after round {MULT.length}, play Sudden Death, even if one team is ahead.
+            Money. If both teams are under {RULES.target} after round {MULT.length}, play Sudden Death, even if one team is ahead. Nobody wins
+            on points alone.
           </p>
         </Section>
 
-        <Section title="5. Sudden Death">
+        <Section title="6. Sudden Death">
           <Steps>
             <li>
               The next pair of players faces off on a new question. <strong>Only the No. 1 answer counts.</strong>
@@ -137,17 +172,24 @@ export default function HowToPlay() {
               example, a No. 1 answer worth {SAMPLE_SD} adds {SAMPLE_SD * RULES.suddenDeathMultiplier}.
             </li>
             <li>There is no play or pass, no board play, and no steal.</li>
-            <li>If both players miss, the game moves to the next Sudden Death question in the pack.</li>
+            <li>
+              If both players miss, play moves to another Sudden Death question and keeps going until a team names the No. 1 answer. If the pack
+              runs out, the moderator writes a new question on the spot.
+            </li>
           </Steps>
         </Section>
 
-        <Section title="6. Fast Money">
+        <Section title="7. Fast Money">
           <h3 className="font-display text-xl font-black">Player 1 · {P1_SECONDS} seconds</h3>
           <Steps>
             <li>The winning team picks two players. Player 2 leaves the room so they can&apos;t hear the answers or see the board.</li>
             <li>
-              The moderator reads question 1, then starts the {P1_SECONDS}-second clock and asks all {RULES.fastMoneyQuestions} questions in
-              order. Players can pass and come back to a question if time is left.
+              The {P1_SECONDS}-second clock starts the moment the moderator begins reading question 1. The moderator then asks all{" "}
+              {RULES.fastMoneyQuestions} questions back to back without stopping.
+            </li>
+            <li>
+              A stuck player can say &ldquo;pass&rdquo;. After question {RULES.fastMoneyQuestions}, the moderator goes back to the passed
+              questions, in order, while time remains.
             </li>
             <li>When time runs out or every question is answered, the moderator locks the scores. A blank or a non-survey answer scores 0.</li>
             <li>Reveal each answer and its points, in order, on the board.</li>
@@ -159,7 +201,7 @@ export default function HowToPlay() {
 
           <h3 className="font-display text-xl font-black">Player 2 · {P2_SECONDS} seconds</h3>
           <Steps>
-            <li>Player 2 gets the same questions in the same order, on a {P2_SECONDS}-second clock.</li>
+            <li>Player 2 gets the same questions in the same order, on a {P2_SECONDS}-second clock that starts the same way.</li>
             <li>
               If player 2 repeats player 1&apos;s answer, the duplicate buzzer sounds and they have to give another answer. The clock keeps
               running.
@@ -170,48 +212,49 @@ export default function HowToPlay() {
               reaches {RULES.fastMoneyTarget}, and the moderator can keep revealing the rest.
             </li>
           </Steps>
-          <Note>
-            If player 1 reaches {RULES.fastMoneyTarget} alone, the team wins right away and player 2 doesn&apos;t play.
-          </Note>
         </Section>
 
         <Section title="Moderator checklist">
           <Steps>
             <li>Open the board on the projector and wait for both team phones to connect.</li>
             <li>Read the question, open the buzzers, judge the face-off, and ask “Play or pass?”</li>
-            <li>Take one answer per player. Reveal matches and give strikes. After three strikes, take one answer from the other team&apos;s captain.</li>
+            <li>
+              Take one answer per player, with no conferring. Count {RULES.boardAnswerSeconds} seconds for a hesitating player. Reveal matches and give
+              strikes. After three strikes, let the other team confer, then take one answer from its captain.
+            </li>
             <li>Award the pot, check for {RULES.target}, and move on to the next round, Sudden Death, or Fast Money.</li>
             <li>Send player 2 out. Run player 1&apos;s turn and reveal, then hide the answers and bring player 2 back.</li>
             <li>Announce the main-game winner and the Fast Money result.</li>
           </Steps>
           <Note>
-            Moderator tools let you give the buzz by hand if a phone acts up, correct a score, release a team&apos;s phone, or end the game early with the current scores as final. Score corrections
-            never end the game on their own. Only an awarded round can.
+            Moderator tools let you undo a disputed ruling before the pot is awarded, give the face-off to the other team, give the buzz by hand
+            if a phone acts up, correct a score, release a team&apos;s phone, or end the game early with the current scores as final. Score
+            corrections never end the game on their own. Only an awarded round can.
           </Note>
         </Section>
 
         <Section title="House rules: where the app differs from TV">
           <p>
-            A few rulings aren&apos;t settled by the public format description, so the app picks one. These may change once they&apos;re
-            checked against broadcast footage.
+            Where the TV format is unclear, or doesn&apos;t fit a living room, the app makes a call. The rest of this guide follows the modern
+            (Steve Harvey era) show.
           </p>
           <Table
             head={["Situation", "On TV", "In this app"]}
             rows={[
               [
-                "Steal answer points",
-                "The steal answer doesn't add to the pot.",
-                "The steal answer is revealed and its points are added to the pot before it goes to the stealing team.",
+                "Survey counts",
+                `A real survey of ${RULES.surveySize} people.`,
+                `Real survey results, or counts the moderator assigns on the same ${RULES.surveySize}-point scale (labelled "Practice counts").`,
               ],
               [
-                "Equal counts in a face-off",
-                "The first answer given wins.",
-                "The answer ranked higher on the board wins. Equal counts keep the order set in the pack.",
+                "Answer time in board play",
+                "The host's judgement. Hesitating too long earns a strike.",
+                `About ${RULES.boardAnswerSeconds} seconds, counted out loud by the moderator. The app doesn't time it.`,
               ],
               [
-                "Both miss in Sudden Death",
-                "Not clearly documented.",
-                "Move to the next Sudden Death question. If the pack runs out, the moderator declares the winner with no points.",
+                `Player 1 reaches ${RULES.fastMoneyTarget} alone`,
+                "Not a confirmed rule.",
+                "The team wins right away and player 2 doesn't play.",
               ],
               [
                 "Fast Money prize",

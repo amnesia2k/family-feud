@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isPlayable, matchAnswer, parsePack, rankAnswers, snapshotPack, tiedRanks, validatePack } from "./pack.ts";
+import { AI_PACK_EXAMPLE, AI_PACK_SIZES, buildAiPackPrompt, extractJsonObject } from "./ai-prompt.ts";
+import { blankPack, blankQuestion, fillImportDefaults, isPlayable, matchAnswer, parsePack, rankAnswers, snapshotPack, tiedRanks, validatePack } from "./pack.ts";
 import { STARTER_PACK } from "./starter-pack.ts";
 import type { Pack } from "./types.ts";
 
@@ -14,15 +15,42 @@ describe("pack validation", () => {
     assert.ok("pack" in parsePack(JSON.parse(JSON.stringify(STARTER_PACK))));
   });
 
-  it("requires 4 main, 2+ Sudden Death, and 5 Fast Money questions", () => {
+  it("requires 4 main questions, and exactly 5 Fast Money questions once that section is used", () => {
     const p = clone();
     p.main.pop();
-    p.suddenDeath = p.suddenDeath.slice(0, 1);
     p.fastMoney.pop();
     const e = errors(p);
     assert.ok(e.some((m) => m.includes("exactly 4")));
-    assert.ok(e.some((m) => m.includes("at least 2")));
-    assert.ok(e.some((m) => m.includes("exactly 5")));
+    assert.ok(e.some((m) => m.includes("exactly 5 questions, or none")));
+  });
+
+  it("Sudden Death and Fast Money are optional", () => {
+    const p = clone();
+    p.suddenDeath = [];
+    p.fastMoney = [];
+    assert.deepEqual(errors(p), []);
+    assert.ok(isPlayable(p));
+  });
+
+  it("untouched blank questions in optional sections are ignored and left out of games", () => {
+    const p = clone();
+    p.suddenDeath = [blankQuestion(), blankQuestion()];
+    p.fastMoney = Array.from({ length: 5 }, blankQuestion);
+    assert.deepEqual(errors(p), []);
+    const snap = snapshotPack(p);
+    assert.equal(snap.suddenDeath.length, 0);
+    assert.equal(snap.fastMoney.length, 0);
+    // A started question still counts and is checked.
+    p.fastMoney[0].prompt = "Name a fruit.";
+    assert.ok(errors(p).some((m) => m.includes("exactly 5 questions, or none")));
+    assert.ok(errors(p).some((m) => m.includes("add at least one answer")));
+  });
+
+  it("a new blank pack starts with empty optional sections", () => {
+    const p = blankPack();
+    assert.equal(p.main.length, 4);
+    assert.equal(p.suddenDeath.length, 0);
+    assert.equal(p.fastMoney.length, 0);
   });
 
   it("rejects duplicate IDs and labels, alias conflicts, and totals over 100", () => {
@@ -87,5 +115,57 @@ describe("ranking", () => {
     assert.equal(matchAnswer(q, "the TV remote")?.label, "Remote control");
     assert.equal(matchAnswer(q, "Coins!")?.label, "Coins");
     assert.equal(matchAnswer(q, "dog"), null);
+  });
+});
+
+describe("AI-written pack import", () => {
+  // A reply shaped like the prompt's example, scaled up to full section sizes.
+  const aiReply = () => {
+    const grow = <T extends { prompt: string }>(list: T[], n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...structuredClone(list[0]), prompt: `${list[0].prompt} (${i + 1})` }));
+    return {
+      ...structuredClone(AI_PACK_EXAMPLE),
+      main: grow(AI_PACK_EXAMPLE.main, AI_PACK_SIZES.main),
+      suddenDeath: grow(AI_PACK_EXAMPLE.suddenDeath, AI_PACK_SIZES.suddenDeath),
+      fastMoney: grow(AI_PACK_EXAMPLE.fastMoney, AI_PACK_SIZES.fastMoney),
+    };
+  };
+
+  it("a reply following the prompt's example imports as a playable pack", () => {
+    const parsed = parsePack({ ...(fillImportDefaults(aiReply()) as object), id: "import" });
+    assert.ok("pack" in parsed, "error" in parsed ? parsed.error : "");
+    assert.deepEqual(errors(parsed.pack), []);
+  });
+
+  it("replaces missing and repeated IDs and coerces string counts", () => {
+    const reply = aiReply();
+    const raw = reply.main.map((q) => ({ ...q, id: "q1", answers: q.answers.map((a) => ({ ...a, points: String(a.points), id: "x" })) }));
+    const filled = fillImportDefaults({ ...reply, main: raw }) as Pack;
+    assert.equal(new Set(filled.main.map((q) => q.id)).size, filled.main.length);
+    assert.equal(new Set(filled.main[0].answers.map((a) => a.id)).size, filled.main[0].answers.length);
+    assert.equal(typeof filled.main[0].answers[0].points, "number");
+  });
+
+  it("finds the JSON inside a chatty, fenced reply", () => {
+    const text = 'Sure! Here is your pack:\n```json\n{"name": "X", "main": []}\n```\nHave fun!';
+    assert.deepEqual(JSON.parse(extractJsonObject(text)), { name: "X", main: [] });
+  });
+
+  it("the prompt names the topics and states the section sizes", () => {
+    const p = buildAiPackPrompt({ topics: "Nollywood, jollof rice" });
+    assert.match(p, /TOPICS: Nollywood, jollof rice/);
+    assert.match(p, new RegExp(`exactly ${AI_PACK_SIZES.main} questions`));
+    assert.match(p, new RegExp(`exactly ${AI_PACK_SIZES.fastMoney} questions`));
+    assert.match(buildAiPackPrompt(), /\[WRITE YOUR TOPICS HERE\]/);
+  });
+
+  it("a prompt without the optional rounds asks for empty lists, and that reply is playable", () => {
+    const p = buildAiPackPrompt({ topics: "x", suddenDeath: false, fastMoney: false });
+    assert.match(p, /"suddenDeath" is optional and NOT wanted/);
+    assert.match(p, /"fastMoney" is optional and NOT wanted/);
+    const reply = { ...aiReply(), suddenDeath: [], fastMoney: [] };
+    const parsed = parsePack({ ...(fillImportDefaults(reply) as object), id: "import" });
+    assert.ok("pack" in parsed);
+    assert.deepEqual(errors(parsed.pack), []);
   });
 });

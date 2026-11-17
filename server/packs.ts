@@ -1,4 +1,4 @@
-import { blankPack, isPlayable, newId, parsePack, validatePack } from "../src/shared/pack.ts";
+import { blankPack, fillImportDefaults, isPlayable, newId, parsePack, validatePack } from "../src/shared/pack.ts";
 import { STARTER_PACK, STARTER_PACK_ID } from "../src/shared/starter-pack.ts";
 import type { Pack } from "../src/shared/types.ts";
 import type { DB } from "./db.ts";
@@ -58,7 +58,7 @@ export class PackStore {
       if (!src) return { error: "Pack not found." };
       base = { ...src.pack, name: `${src.pack.name} (copy)` };
     } else {
-      const json = from.json;
+      const json = fillImportDefaults(from.json);
       base = json && typeof json === "object" && !Array.isArray(json) ? { ...(json as object), id: "import" } : json;
     }
     return this.save(owner, newId("p"), base);

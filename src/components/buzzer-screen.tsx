@@ -45,8 +45,9 @@ export function BuzzerScreen({
   const look = buzzerLook(view, team, online, pending);
   const r = view.round;
   const sd = view.suddenDeath;
-  const prompt = r?.prompt ?? sd?.prompt ?? null;
-  const tiles: PublicTile[] | null = r ? r.tiles : sd ? [sd.top ? { rank: 1, revealed: true, ...sd.top } : { rank: 1, revealed: false }] : null;
+  // An empty Sudden Death prompt means the moderator is writing the next question.
+  const prompt = r?.prompt ?? (sd ? sd.prompt || "Sudden Death continues. The next question is coming up." : null);
+  const tiles: PublicTile[] | null = r ? r.tiles : sd?.prompt ? [sd.top ? { rank: 1, revealed: true, ...sd.top } : { rank: 1, revealed: false }] : null;
   const showBuzzer = view.stage === "faceoff" || view.stage === "suddenDeath";
 
   return (

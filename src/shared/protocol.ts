@@ -19,7 +19,17 @@ export const hostCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("revealRemaining"), answerId: z.string().min(1).max(64).optional() }),
   z.object({ type: z.literal("next") }),
   z.object({ type: z.literal("sdJudge"), hit: z.boolean() }),
-  z.object({ type: z.literal("sdDeclare"), team }),
+  z.object({
+    type: z.literal("sdAddQuestion"),
+    prompt: z.string().trim().min(1, "Write the question.").max(300),
+    answer: z.object({
+      label: z.string().trim().min(1, "Write the No. 1 answer.").max(80),
+      points: z.number().int().min(1).max(100),
+      aliases: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+    }),
+  }),
+  z.object({ type: z.literal("faceoffOverride"), team }),
+  z.object({ type: z.literal("undo") }),
   z.object({ type: z.literal("endGame") }),
   z.object({ type: z.literal("adjustScore"), team, delta: z.number().int().min(-1000).max(1000) }),
   z.object({ type: z.literal("renameTeam"), team, name: z.string().max(60) }),

@@ -7,7 +7,9 @@ import { AppShell, PageTitle } from "@/components/app-shell";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { api } from "@/lib/client.ts";
+import { extractJsonObject } from "@/shared/ai-prompt.ts";
 import type { Pack } from "@/shared/types.ts";
+import { AiPackHelper } from "./ai-pack-helper.tsx";
 
 interface PackSummary {
   id: string;
@@ -23,7 +25,6 @@ export default function PacksPage() {
   const router = useRouter();
   const [packs, setPacks] = useState<PackSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [paste, setPaste] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -43,15 +44,17 @@ export default function PacksPage() {
       router.push(`/host/packs/${r.pack.id}`);
     } catch (e) {
       setError((e as Error).message);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
   async function importText(text: string) {
     let json: unknown;
     try {
-      json = JSON.parse(text);
+      json = JSON.parse(extractJsonObject(text));
     } catch {
-      setError("That is not valid JSON.");
+      setError("That is not valid JSON. Paste the whole reply, from the first { to the last }.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     await create({ kind: "import", json });
@@ -79,7 +82,7 @@ export default function PacksPage() {
             <SiteIcon name="upload" />
           </span>
           <span className="panel-heading">Import JSON</span>
-          <span className="text-muted">Load a pack file exported from this app.</span>
+          <span className="text-muted">Load a pack file exported from this app or written by an AI.</span>
         </button>
         <input
           ref={fileRef}
@@ -93,6 +96,8 @@ export default function PacksPage() {
           }}
         />
       </div>
+
+      <AiPackHelper onImport={importText} />
 
       <section className="flex flex-col gap-3" aria-labelledby="packs-heading">
         <h2 id="packs-heading" className="font-display text-2xl font-bold">
@@ -161,13 +166,6 @@ export default function PacksPage() {
         </ul>
       </section>
 
-      <details className="panel">
-        <summary className="cursor-pointer font-display text-lg font-semibold">Paste pack JSON</summary>
-        <textarea aria-label="Pack JSON" className="input mt-3 h-40 font-mono text-sm" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder='{"name": "...", "main": [...], ...}' />
-        <button className="btn-secondary mt-3 w-full" disabled={!paste.trim()} onClick={() => importText(paste)}>
-          Import
-        </button>
-      </details>
       {confirmDialog}
     </AppShell>
   );
