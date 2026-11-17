@@ -168,13 +168,21 @@ export default function HowToPlay() {
             </li>
             <li>The first player to buzz answers. After a miss, the other player gets a turn.</li>
             <li>
-              The team that names the No. 1 answer wins the main game and adds {RULES.suddenDeathMultiplier}× its points to its score. For
-              example, a No. 1 answer worth {SAMPLE_SD} adds {SAMPLE_SD * RULES.suddenDeathMultiplier}.
+              <strong>Victory:</strong> the team that names the No. 1 answer wins the main game right away and goes to Fast Money. There is no
+              second {RULES.target}-point check, so the winner&apos;s total can still be under {RULES.target}.
+            </li>
+            <li>
+              <strong>Scoring:</strong> separately, the winning team adds {RULES.suddenDeathMultiplier}× the No. 1 answer&apos;s points to its
+              score. For example, a No. 1 answer worth {SAMPLE_SD} adds {SAMPLE_SD * RULES.suddenDeathMultiplier}.
             </li>
             <li>There is no play or pass, no board play, and no steal.</li>
             <li>
-              If both players miss, play moves to another Sudden Death question and keeps going until a team names the No. 1 answer. If the pack
-              runs out, the moderator writes a new question on the spot.
+              If both players miss, the next pair from each team faces off on the <strong>same question</strong>. This keeps going until a team
+              names the No. 1 answer.
+            </li>
+            <li>
+              If a question proves impossible, the moderator can switch to another one. When the pack runs out, the moderator writes a new
+              question on the spot.
             </li>
           </Steps>
         </Section>
@@ -207,6 +215,7 @@ export default function HowToPlay() {
               running.
             </li>
             <li>Player 2&apos;s points are added to player 1&apos;s total. Main-game points and multipliers don&apos;t carry over.</li>
+            <li>Player 2 always plays, even if player 1 already reached {RULES.fastMoneyTarget} on their own.</li>
             <li>
               <strong>{RULES.fastMoneyTarget} or more wins</strong>, and exactly {RULES.fastMoneyTarget} counts. The win shows the moment the total
               reaches {RULES.fastMoneyTarget}, and the moderator can keep revealing the rest.
@@ -251,11 +260,7 @@ export default function HowToPlay() {
                 "The host's judgement. Hesitating too long earns a strike.",
                 `About ${RULES.boardAnswerSeconds} seconds, counted out loud by the moderator. The app doesn't time it.`,
               ],
-              [
-                `Player 1 reaches ${RULES.fastMoneyTarget} alone`,
-                "Not a confirmed rule.",
-                "The team wins right away and player 2 doesn't play.",
-              ],
+
               [
                 "Fast Money prize",
                 "A cash jackpot, or $5 per point below the target.",

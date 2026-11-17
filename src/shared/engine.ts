@@ -554,22 +554,32 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       }
       fo.second = attempt;
       fo.turn = null;
-      sd.questionIndex += 1;
-      if (sd.questionIndex >= s.pack.suddenDeath.length) {
-        sd.questionIndex = s.pack.suddenDeath.length - 1;
+      // Same question, next pair: it stays until someone finds the No. 1 answer.
+      sd.faceoff = newFaceoff(s, fo.resets + 1);
+      log(s, "Both missed. The next pair faces off on the same question.");
+      return;
+    }
+    case "sdNextQuestion": {
+      requireStage(s, "suddenDeath");
+      const sd = s.suddenDeath!;
+      if (sd.winner) fail("Sudden Death is already won.", "stage");
+      if (sd.exhausted) fail("Write the next question first.", "stage");
+      if (sd.faceoff.open || sd.faceoff.buzzed) fail("Finish judging this face-off first.", "faceoff");
+      if (sd.questionIndex + 1 < s.pack.suddenDeath.length) {
+        sd.questionIndex += 1;
+        sd.faceoff = newFaceoff(s);
+        log(s, "The moderator switched to another Sudden Death question.");
+      } else {
         sd.exhausted = true;
-        log(s, "Both missed and no Sudden Death questions are left. The moderator writes another one.");
-        return;
+        log(s, "No prepared Sudden Death questions are left. The moderator writes another one.");
       }
-      sd.faceoff = newFaceoff(s);
-      log(s, "Both missed. Moving to the next reserve question.");
       return;
     }
     case "sdAddQuestion": {
       requireStage(s, "suddenDeath");
       const sd = s.suddenDeath!;
       if (sd.winner) fail("Sudden Death is already won.", "stage");
-      if (!sd.exhausted) fail("Use the next prepared Sudden Death question first.", "stage");
+      if (!sd.exhausted) fail("Switch questions first; prepared questions come before new ones.", "stage");
       const n = s.pack.suddenDeath.length + 1;
       s.pack.suddenDeath.push({
         id: `live-q${n}`,

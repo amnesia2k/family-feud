@@ -710,7 +710,7 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
     </>
   ) : sd.exhausted ? (
     q
-      ? "Both teams missed and the prepared questions are used up. Sudden Death keeps going: write another question below."
+      ? "The prepared questions are used up. Sudden Death keeps going: write another question below."
       : "This pack has no Sudden Death questions. Write one below to start the tie-breaker."
   ) : answering ? (
     <>
@@ -718,9 +718,12 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
     </>
   ) : fo.open ? (
     "Buzzers are open. Waiting for a team to buzz in…"
+  ) : fo.resets > 0 ? (
+    "Both missed. Call up the next pair, read the same question again, and open the buzzers."
   ) : (
     "Read the question aloud, then open the buzzers. Only the No. 1 answer counts."
   );
+  const hasNext = sd.questionIndex + 1 < s.pack.suddenDeath.length;
   return (
     <>
       <ActionBar hint={hint}>
@@ -738,9 +741,16 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
             </button>
           </>
         ) : (
-          <button type="button" className={fo.open ? "btn-secondary" : "btn-primary text-lg"} onClick={() => run({ type: "openBuzzers" })}>
-            <SiteIcon name="bolt" className="h-5 w-5" /> {fo.open ? "Reopen buzzers" : "Open buzzers"}
-          </button>
+          <>
+            <button type="button" className={fo.open ? "btn-secondary" : "btn-primary text-lg"} onClick={() => run({ type: "openBuzzers" })}>
+              <SiteIcon name="bolt" className="h-5 w-5" /> {fo.open ? "Reopen buzzers" : "Open buzzers"}
+            </button>
+            {!fo.open && !fo.buzzed && (
+              <button type="button" className="btn-secondary" onClick={() => run({ type: "sdNextQuestion" })}>
+                {hasNext ? "Use another question" : "Write a new question"}
+              </button>
+            )}
+          </>
         )}
       </ActionBar>
       {sd.exhausted && !sd.winner ? (

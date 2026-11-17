@@ -61,8 +61,11 @@ export const RULES = {
   /** Only the No. 1 answer qualifies. */
   suddenDeathTopOnly: true,
   /**
-   * The Sudden Death winner adds the No. 1 answer's count times this
-   * multiplier to their score. PENDING FOOTAGE (score treatment).
+   * Scoring: the Sudden Death winner adds the No. 1 answer's count times this
+   * multiplier to their score. Victory is separate: naming the No. 1 answer
+   * wins the main game outright. There is NO second target check, so the
+   * winner's total may stay under the target. PENDING FOOTAGE (score treatment).
+   * When both answers miss, the next pair faces off on the same question.
    */
   suddenDeathMultiplier: 3,
   suddenDeathAwardsPoints: true,
@@ -72,10 +75,11 @@ export const RULES = {
   fastMoneyQuestions: 5,
   fastMoneyTarget: 200,
   /**
-   * House rule, not a confirmed TV rule: if player one reaches the target
-   * alone, the team wins and player two does not play.
+   * TV experience: player two always plays, even when player one has already
+   * reached the target (the win then shows during player two's reveal).
+   * Set to true for the shortcut where player one can win alone.
    */
-  fastMoneyFirstPlayerCanWinAlone: true,
+  fastMoneyFirstPlayerCanWinAlone: false,
   /**
    * When the combined total crosses the target mid-reveal, the win is shown
    * immediately and the moderator may keep revealing the remaining answers.

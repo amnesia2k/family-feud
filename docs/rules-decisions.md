@@ -19,14 +19,14 @@ Rulings marked **PENDING FOOTAGE** follow the public format description. They ha
 | Play / pass | Face-off winner chooses. Moderator records it. | — | From plan | |
 | Steal answer value | Modern (Steve Harvey era) scoring: the successful steal answer is revealed to confirm the steal, but its points are not added. The stealing team takes the banked pot. Earlier eras counted it (set the flag to true). | `stealAnswerAddsToPot` | Matches modern TV | |
 | Failed steal | Pot goes to the playing team. Remaining answers can then be shown for zero points. | — | From plan | |
-| Sudden Death qualifying | Only the No. 1 answer. After a miss the other side answers. If both miss, the next reserve question is used. | `suddenDeathTopOnly` | From plan | |
-| Sudden Death score | Winner adds the No. 1 count × 3 to their score. | `suddenDeathMultiplier`, `suddenDeathAwardsPoints` | PENDING FOOTAGE | |
-| Sudden Death reserves exhausted | Sudden Death continues until someone names the No. 1 answer. When the prepared questions run out, the moderator writes another one live (`sdAddQuestion`). The moderator can never declare a winner. | — | Matches TV | — |
+| Sudden Death qualifying | Only the No. 1 answer. After a miss the other side answers. If both miss, the next pair faces off on the same question. The moderator may switch to another question (`sdNextQuestion`). | `suddenDeathTopOnly` | Fidelity choice | |
+| Sudden Death score and victory | Victory: naming the No. 1 answer wins the main game outright, with no second 300 check. Scoring (separate): the winner adds the No. 1 count × 3. | `suddenDeathMultiplier`, `suddenDeathAwardsPoints` | PENDING FOOTAGE (score) | |
+| Sudden Death reserves exhausted | Sudden Death continues until someone names the No. 1 answer. When the moderator switches questions and none are left, they write another one live (`sdAddQuestion`). The moderator can never declare a winner. | — | Matches TV | — |
 | Pack without Sudden Death | Sudden Death questions are optional in a pack, but Sudden Death is never skipped. With none prepared, the moderator writes one live. Nobody ever wins on points. | `SECTION_REQUIREMENTS` | App choice | — |
 | Pack without Fast Money | Fast Money is optional. Without it, the game ends as soon as a team wins. | `SECTION_REQUIREMENTS` | App choice | — |
 | Fast Money timers | 20 s for player 1, 25 s for player 2. The clock starts as the moderator begins reading question 1 and runs straight through all five questions. Passed questions come back after question 5 while time remains. | `fastMoneySeconds` | From TV format | |
 | Fast Money duplicates | Player 2 repeating player 1's answer triggers a duplicate cue. Nothing is recorded and the clock keeps running. A duplicate judged later scores 0. | — | From plan | |
 | Fast Money target | 200 or more combined wins (exactly 200 wins). No multipliers. | `fastMoneyTarget` | From plan | — |
-| Player 1 reaches 200 alone | Team wins immediately and player 2 does not play. Not a confirmed TV rule. | `fastMoneyFirstPlayerCanWinAlone` | House rule | |
+| Player 1 reaches 200 alone | Player 2 still plays; the win shows during player 2's reveal. Set the flag to true for the shortcut where player 1 wins alone. | `fastMoneyFirstPlayerCanWinAlone` | Matches TV experience | |
 | Win reached mid-reveal | Win shows the moment the total crosses 200. The moderator can keep revealing the rest. | `fastMoneyContinueRevealAfterWin` | PENDING FOOTAGE | |
 | Player 1 reveal | Revealed while player 2 is away, then hidden from the board before player 2 returns. Player 1's total stays visible. | — | From plan | |

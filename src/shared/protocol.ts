@@ -28,6 +28,7 @@ export const hostCommandSchema = z.discriminatedUnion("type", [
       aliases: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
     }),
   }),
+  z.object({ type: z.literal("sdNextQuestion") }),
   z.object({ type: z.literal("faceoffOverride"), team }),
   z.object({ type: z.literal("undo") }),
   z.object({ type: z.literal("endGame") }),

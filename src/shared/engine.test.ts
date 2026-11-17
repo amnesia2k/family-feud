@@ -325,17 +325,38 @@ describe("multipliers, target, and Sudden Death", () => {
     assert.equal(s.stage, "fmSetup");
   });
 
-  it("uses a reserve question when both miss", () => {
+  it("when both miss, the next pair faces off on the same question", () => {
     let s = host(toSuddenDeath(), { type: "openBuzzers" });
     s = buzz(s, "A");
     s = host(s, { type: "sdJudge", hit: false });
     s = host(s, { type: "sdJudge", hit: false });
-    assert.equal(s.suddenDeath!.questionIndex, 1);
+    assert.equal(s.suddenDeath!.questionIndex, 0);
     assert.equal(s.suddenDeath!.faceoff.buzzed, null);
+    assert.equal(s.winner, null);
     s = host(s, { type: "openBuzzers" });
     s = buzz(s, "B");
     s = host(s, { type: "sdJudge", hit: true });
     assert.equal(s.winner, "B");
+  });
+
+  it("the moderator can switch questions, but not mid face-off", () => {
+    let s = host(toSuddenDeath(), { type: "openBuzzers" });
+    assert.equal(rejected(s, HOST, { type: "sdNextQuestion" }), "faceoff");
+    s = buzz(s, "A");
+    assert.equal(rejected(s, HOST, { type: "sdNextQuestion" }), "faceoff");
+    s = host(s, { type: "sdJudge", hit: false });
+    s = host(s, { type: "sdJudge", hit: false });
+    s = host(s, { type: "sdNextQuestion" });
+    assert.equal(s.suddenDeath!.questionIndex, 1);
+  });
+
+  it("victory and scoring are separate: the winner wins even below the target", () => {
+    let s = host(toSuddenDeath(), { type: "openBuzzers" });
+    s = buzz(s, "B");
+    s = host(s, { type: "sdJudge", hit: true });
+    assert.ok(s.teams.B.score < RULES.target);
+    assert.equal(s.winner, "B");
+    assert.equal(host(s, { type: "next" }).stage, "fmSetup");
   });
 
   it("keeps going when the prepared questions run out: the moderator writes another one", () => {
@@ -348,6 +369,8 @@ describe("multipliers, target, and Sudden Death", () => {
       s = buzz(s, "A");
       s = host(s, { type: "sdJudge", hit: false });
       s = host(s, { type: "sdJudge", hit: false });
+      assert.equal(s.suddenDeath!.exhausted, false, "a double miss never uses up a question by itself");
+      s = host(s, { type: "sdNextQuestion" });
     }
     assert.equal(s.suddenDeath!.exhausted, true);
     assert.equal(s.winner, null);
@@ -597,7 +620,7 @@ describe("Fast Money", () => {
     assert.equal(s.stage, "final");
   });
 
-  it("player one can win alone at 200", () => {
+  it("player two still plays after player one reaches 200; the win shows in player two's reveal", () => {
     const pack: Pack = structuredClone(STARTER_PACK);
     for (const q of pack.fastMoney) q.answers[0].points = 40; // 5 × 40 = 200
     let s = host(game(pack), { type: "start" });
@@ -611,9 +634,19 @@ describe("Fast Money", () => {
       s = host(s, { type: "fmCapture", question: i, text: t }, i + 1);
     });
     s = host(s, { type: "fmConfirmJudging" });
+    for (let i = 0; i < 10; i++) s = host(s, { type: "fmRevealNext" });
+    assert.equal(RULES.fastMoneyFirstPlayerCanWinAlone, false);
+    assert.equal(s.stage, "fmReveal", "player two still gets a turn");
+    assert.equal(s.fastMoney!.won, null);
+    s = host(s, { type: "fmHideFirst" });
+    s = host(s, { type: "fmStartSecond", secondPlayerBack: true });
+    s = host(s, { type: "fmStartClock" }, 100);
+    s = host(s, { type: "fmEndTurn" }, 101);
+    s = host(s, { type: "fmConfirmJudging" });
+    s = host(s, { type: "fmRevealNext" });
+    assert.equal(s.fastMoney!.won, true);
     while (s.stage === "fmReveal") s = host(s, { type: "fmRevealNext" });
     assert.equal(s.stage, "final");
-    assert.equal(s.fastMoney!.won, RULES.fastMoneyFirstPlayerCanWinAlone);
   });
 
   it("duplicate judgement only applies to player two and scores zero", () => {
