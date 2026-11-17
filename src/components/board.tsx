@@ -72,11 +72,11 @@ export function Tile({ tile }: { tile: PublicTile }) {
   );
 }
 
-/** Answers in two columns, reading left to right, like the reference board. */
+/** Answers in two columns, reading top to bottom: 1–4 down the left, 5–8 down the right. */
 export function Board({ tiles }: { tiles: PublicTile[] }) {
-  const rows = Math.max(1, Math.ceil(tiles.length / 2));
+  const rows = Math.max(2, Math.ceil(tiles.length / 2));
   return (
-    <div className="grid h-full w-full grid-cols-2 gap-[2cqh]" style={{ gridTemplateRows: `repeat(${Math.max(rows, 2)}, minmax(0, 1fr))` }}>
+    <div className="grid h-full w-full grid-flow-col grid-cols-2 gap-[2cqh]" style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
       {tiles.map((t) => (
         <Tile key={t.rank} tile={t} />
       ))}

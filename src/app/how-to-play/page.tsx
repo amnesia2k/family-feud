@@ -82,7 +82,7 @@ export default function HowToPlay() {
               One player from each team comes up. Start with the team captains and move down the line each round. Tell the room how many
               answers are on the board.
             </li>
-            <li>The moderator reads the question and opens the buzzers. The first phone to buzz answers first.</li>
+            <li>The moderator reads the question aloud, then shows it on the TV and opens the buzzers. During the face-off the phones show only the buzzer. The first phone to buzz answers first.</li>
             <li>If that answer is the No. 1 answer, or tied with its count, that team wins control right away.</li>
             <li>
               Otherwise the other player gets to answer. The answer with the higher count wins control. If both answers have the same count, the

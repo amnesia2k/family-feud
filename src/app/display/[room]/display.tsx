@@ -15,7 +15,7 @@ export default function Display({ params }: { params: Promise<{ room: string }> 
   const [audioReady, setAudioReady] = useState(false);
   const [join, setJoin] = useState<JoinInfo | null>(null);
   const cue = useCueEffects(view?.cue ?? null, soundOn);
-  const now = useServerClock(view?.fastMoney?.status === "running", serverNow);
+  const now = useServerClock(view?.fastMoney?.status === "running" || view?.clock?.deadline != null, serverNow);
 
   // Browsers hold audio until the first tap or key press; unlock it then.
   useEffect(() => armAudio(() => setAudioReady(audioRunning())), []);

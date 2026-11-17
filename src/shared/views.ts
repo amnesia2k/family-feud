@@ -2,9 +2,9 @@
 // phones receive: it never contains future questions, unrevealed answers,
 // hidden survey counts, or Fast Money responses before they are revealed.
 
-import { currentQuestion, fmTurnTotal, roundPot } from "./engine.ts";
+import { currentQuestion, fmTurnTotal, promptVisible, roundPot } from "./engine.ts";
 import { RULES } from "./rules.ts";
-import type { Cue, FaceoffState, GameState, RoundHistory, Stage, TeamId } from "./types.ts";
+import type { AnswerClock, Cue, FaceoffState, GameState, RoundHistory, Stage, TeamId } from "./types.ts";
 import { faceoffAnswering } from "./types.ts";
 
 export interface Presence {
@@ -54,10 +54,14 @@ export interface PublicView {
   endedEarly: boolean;
   history: RoundHistory[];
   cue: Cue | null;
+  /** Moderator's answer clock, in main-game and Sudden Death stages only. */
+  clock: AnswerClock | null;
   round: null | {
     index: number;
     multiplier: number;
+    /** Empty until the moderator shows the question. */
     prompt: string;
+    promptShown: boolean;
     tiles: PublicTile[];
     strikes: number;
     pot: number;
@@ -69,7 +73,9 @@ export interface PublicView {
     awardedPoints: number;
   };
   suddenDeath: null | {
+    /** Empty until shown, and while the moderator writes the next question. */
     prompt: string;
+    promptShown: boolean;
     buzzer: PublicBuzzer;
     top: null | { label: string; points: number };
     winner: TeamId | null;
@@ -129,6 +135,7 @@ export function publicView(s: GameState, presence: Presence): PublicView {
     endedEarly: s.endedEarly === true,
     history: s.history,
     cue: s.cue,
+    clock: null,
     round: null,
     suddenDeath: null,
     fastMoney: null,
@@ -138,10 +145,12 @@ export function publicView(s: GameState, presence: Presence): PublicView {
   if (s.round && mainStages.includes(s.stage)) {
     const r = s.round;
     const q = s.pack.main[r.index];
+    const shown = promptVisible(s);
     view.round = {
       index: r.index,
       multiplier: r.multiplier,
-      prompt: q.prompt,
+      prompt: shown ? q.prompt : "",
+      promptShown: shown,
       tiles: q.answers.map((a, i) =>
         r.revealed.includes(a.id) ? { rank: i + 1, revealed: true, label: a.label, points: a.points } : { rank: i + 1, revealed: false },
       ),
@@ -160,14 +169,20 @@ export function publicView(s: GameState, presence: Presence): PublicView {
     const sd = s.suddenDeath;
     // Empty prompt while the moderator writes the next question (none prepared are left).
     const q = sd.exhausted && !sd.winner ? null : currentQuestion(s);
+    const shown = promptVisible(s);
     view.suddenDeath = {
-      prompt: q?.prompt ?? "",
+      prompt: shown ? (q?.prompt ?? "") : "",
+      promptShown: shown,
       buzzer: publicBuzzer(sd.faceoff),
       top: q && sd.topRevealed ? { label: q.answers[0].label, points: q.answers[0].points } : null,
       winner: sd.winner,
       awardedPoints: sd.awardedPoints,
       exhausted: sd.exhausted,
     };
+  }
+
+  if (s.clock && (view.round || view.suddenDeath) && s.stage !== "roundResult" && !s.suddenDeath?.winner) {
+    view.clock = s.clock;
   }
 
   if (s.fastMoney && (s.stage.startsWith("fm") || s.stage === "final")) {
@@ -207,8 +222,10 @@ export function teamView(s: GameState, presence: Presence, team: TeamId): TeamVi
   const v = publicView(s, presence);
   const buzzer = v.round?.buzzer ?? v.suddenDeath?.buzzer ?? null;
   const canBuzz = !!buzzer && buzzer.open && (s.stage === "faceoff" || (s.stage === "suddenDeath" && !s.suddenDeath?.winner));
-  // The question is already public on the TV board; phones show it too,
-  // above the answer slots, so players can follow along.
+  // During a face-off the phone is only a buzzer: no question, so nobody can
+  // read ahead of the moderator. After the face-off it follows the board.
+  if (v.round && s.stage === "faceoff") v.round = { ...v.round, prompt: "", promptShown: false };
+  if (v.suddenDeath && !v.suddenDeath.winner) v.suddenDeath = { ...v.suddenDeath, prompt: "", promptShown: false };
   return { ...v, you: team, canBuzz };
 }
 

@@ -50,7 +50,7 @@ export function DisplayStage({
           ) : view.stage === "fmSetup" ? (
             <FastMoneyIntro view={view} />
           ) : (
-            <MainBoard view={view} />
+            <MainBoard view={view} now={now} />
           )}
         </div>
         {!fmPlaying && view.stage !== "fmSetup" && (
@@ -155,13 +155,15 @@ function Lobby({ view, join }: { view: PublicView; join: JoinInfo | null }) {
 
 // ---------- Main board, face-off, steals, Sudden Death ----------
 
-function MainBoard({ view }: { view: PublicView }) {
+function MainBoard({ view, now }: { view: PublicView; now: number }) {
   const r = view.round;
   const sd = view.suddenDeath;
   const name = (t: TeamId | null | undefined) => (t ? view.teams[t].name : "");
   const buzzer = r?.buzzer ?? sd?.buzzer ?? null;
   // The moderator is writing the next Sudden Death question.
-  const awaitingSd = !!sd && !sd.prompt;
+  const awaitingSd = !!sd && sd.exhausted && !sd.winner;
+  // The moderator reads the question aloud before showing it.
+  const promptHidden = !awaitingSd && !(r?.promptShown ?? sd?.promptShown ?? true);
 
   let status = "";
   let statusTone: "plain" | "gold" = "plain";
@@ -190,7 +192,11 @@ function MainBoard({ view }: { view: PublicView }) {
     <div className="flex h-full flex-col gap-[3cqh]">
       <div className="flex flex-col items-center gap-[1.4cqh]">
         {sd && <span className="rounded-full bg-gold px-[2cqh] py-[0.6cqh] text-[2.4cqh] font-bold text-ink">Sudden Death · find the No. 1 answer</span>}
-        <h1 className="line-clamp-2 text-center font-display text-[6.4cqh] leading-tight font-bold break-words">{awaitingSd ? "Sudden Death continues…" : (r?.prompt ?? sd?.prompt)}</h1>
+        {promptHidden ? (
+          <h1 className="text-center font-display text-[6.4cqh] leading-tight font-bold text-white/60 italic">Listen to the question…</h1>
+        ) : (
+          <h1 className="line-clamp-2 text-center font-display text-[6.4cqh] leading-tight font-bold break-words">{awaitingSd ? "Sudden Death continues…" : (r?.prompt ?? sd?.prompt)}</h1>
+        )}
       </div>
       <div className="min-h-0 flex-1">
         {r && <Board tiles={r.tiles} />}
@@ -201,6 +207,7 @@ function MainBoard({ view }: { view: PublicView }) {
         )}
       </div>
       <div className="flex min-h-[6cqh] items-center justify-center gap-[2cqw]">
+        {view.clock && <AnswerClockBadge clock={view.clock} now={now} />}
         {status && (
           <p
             className={`rounded-full px-[3cqh] py-[1cqh] text-center font-display text-[3.2cqh] leading-tight font-bold ${statusTone === "gold" ? "bg-gold text-ink" : "bg-white/10 text-white"}`}
@@ -215,6 +222,26 @@ function MainBoard({ view }: { view: PublicView }) {
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The moderator's answer clock: counts down, turns red near the end, then shows Time! until reset. */
+function AnswerClockBadge({ clock, now }: { clock: NonNullable<PublicView["clock"]>; now: number }) {
+  const running = clock.deadline !== null;
+  if (!running && !clock.expired) return null;
+  const left = running ? secondsLeft(clock.deadline, now) : 0;
+  const out = !running || left === 0;
+  const urgent = out || left <= 3;
+  return (
+    <div
+      className={`flex h-[9cqh] min-w-[9cqh] items-center justify-center rounded-full border-[0.3cqh] px-[2.4cqh] font-display leading-none font-bold tabular ${
+        urgent ? "border-strike bg-strike text-white shadow-[0_0_3cqh_#dc262690]" : "border-white/25 bg-white/10 text-white"
+      } ${out ? "text-[4.4cqh]" : "text-[6cqh]"}`}
+      role="timer"
+      aria-label={out ? "Time is up" : `${left} seconds left`}
+    >
+      {out ? "Time!" : left}
     </div>
   );
 }

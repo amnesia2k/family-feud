@@ -71,6 +71,7 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
             <BuzzCard s={s} run={run} />
+            <ClockCard s={s} run={run} serverNow={serverNow} />
             <TeamsCard view={view} release={release} setError={setError} />
             <InviteCard s={s} />
             <Tools s={s} run={run} />
@@ -324,6 +325,66 @@ function AnswerKey({ q, revealed, onPick, verb }: { q: Question; revealed: strin
   );
 }
 
+function promptBadge(shown: boolean): { text: string; tone: "gold" | "blue" } {
+  return shown ? { text: "On the TV", tone: "blue" } : { text: "Hidden on TV", tone: "gold" };
+}
+
+/** Shows or hides the face-off question on the TV. Phones never show it during a face-off. */
+function PromptToggle({ shown, run }: { shown: boolean; run: Run }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-canvas px-3 py-2 text-sm">
+      <span className="text-muted">{shown ? "Players can read the question on the TV." : "Hidden on the TV until you have read it aloud."}</span>
+      <button type="button" className="pill" onClick={() => run({ type: "showQuestion", visible: !shown })}>
+        <SiteIcon name="tv" /> {shown ? "Hide from TV" : "Show on TV"}
+      </button>
+    </div>
+  );
+}
+
+/** Answer clock on the TV board. The moderator picks a length, starts it, and resets it. */
+function ClockCard({ s, run, serverNow }: { s: GameState; run: Run; serverNow: () => number }) {
+  const clock = s.clock ?? { seconds: RULES.answerClockSeconds, deadline: null, expired: false };
+  const [seconds, setSeconds] = useState<number>(clock.seconds);
+  const running = clock.deadline !== null;
+  const now = useServerClock(running, serverNow, 200);
+  const live = ["faceoff", "playOrPass", "play", "steal"].includes(s.stage) || (s.stage === "suddenDeath" && !s.suddenDeath?.winner && !s.suddenDeath?.exhausted);
+  if (!live) return null;
+  const left = running ? secondsLeft(clock.deadline, now) : seconds;
+  const red = clock.expired || (running && left <= 3);
+  return (
+    <section className="console-card flex flex-col gap-3">
+      <h3 className="flex items-center justify-between gap-2 font-display text-lg font-bold">
+        <span>⏱ Answer clock</span>
+        <span className={`font-display text-3xl tabular ${red ? "text-strike" : "text-ink"}`} role="timer">
+          {clock.expired ? "Time!" : `${left}s`}
+        </span>
+      </h3>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Clock length">
+        {RULES.answerClockChoices.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={seconds === n}
+            className={`pill !min-h-9 flex-1 justify-center ${seconds === n ? "!border-royal !bg-royal !text-white" : ""}`}
+            onClick={() => setSeconds(n)}
+          >
+            {n}s
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn-primary" onClick={() => run({ type: "clockStart", seconds })}>
+          {running ? "Restart" : "Start"}
+        </button>
+        <button type="button" className="btn-secondary" disabled={!running && !clock.expired} onClick={() => run({ type: "clockReset" })}>
+          Reset
+        </button>
+      </div>
+      <p className="text-xs text-muted">Counts down on the TV. It stops when you judge an answer or the game moves on. It never calls a strike for you.</p>
+    </section>
+  );
+}
+
 function teamName(s: GameState, t: TeamId | null | undefined) {
   return t ? s.teams[t].name : "";
 }
@@ -534,6 +595,7 @@ function FaceoffPanel({ s, run }: { s: GameState; run: Run }) {
   const r = s.round!;
   const q = s.pack.main[r.index];
   const fo = r.faceoff;
+  const shown = r.promptShown !== false;
   const answering = faceoffAnswering(fo);
   const downLine = RULES.faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null;
   const firstRank = fo.first?.answerId ? q.answers.findIndex((a) => a.id === fo.first!.answerId) + 1 : null;
@@ -545,8 +607,10 @@ function FaceoffPanel({ s, run }: { s: GameState; run: Run }) {
     </>
   ) : fo.open ? (
     "Buzzers are open. Waiting for a team to buzz in…"
+  ) : shown ? (
+    "The question is on the TV. Open the buzzers so teams can buzz in."
   ) : (
-    "Read the question aloud, then open the buzzers so teams can buzz in."
+    "Read the question aloud first. It stays hidden on the TV until you show it, and the phones only show the buzzer."
   );
   return (
     <>
@@ -556,12 +620,20 @@ function FaceoffPanel({ s, run }: { s: GameState; run: Run }) {
             ✕ Not on the board
           </button>
         ) : (
-          <button type="button" className={fo.open ? "btn-secondary" : "btn-primary text-lg"} onClick={() => run({ type: "openBuzzers" })}>
-            <SiteIcon name="bolt" className="h-5 w-5" /> {fo.open ? "Reopen buzzers (new window)" : "Open buzzers"}
-          </button>
+          <>
+            {!shown && (
+              <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "showQuestion", visible: true })}>
+                <SiteIcon name="tv" className="h-5 w-5" /> Show question on TV
+              </button>
+            )}
+            <button type="button" className={fo.open || !shown ? "btn-secondary" : "btn-primary text-lg"} onClick={() => run({ type: "openBuzzers" })}>
+              <SiteIcon name="bolt" className="h-5 w-5" /> {fo.open ? "Reopen buzzers (new window)" : "Open buzzers"}
+            </button>
+          </>
         )}
       </ActionBar>
-      <QuestionCard label={`Round ${r.index + 1} · ${r.multiplier}× · read aloud`} text={q.prompt} badge={{ text: "Visible to players", tone: "blue" }}>
+      <QuestionCard label={`Round ${r.index + 1} · ${r.multiplier}× · read aloud`} text={q.prompt} badge={promptBadge(shown)}>
+        <PromptToggle shown={shown} run={run} />
         <AnswerKey q={q} revealed={r.revealed} onPick={answering ? (id) => run({ type: "faceoffJudge", answerId: id }) : undefined} verb="They said this" />
       </QuestionCard>
     </>
@@ -704,6 +776,7 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
   const q = s.pack.suddenDeath[sd.questionIndex] as Question | undefined;
   const fo = sd.faceoff;
   const answering = faceoffAnswering(fo);
+  const shown = sd.promptShown !== false;
   const hint = sd.winner ? (
     <>
       <TeamChip s={s} team={sd.winner} /> win Sudden Death{sd.awardedPoints ? ` (+${sd.awardedPoints})` : ""}!
@@ -720,8 +793,10 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
     "Buzzers are open. Waiting for a team to buzz in…"
   ) : fo.resets > 0 ? (
     "Both missed. Call up the next pair, read the same question again, and open the buzzers."
+  ) : shown ? (
+    "The question is on the TV. Open the buzzers. Only the No. 1 answer counts."
   ) : (
-    "Read the question aloud, then open the buzzers. Only the No. 1 answer counts."
+    "Read the question aloud, then show it on the TV and open the buzzers. Only the No. 1 answer counts."
   );
   const hasNext = sd.questionIndex + 1 < s.pack.suddenDeath.length;
   return (
@@ -742,7 +817,12 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
           </>
         ) : (
           <>
-            <button type="button" className={fo.open ? "btn-secondary" : "btn-primary text-lg"} onClick={() => run({ type: "openBuzzers" })}>
+            {!shown && (
+              <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "showQuestion", visible: true })}>
+                <SiteIcon name="tv" className="h-5 w-5" /> Show question on TV
+              </button>
+            )}
+            <button type="button" className={fo.open || !shown ? "btn-secondary" : "btn-primary text-lg"} onClick={() => run({ type: "openBuzzers" })}>
               <SiteIcon name="bolt" className="h-5 w-5" /> {fo.open ? "Reopen buzzers" : "Open buzzers"}
             </button>
             {!fo.open && !fo.buzzed && (
@@ -756,7 +836,11 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
       {sd.exhausted && !sd.winner ? (
         <SdQuestionForm run={run} />
       ) : (
-        q && <SuddenDeathQuestion q={q} index={sd.questionIndex} total={s.pack.suddenDeath.length} />
+        q && (
+          <SuddenDeathQuestion q={q} index={sd.questionIndex} total={s.pack.suddenDeath.length} badge={sd.winner ? undefined : promptBadge(shown)}>
+            {!sd.winner && <PromptToggle shown={shown} run={run} />}
+          </SuddenDeathQuestion>
+        )
       )}
     </>
   );
@@ -833,11 +917,24 @@ function SdQuestionForm({ run }: { run: Run }) {
   );
 }
 
-function SuddenDeathQuestion({ q, index, total }: { q: Question; index: number; total: number }) {
+function SuddenDeathQuestion({
+  q,
+  index,
+  total,
+  badge,
+  children,
+}: {
+  q: Question;
+  index: number;
+  total: number;
+  badge?: { text: string; tone: "gold" | "blue" };
+  children?: React.ReactNode;
+}) {
   const top = q.answers[0];
   return (
     <>
-      <QuestionCard label={`Sudden Death · reserve ${index + 1} of ${total}`} text={q.prompt} badge={{ text: "No. 1 only", tone: "gold" }}>
+      <QuestionCard label={`Sudden Death · reserve ${index + 1} of ${total} · No. 1 only`} text={q.prompt} badge={badge ?? { text: "No. 1 only", tone: "gold" }}>
+        {children}
         <div className="overflow-hidden rounded-[12px] border-2 border-royal bg-royal-wash">
           <div className="flex items-center gap-3 px-4 py-3">
             <span className="font-display text-xl font-bold text-royal">#1</span>

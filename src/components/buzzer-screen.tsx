@@ -45,9 +45,11 @@ export function BuzzerScreen({
   const look = buzzerLook(view, team, online, pending);
   const r = view.round;
   const sd = view.suddenDeath;
-  // An empty Sudden Death prompt means the moderator is writing the next question.
-  const prompt = r?.prompt ?? (sd ? sd.prompt || "Sudden Death continues. The next question is coming up." : null);
-  const tiles: PublicTile[] | null = r ? r.tiles : sd?.prompt ? [sd.top ? { rank: 1, revealed: true, ...sd.top } : { rank: 1, revealed: false }] : null;
+  // During a face-off the phone is just the buzzer: the question stays with the
+  // moderator (and the TV) so nobody reads ahead and buzzes early.
+  const faceoffLive = view.stage === "faceoff" || (view.stage === "suddenDeath" && !sd?.winner);
+  const prompt = r?.prompt ?? sd?.prompt ?? null;
+  const tiles: PublicTile[] | null = faceoffLive ? null : r ? r.tiles : sd?.top ? [{ rank: 1, revealed: true, ...sd.top }] : null;
   const showBuzzer = view.stage === "faceoff" || view.stage === "suddenDeath";
 
   return (
@@ -79,10 +81,17 @@ export function BuzzerScreen({
           </section>
         )}
 
+        {faceoffLive && (
+          <section className="phone-card text-center">
+            <h2 className="font-display text-2xl leading-tight font-bold text-muted italic">Listen to the host…</h2>
+            <p className="mt-1 text-sm text-muted">{sd?.exhausted ? "The next Sudden Death question is coming up." : "Buzz in as soon as you know the answer."}</p>
+          </section>
+        )}
+
         {view.stage === "lobby" && (
           <section className="phone-card text-center">
             <h2 className="font-display text-2xl leading-tight font-bold text-muted italic">Listen to the host…</h2>
-            <p className="mt-1 text-sm text-muted">The question will appear here once the host starts the game.</p>
+            <p className="mt-1 text-sm text-muted">Questions show on the TV board. Your phone is the buzzer.</p>
           </section>
         )}
 

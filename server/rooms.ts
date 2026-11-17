@@ -38,10 +38,10 @@ export class RoomManager {
 
   // ---------- lifecycle ----------
 
-  /** Re-arms timers for rooms that were mid Fast Money turn when the server stopped. */
+  /** Re-arms timers for rooms with a running Fast Money or answer clock when the server stopped. */
   resumeTimers() {
     const rows = this.db
-      .prepare("SELECT id FROM rooms WHERE json_extract(state, '$.stage') = 'fmTurn'")
+      .prepare("SELECT id FROM rooms WHERE json_extract(state, '$.stage') = 'fmTurn' OR json_extract(state, '$.clock.deadline') IS NOT NULL")
       .all() as { id: string }[];
     for (const { id } of rows) {
       const room = this.load(id);
@@ -250,6 +250,16 @@ export class RoomManager {
     if (room.timer) clearTimeout(room.timer);
     room.timer = null;
     const s = room.state;
+    if (s.clock?.deadline != null) {
+      const wait = Math.max(0, s.clock.deadline - Date.now()) + 25;
+      room.timer = setTimeout(() => {
+        room.timer = null;
+        void this.dispatch(roomId, { role: "system" }, { type: "clockTimeout" }).then((ack) => {
+          if (!ack.ok && ack.code === "clock") this.schedule(roomId, room);
+        });
+      }, wait);
+      return;
+    }
     if (s.stage !== "fmTurn" || !s.fastMoney) return;
     const turn = s.fastMoney.turns[s.fastMoney.turn];
     if (turn.status !== "running" || turn.deadline === null) return;

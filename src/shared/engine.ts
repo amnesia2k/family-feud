@@ -80,6 +80,22 @@ export function createGame(opts: {
 function setStage(s: GameState, stage: Stage) {
   s.stage = stage;
   s.stageId += 1;
+  stopClock(s);
+}
+
+/** Stages where the moderator's answer clock can run. */
+const CLOCK_STAGES: Stage[] = ["faceoff", "playOrPass", "play", "steal", "suddenDeath"];
+
+/** Stops and clears the answer clock (stage changes and rulings). Keeps the chosen length. */
+function stopClock(s: GameState) {
+  if (s.clock) s.clock = { ...s.clock, deadline: null, expired: false };
+}
+
+/** True when the question may show on the board: always after the face-off. */
+export function promptVisible(s: GameState): boolean {
+  if (s.stage === "faceoff") return s.round?.promptShown !== false;
+  if (s.stage === "suddenDeath") return s.suddenDeath?.promptShown !== false || !!s.suddenDeath?.winner;
+  return true;
 }
 
 const MAX_UNDO = 30;
@@ -151,6 +167,7 @@ function beginRound(s: GameState, index: number) {
     steal: null,
     awardedTo: null,
     awardedPoints: 0,
+    promptShown: false,
   };
   setStage(s, "faceoff");
   log(s, `Round ${index + 1} (${s.round.multiplier}×) begins.`);
@@ -220,6 +237,7 @@ function startSuddenDeath(s: GameState) {
     winner: null,
     awardedPoints: 0,
     exhausted: false,
+    promptShown: false,
   };
   setStage(s, "suddenDeath");
   log(s, "Nobody reached the target. Sudden Death!");
@@ -299,7 +317,7 @@ export function applyCommand(
 }
 
 function authorize(actor: Actor, cmd: Command) {
-  const system = ["claimTeam", "releaseTeam", "fmTimeout"];
+  const system = ["claimTeam", "releaseTeam", "fmTimeout", "clockTimeout"];
   if (cmd.type === "buzz") {
     if (actor.role !== "team") fail("Only team phones can buzz.", "forbidden");
   } else if (system.includes(cmd.type)) {
@@ -359,6 +377,35 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       log(s, "Buzzers open.");
       return;
     }
+    case "showQuestion": {
+      requireStage(s, "faceoff", "suddenDeath");
+      if (s.stage === "faceoff") s.round!.promptShown = cmd.visible;
+      else {
+        const sd = s.suddenDeath!;
+        if (sd.winner || sd.exhausted) fail("There is no Sudden Death question to show.", "stage");
+        sd.promptShown = cmd.visible;
+      }
+      log(s, cmd.visible ? "Question shown on the board." : "Question hidden from the board.");
+      return;
+    }
+    case "clockStart": {
+      requireStage(s, ...CLOCK_STAGES);
+      if (s.stage === "suddenDeath" && s.suddenDeath?.winner) fail("Sudden Death is already won.", "stage");
+      s.clock = { seconds: cmd.seconds, deadline: now + cmd.seconds * 1000, expired: false };
+      return;
+    }
+    case "clockReset": {
+      s.clock = { seconds: s.clock?.seconds ?? RULES.answerClockSeconds, deadline: null, expired: false };
+      return;
+    }
+    case "clockTimeout": {
+      const c = s.clock;
+      if (!c || c.deadline === null || now < c.deadline) fail("The clock has not expired.", "clock");
+      s.clock = { ...c, deadline: null, expired: true };
+      cue(s, "timeout");
+      log(s, "Time is up.");
+      return;
+    }
     case "buzz": {
       if (actor.role !== "team") return;
       const fo = s.stage === "faceoff" || s.stage === "suddenDeath" ? safeFaceoff(s) : null;
@@ -390,6 +437,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (cmd.answerId) requireFreshAnswer(q, r, cmd.answerId);
       const team = faceoffAnswering(fo) ?? fail("Both face-off answers are already judged.", "faceoff");
       checkpoint(s, `face-off answer from ${s.teams[team].name}`);
+      stopClock(s);
       const attempt = { team, answerId: cmd.answerId };
       if (cmd.answerId) {
         revealAnswer(s, r, cmd.answerId, true);
@@ -461,6 +509,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const q = roundQuestion(s, r);
       requireFreshAnswer(q, r, cmd.answerId);
       checkpoint(s, `revealed "${q.answers.find((a) => a.id === cmd.answerId)!.label}"`);
+      stopClock(s);
       revealAnswer(s, r, cmd.answerId, true);
       cue(s, "reveal");
       if (r.revealed.length >= q.answers.length) {
@@ -473,6 +522,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       requireStage(s, "play");
       const r = s.round!;
       checkpoint(s, `strike ${r.strikes + 1}`);
+      stopClock(s);
       r.strikes += 1;
       cue(s, "strike", { count: r.strikes });
       log(s, `Strike ${r.strikes}.`);
@@ -532,6 +582,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const top = q.answers[0];
       const team = faceoffAnswering(fo) ?? fail("Both answers are already judged.", "faceoff");
       const attempt = { team, answerId: cmd.hit ? top.id : null };
+      stopClock(s);
       if (cmd.hit) {
         if (fo.first) fo.second = attempt;
         else fo.first = attempt;
@@ -568,6 +619,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (sd.questionIndex + 1 < s.pack.suddenDeath.length) {
         sd.questionIndex += 1;
         sd.faceoff = newFaceoff(s);
+        sd.promptShown = false;
         log(s, "The moderator switched to another Sudden Death question.");
       } else {
         sd.exhausted = true;
@@ -590,6 +642,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       sd.exhausted = false;
       sd.topRevealed = false;
       sd.faceoff = newFaceoff(s);
+      sd.promptShown = false;
       log(s, "The moderator added a Sudden Death question.");
       return;
     }

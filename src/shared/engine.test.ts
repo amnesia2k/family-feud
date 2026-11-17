@@ -379,6 +379,8 @@ describe("multipliers, target, and Sudden Death", () => {
     s = host(s, extra);
     assert.equal(s.suddenDeath!.exhausted, false);
     assert.equal(s.suddenDeath!.questionIndex, prepared);
+    assert.equal(publicView(s, presence).suddenDeath!.prompt, "", "a new question stays hidden until it is read");
+    s = host(s, { type: "showQuestion", visible: true });
     assert.equal(publicView(s, presence).suddenDeath!.prompt, "Name a colour.");
     s = host(s, { type: "openBuzzers" });
     s = buzz(s, "B");
@@ -778,5 +780,99 @@ describe("ending the game early", () => {
   it("only the moderator can end the game", () => {
     const s = host(game(), { type: "start" });
     assert.equal(rejected(s, team("A"), { type: "endGame" }), "forbidden");
+  });
+});
+
+describe("question reveal", () => {
+  it("keeps the face-off question off the TV until the moderator shows it", () => {
+    let s = host(game(), { type: "start" });
+    const prompt = s.pack.main[0].prompt;
+    assert.equal(publicView(s, presence).round!.prompt, "");
+    assert.equal(publicView(s, presence).round!.promptShown, false);
+    s = host(s, { type: "showQuestion", visible: true });
+    assert.equal(publicView(s, presence).round!.prompt, prompt);
+    s = host(s, { type: "showQuestion", visible: false });
+    assert.equal(publicView(s, presence).round!.prompt, "");
+  });
+
+  it("phones never get the question during a face-off, then follow the board", () => {
+    let s = host(game(), { type: "start" });
+    const prompt = s.pack.main[0].prompt;
+    s = host(s, { type: "showQuestion", visible: true });
+    s = host(s, { type: "openBuzzers" });
+    assert.ok(!JSON.stringify(teamView(s, presence, "A")).includes(prompt));
+    s = buzz(s, "A");
+    s = host(s, { type: "faceoffJudge", answerId: ans(s, 1) });
+    assert.equal(s.stage, "playOrPass");
+    assert.equal(teamView(s, presence, "A").round!.prompt, prompt);
+  });
+
+  it("shows the question once the face-off is over, even if it was never shown", () => {
+    let s = host(game(), { type: "start" });
+    s = host(s, { type: "openBuzzers" });
+    s = buzz(s, "B");
+    s = host(s, { type: "faceoffJudge", answerId: ans(s, 1) });
+    assert.equal(publicView(s, presence).round!.prompt, s.pack.main[0].prompt);
+  });
+
+  it("each new round starts hidden again", () => {
+    let s = host(game(), { type: "start" });
+    s = host(s, { type: "showQuestion", visible: true });
+    s = winFaceoff(s, "A");
+    s = clearBoard(s);
+    s = host(s, { type: "next" });
+    assert.equal(s.round!.index, 1);
+    assert.equal(publicView(s, presence).round!.prompt, "");
+  });
+
+  it("is only for face-offs", () => {
+    let s = host(game(), { type: "start" });
+    s = winFaceoff(s, "A");
+    assert.equal(rejected(s, HOST, { type: "showQuestion", visible: true }), "stage");
+  });
+});
+
+describe("answer clock", () => {
+  it("the moderator starts and resets it; the TV gets the deadline", () => {
+    let s = host(game(), { type: "start" });
+    s = host(s, { type: "clockStart", seconds: 10 }, 1000);
+    assert.deepEqual(publicView(s, presence).clock, { seconds: 10, deadline: 11000, expired: false });
+    s = host(s, { type: "clockReset" });
+    assert.deepEqual(s.clock, { seconds: 10, deadline: null, expired: false });
+  });
+
+  it("times out only after the deadline, then shows Time! until reset", () => {
+    let s = host(game(), { type: "start" });
+    s = host(s, { type: "clockStart", seconds: 5 }, 0);
+    assert.equal(rejected(s, SYS, { type: "clockTimeout" }, 4000), "clock");
+    assert.equal(rejected(s, HOST, { type: "clockTimeout" } as Command, 6000), "forbidden");
+    s = ok(s, SYS, { type: "clockTimeout" }, 5000);
+    assert.equal(s.clock!.expired, true);
+    assert.equal(s.cue!.kind, "timeout");
+    assert.equal(s.stage, "faceoff", "time running out never rules on its own");
+    s = host(s, { type: "clockReset" });
+    assert.equal(s.clock!.expired, false);
+  });
+
+  it("stops when the moderator rules or the stage changes", () => {
+    let s = host(game(), { type: "start" });
+    s = winFaceoff(s, "A");
+    s = host(s, { type: "clockStart", seconds: 5 });
+    s = host(s, { type: "strike" });
+    assert.equal(s.clock!.deadline, null);
+    s = host(s, { type: "clockStart", seconds: 5 });
+    s = host(s, { type: "reveal", answerId: ans(s, 2) });
+    assert.equal(s.clock!.deadline, null);
+    s = host(s, { type: "clockStart", seconds: 5 });
+    s = host(s, { type: "strike" });
+    s = host(s, { type: "clockStart", seconds: 5 });
+    s = host(s, { type: "strike" });
+    assert.equal(s.stage, "steal");
+    assert.equal(s.clock!.deadline, null);
+    assert.equal(s.clock!.seconds, 5, "keeps the chosen length");
+  });
+
+  it("is not available in the lobby or Fast Money", () => {
+    assert.equal(rejected(game(), HOST, { type: "clockStart", seconds: 10 }), "stage");
   });
 });

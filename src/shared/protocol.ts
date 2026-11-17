@@ -10,6 +10,9 @@ const answerRef = z.string().min(1).max(64).nullable();
 export const hostCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("openBuzzers") }),
+  z.object({ type: z.literal("showQuestion"), visible: z.boolean() }),
+  z.object({ type: z.literal("clockStart"), seconds: z.number().int().min(3).max(120) }),
+  z.object({ type: z.literal("clockReset") }),
   z.object({ type: z.literal("forceBuzz"), team }),
   z.object({ type: z.literal("faceoffJudge"), answerId: answerRef }),
   z.object({ type: z.literal("playOrPass"), choice: z.enum(["play", "pass"]) }),
@@ -67,7 +70,8 @@ export type SystemCommand =
   /** `name` creates/renames the team; without it the phone rejoins an existing named team. */
   | { type: "claimTeam"; team: TeamId; name?: string }
   | { type: "releaseTeam"; team: TeamId }
-  | { type: "fmTimeout" };
+  | { type: "fmTimeout" }
+  | { type: "clockTimeout" };
 
 export type TeamCommand = { type: "buzz"; windowId: string };
 

@@ -48,6 +48,12 @@ export const RULES = {
    * the app does not time it.
    */
   boardAnswerSeconds: 5,
+  /**
+   * Answer clock on the TV board (main game and Sudden Death). The moderator
+   * picks a length, starts it, and resets it; it never calls a strike itself.
+   */
+  answerClockSeconds: 10,
+  answerClockChoices: [5, 10, 15, 20, 30] as const,
 
   // ----- Steal -----
   /**

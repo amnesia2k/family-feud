@@ -115,9 +115,15 @@ export function displayFixtures(): DisplayFixture[] {
   add("lobby-long", "Lobby: long team names", game(STARTER_PACK, ["The Extremely Competitive Okonkwo Family", "Grandma's Favourite Grandchildren"]));
 
   let s = host(game(), { type: "start" });
+  add("board-hidden", "Face-off: question hidden until read", s);
+  s = host(s, { type: "showQuestion", visible: true });
   add("board-empty", "Board: empty, face-off ready", s);
   s = host(s, { type: "openBuzzers" });
   add("board-open", "Face-off: buzzers open", s);
+  const timed = apply(s, HOST, { type: "clockStart", seconds: 10 }, 0);
+  add("clock-running", "Answer clock: 7 seconds left", timed, 3000);
+  add("clock-urgent", "Answer clock: last 3 seconds", timed, 7500);
+  add("clock-time", "Answer clock: Time!", apply(timed, SYS, { type: "clockTimeout" }, 10000), 10000);
   s = buzz(s, "B");
   add("faceoff-buzzed", "Face-off: Tigers buzzed first", s);
   add("buzz-cue", "Buzz cue overlay", s, 0, ALL, true);
@@ -146,7 +152,7 @@ export function displayFixtures(): DisplayFixture[] {
 
   let sd = host(game(), { type: "start" });
   for (let i = 0; i < 4; i++) sd = strikeOutRound(sd, i % 2 === 0 ? "A" : "B");
-  sd = host(sd, { type: "openBuzzers" });
+  sd = host(sd, { type: "showQuestion", visible: true }, { type: "openBuzzers" });
   sd = buzz(sd, "A");
   add("sudden-death", "Sudden Death: Lions buzzed", sd);
   sd = host(sd, { type: "sdJudge", hit: false }, { type: "sdJudge", hit: true });

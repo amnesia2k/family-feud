@@ -105,6 +105,11 @@ export interface RoundState {
   steal: FaceoffAttempt | null;
   awardedTo: TeamId | null;
   awardedPoints: number;
+  /**
+   * False until the moderator shows the question on the board (after reading
+   * it aloud). Missing on older saves = shown. Always public after the face-off.
+   */
+  promptShown?: boolean;
 }
 
 export interface SuddenDeathState {
@@ -119,6 +124,21 @@ export interface SuddenDeathState {
    * writes another one; Sudden Death never ends without a No. 1 answer.
    */
   exhausted: boolean;
+  /** False until the moderator shows the question. Missing on older saves = shown. */
+  promptShown?: boolean;
+}
+
+/**
+ * Answer clock the moderator starts and resets during the main game and
+ * Sudden Death, shown on the TV board. Fast Money keeps its own clock.
+ */
+export interface AnswerClock {
+  /** Length the moderator picked; reused for the next start. */
+  seconds: number;
+  /** Server time the countdown ends, or null when stopped. */
+  deadline: number | null;
+  /** The countdown ran out and has not been reset yet. */
+  expired: boolean;
 }
 
 /** State restored by "undo": the round and stage before one ruling. */
@@ -187,6 +207,8 @@ export interface GameState {
   round: RoundState | null;
   suddenDeath: SuddenDeathState | null;
   fastMoney: FastMoneyState | null;
+  /** Missing on older saves = no clock yet. */
+  clock?: AnswerClock;
   winner: TeamId | null;
   /**
    * Snapshots taken before each moderator ruling in the current round, newest

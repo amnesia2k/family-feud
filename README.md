@@ -17,7 +17,7 @@ One Node process (`server/index.ts`) serves the Next.js 16 pages, a small JSON A
 | `src/shared/rules.ts` | Every rule constant and ruling flag (see `docs/rules-decisions.md`) |
 | `src/shared/views.ts` | Role-specific snapshots. Public views never include hidden answers or future questions. |
 | `src/shared/pack.ts` | Pack schema, ranking, validation, answer matching |
-| `server/rooms.ts` | Per-room command queue: dedupe → engine → persist → broadcast, plus Fast Money timers |
+| `server/rooms.ts` | Per-room command queue: dedupe → engine → persist → broadcast, plus Fast Money and answer-clock timers |
 | `server/socket.ts` | Socket auth per role and room, commands, presence |
 | `server/http.ts` | Cookies, room creation, slot claims, packs, QR code |
 
@@ -75,7 +75,7 @@ Without Docker: `bun run build`, then `bun run start` (adds `--production`). Use
 1. Open `/host` on your phone. Pick a pack and optionally set a Fast Money prize. **Write down the recovery code**: with the room code, it lets another phone take over.
 2. Copy the board link and open it on the laptop. Press **Fullscreen** and **Enable sound**.
 3. Each team scans the QR code with one phone and types its team name. The first two teams to join get the two slots. Rename a team in *Moderator tools* if needed. Start when both show as connected.
-4. Each round: read the question, tap **Open buzzers**, and judge whoever buzzed first. Tap the matching answer or **Not on the board**. Then record play or pass, and reveal answers or add strikes. After three strikes, judge the single steal.
+4. Each round: read the question aloud, tap **Show question on TV**, then **Open buzzers**, and judge whoever buzzed first. Tap the matching answer or **Not on the board**. Then record play or pass, and reveal answers or add strikes. After three strikes, judge the single steal. Use the **Answer clock** card (5–30 s) to put a countdown on the TV. Start and Reset are yours, and it stops by itself when you rule.
 5. After an award, show the remaining answers if you like and advance. First to 300 goes to Fast Money. If nobody reaches it after four rounds, Sudden Death begins.
 6. **Fast Money:** enter two players and confirm player 2 is out of earshot. Read question 1, start the clock, and type or tap each answer (**Pass** skips; skipped questions come back around). Then score the answers, lock them, and reveal them one by one. Hide player 1's answers, bring player 2 back, and repeat. Use **Duplicate!** when player 2 repeats an answer.
 
