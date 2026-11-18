@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { pageMeta } from "@/lib/site";
-import { RULES } from "@/shared/rules.ts";
+import { DEFAULT_RULES, RULE_PRESETS, RULES } from "@/shared/rules.ts";
 
 // Every number on this page comes from RULES, so the guide cannot drift from
 // what the engine enforces. House rulings that differ from the TV format are
@@ -15,8 +15,8 @@ export const metadata: Metadata = pageMeta({
   path: "/how-to-play",
 });
 
-const [P1_SECONDS, P2_SECONDS] = RULES.fastMoneySeconds;
-const MULT = RULES.multipliers;
+const [P1_SECONDS, P2_SECONDS] = DEFAULT_RULES.fastMoneySeconds;
+const MULT = DEFAULT_RULES.multipliers;
 const SAMPLE_POT = 60;
 const SAMPLE_SD = 40;
 const multLabel = MULT.map((m) => `${m}×`).join(", ");
@@ -48,11 +48,11 @@ export default function HowToPlay() {
                 `Every question is scored as if ${RULES.surveySize} people were asked: each answer is worth one point per person who gave it. A pack can use real survey results, or counts the moderator assigns on the same ${RULES.surveySize}-point scale. Assigned counts are labelled "Practice counts".`,
               ],
               ["Main game", `${MULT.length} rounds worth ${multLabel}.`],
-              ["Goal", `The first team at ${RULES.target} or more after a round is awarded wins the main game.`],
-              ["Sudden Death", `If nobody has ${RULES.target} after round ${MULT.length}, tie-breaker questions continue until a team names the No. 1 answer. That team wins.`],
+              ["Goal", `The first team at ${DEFAULT_RULES.target} or more after a round is awarded wins the main game.`],
+              ["Sudden Death", `If nobody has ${DEFAULT_RULES.target} after round ${MULT.length}, tie-breaker questions continue until a team names the No. 1 answer. That team wins.`],
               [
                 "Fast Money",
-                `Two players from the winning team answer the same ${RULES.fastMoneyQuestions} questions in ${P1_SECONDS} and ${P2_SECONDS} seconds. ${RULES.fastMoneyTarget} combined points wins the prize.`,
+                `Two players from the winning team answer the same ${RULES.fastMoneyQuestions} questions in ${P1_SECONDS} and ${P2_SECONDS} seconds. ${DEFAULT_RULES.fastMoneyTarget} combined points wins the prize.`,
               ],
             ]}
           />
@@ -69,7 +69,12 @@ export default function HowToPlay() {
             <li>Both teams start at 0. The game starts once both phones show as connected.</li>
           </Steps>
           <Note>
-            A pack needs exactly {MULT.length} main boards, and every question has exactly {RULES.answersPerQuestion} answers. Sudden Death and Fast Money questions are
+            This page describes the default rules (TV Classic). When creating a game, and in the lobby before it starts, the moderator can
+            change them: the number of rounds and their multipliers, the target score, playing on past the target, steals, Sudden Death
+            points, and the Fast Money clocks and target. Presets: {RULE_PRESETS.map((p) => p.name).join(" and ")}.
+          </Note>
+          <Note>
+            A pack needs one main board per round ({MULT.length} by default), and every question has exactly {RULES.answersPerQuestion} answers. Sudden Death and Fast Money questions are
             optional. Without Sudden Death questions, the moderator writes one on the spot if the game needs it. Without Fast Money, the game
             ends when a team wins. Answer counts on a question can&apos;t add up to more than {RULES.surveySize}. A board can total less than{" "}
             {RULES.surveySize} because it only shows the top answers.
@@ -155,9 +160,13 @@ export default function HowToPlay() {
             rows={MULT.map((m, i) => [`Round ${i + 1}`, `${m}×`, String(SAMPLE_POT * m)])}
           />
           <p>
-            After each round, check the scores. The first team at <strong>{RULES.target} or more</strong> wins the main game and goes to Fast
-            Money. If both teams are under {RULES.target} after round {MULT.length}, play Sudden Death, even if one team is ahead. Nobody wins
-            on points alone.
+            After each round, check the scores. The first team at <strong>{DEFAULT_RULES.target} or more</strong> wins the main game and goes to
+            Fast Money. If both teams are under {DEFAULT_RULES.target} after round {MULT.length}, play Sudden Death, even if one team is ahead.
+          </p>
+          <p>
+            With <strong>play on</strong> turned on (the Party preset does this), reaching {DEFAULT_RULES.target} gives the moderator a choice: end
+            the main game, or play the next round so everyone gets a turn. Then the leader at {DEFAULT_RULES.target} or more after the last
+            round wins, and a tie at the top goes to Sudden Death.
           </p>
         </Section>
 
@@ -169,11 +178,11 @@ export default function HowToPlay() {
             <li>The first player to buzz answers. After a miss, the other player gets a turn.</li>
             <li>
               <strong>Victory:</strong> the team that names the No. 1 answer wins the main game right away and goes to Fast Money. There is no
-              second {RULES.target}-point check, so the winner&apos;s total can still be under {RULES.target}.
+              second {DEFAULT_RULES.target}-point check, so the winner&apos;s total can still be under {DEFAULT_RULES.target}.
             </li>
             <li>
-              <strong>Scoring:</strong> separately, the winning team adds {RULES.suddenDeathMultiplier}× the No. 1 answer&apos;s points to its
-              score. For example, a No. 1 answer worth {SAMPLE_SD} adds {SAMPLE_SD * RULES.suddenDeathMultiplier}.
+              <strong>Scoring:</strong> separately, the winning team adds {DEFAULT_RULES.suddenDeathMultiplier}× the No. 1 answer&apos;s points to its
+              score. For example, a No. 1 answer worth {SAMPLE_SD} adds {SAMPLE_SD * DEFAULT_RULES.suddenDeathMultiplier}.
             </li>
             <li>There is no play or pass, no board play, and no steal.</li>
             <li>
@@ -215,10 +224,10 @@ export default function HowToPlay() {
               running.
             </li>
             <li>Player 2&apos;s points are added to player 1&apos;s total. Main-game points and multipliers don&apos;t carry over.</li>
-            <li>Player 2 always plays, even if player 1 already reached {RULES.fastMoneyTarget} on their own.</li>
+            <li>Player 2 always plays, even if player 1 already reached {DEFAULT_RULES.fastMoneyTarget} on their own.</li>
             <li>
-              <strong>{RULES.fastMoneyTarget} or more wins</strong>, and exactly {RULES.fastMoneyTarget} counts. The win shows the moment the total
-              reaches {RULES.fastMoneyTarget}, and the moderator can keep revealing the rest.
+              <strong>{DEFAULT_RULES.fastMoneyTarget} or more wins</strong>, and exactly {DEFAULT_RULES.fastMoneyTarget} counts. The win shows the moment the total
+              reaches {DEFAULT_RULES.fastMoneyTarget}, and the moderator can keep revealing the rest.
             </li>
           </Steps>
         </Section>
@@ -231,7 +240,7 @@ export default function HowToPlay() {
               Take one answer per player, with no conferring. Count {RULES.boardAnswerSeconds} seconds for a hesitating player. Reveal matches and give
               strikes. After three strikes, let the other team confer, then take one answer from its captain.
             </li>
-            <li>Award the pot, check for {RULES.target}, and move on to the next round, Sudden Death, or Fast Money.</li>
+            <li>Award the pot, check for {DEFAULT_RULES.target}, and move on to the next round, Sudden Death, or Fast Money (or play on, if the rules allow it).</li>
             <li>Send player 2 out. Run player 1&apos;s turn and reveal, then hide the answers and bring player 2 back.</li>
             <li>Announce the main-game winner and the Fast Money result.</li>
           </Steps>

@@ -4,9 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
+import { RulesEditor } from "@/components/rules-editor.tsx";
 import { Select } from "@/components/select.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { api } from "@/lib/client.ts";
+import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/shared/rules.ts";
+
+/** The moderator's last-used rules, remembered on this device. */
+const RULES_KEY = "ff:last-rules";
 
 interface PackSummary {
   id: string;
@@ -15,6 +20,7 @@ interface PackSummary {
   practice: boolean;
   playable: boolean;
   errors: number;
+  mainQuestions: number;
 }
 interface RoomSummary {
   id: string;
@@ -26,6 +32,16 @@ interface RoomSummary {
   updatedAt: number;
 }
 
+function savedRules(): GameRules | null {
+  try {
+    const raw = localStorage.getItem(RULES_KEY);
+    const parsed = raw ? parseRules(JSON.parse(raw)) : null;
+    return parsed && "rules" in parsed ? parsed.rules : null;
+  } catch {
+    return null; // storage unavailable or old data: keep the defaults
+  }
+}
+
 export default function HostHome() {
   const router = useRouter();
   const [session, setSession] = useState<{ rooms: RoomSummary[]; packs: PackSummary[] } | null>(null);
@@ -34,12 +50,15 @@ export default function HostHome() {
   const [prize, setPrize] = useState("");
   const [busy, setBusy] = useState(false);
   const [recover, setRecover] = useState({ code: "", recoveryCode: "" });
+  const [rules, setRules] = useState<GameRules>(DEFAULT_RULES);
 
   useEffect(() => {
     api<{ rooms: RoomSummary[]; packs: PackSummary[] }>("/api/host/session").then(
       (s) => {
         setSession(s);
         setPackId((p) => p || s.packs.find((x) => x.playable)?.id || "");
+        const saved = savedRules();
+        if (saved) setRules(saved);
       },
       (e: Error) => setError(e.message),
     );
@@ -52,8 +71,13 @@ export default function HostHome() {
     try {
       const r = await api<{ roomId: string; code: string; recoveryCode: string }>("/api/host/rooms", {
         method: "POST",
-        body: { packId, prize },
+        body: { packId, prize, rules },
       });
+      try {
+        localStorage.setItem(RULES_KEY, JSON.stringify(rules));
+      } catch {
+        /* storage unavailable */
+      }
       try {
         sessionStorage.setItem(`recovery:${r.roomId}`, r.recoveryCode);
       } catch {
@@ -78,6 +102,7 @@ export default function HostHome() {
   }
 
   const selected = session?.packs.find((p) => p.id === packId);
+  const misfit = selected ? packFitsRules(selected.mainQuestions, rules) : null;
 
   return (
     <AppShell>
@@ -138,7 +163,8 @@ export default function HostHome() {
           </label>
           <input id="prize" className="input" value={prize} onChange={(e) => setPrize(e.target.value)} placeholder="Bragging rights" maxLength={80} />
         </div>
-        <button className="btn-primary w-full text-lg" disabled={busy || !packId}>
+        <RulesEditor value={rules} onChange={setRules} packQuestions={selected?.mainQuestions} />
+        <button className="btn-primary w-full text-lg" disabled={busy || !packId || !!misfit}>
           <SiteIcon name="play" className="h-5 w-5" />
           {busy ? "Creating…" : "Create room"}
         </button>

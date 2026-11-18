@@ -146,7 +146,6 @@ export function displayFixtures(): DisplayFixture[] {
   let f = host(game(fourAnswerPack()), { type: "start" });
   f = strikeOutRound(f, "A");
   f = strikeOutRound(f, "B");
-  f = strikeOutRound(f, "A");
   f = winFaceoff(f, "B");
   add("triple-4", "Triple round, 4 answers (one column)", f);
 

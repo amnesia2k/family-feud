@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { buildAiPackPrompt } from "@/shared/ai-prompt.ts";
-import { RULES } from "@/shared/rules.ts";
 
 /**
  * Builds a copy-paste prompt for any AI chat assistant, then takes the
@@ -86,7 +85,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
             <label className="flex min-h-11 items-start gap-3">
               <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
               <span className="text-sm">
-                <strong>Sudden Death.</strong> Tie-breakers if nobody reaches {RULES.target}. Without them, the moderator writes one on the spot if it&rsquo;s needed.
+                <strong>Sudden Death.</strong> Tie-breakers if nobody reaches the target. Without them, the moderator writes one on the spot if it&rsquo;s needed.
               </span>
             </label>
             <label className="flex min-h-11 items-start gap-3">

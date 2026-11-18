@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RULES } from "./rules.ts";
+import { DEFAULT_RULES, ROUND_LIMITS, RULES } from "./rules.ts";
 import type { Answer, Pack, Question } from "./types.ts";
 
 // ---------- Runtime schema (shape only; game rules live in validatePack) ----------
@@ -171,7 +171,8 @@ export const SECTION_LABEL: Record<Section, string> = {
  * one live. Without Fast Money questions, the game ends at the winner.
  */
 export const SECTION_REQUIREMENTS: Record<Section, { min: number; max: number; optional: boolean }> = {
-  main: { min: RULES.multipliers.length, max: RULES.multipliers.length, optional: false },
+  // Enough for any round count; a game needs one main question per round it plays.
+  main: { min: 1, max: ROUND_LIMITS.max, optional: false },
   suddenDeath: { min: 1, max: 10, optional: true },
   fastMoney: { min: RULES.fastMoneyQuestions, max: RULES.fastMoneyQuestions, optional: true },
 };
@@ -295,7 +296,7 @@ export function blankPack(name = "Untitled pack"): Pack {
     name,
     description: "",
     practice: false,
-    main: Array.from({ length: SECTION_REQUIREMENTS.main.min }, blankQuestion),
+    main: Array.from({ length: DEFAULT_RULES.multipliers.length }, blankQuestion),
     // Optional sections start empty; the editor adds questions on request.
     suddenDeath: [],
     fastMoney: [],

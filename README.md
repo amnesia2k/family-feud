@@ -75,8 +75,9 @@ Without Docker: `bun run build`, then `bun run start` (adds `--production`). Use
 1. Open `/host` on your phone. Pick a pack and optionally set a Fast Money prize. **Write down the recovery code**: with the room code, it lets another phone take over.
 2. Copy the board link and open it on the laptop. Press **Fullscreen** and **Enable sound**.
 3. Each team scans the QR code with one phone and types its team name. The first two teams to join get the two slots. Rename a team in *Moderator tools* if needed. Start when both show as connected.
+3a. **Game rules:** when creating a room, pick **TV Classic** (default: 4 rounds 1×, 1×, 2×, 3×, game ends at 300) or **Party (5 players)** (5 rounds 1×, 1×, 2×, 2×, 3×, play on allowed), or tap **Customize** to change rounds and multipliers, the target, play on, down-the-line face-offs, steal points, the Sudden Death multiplier, Fast Money clocks and target, and the answer clock. Your last choice is remembered on that phone. The rules can still be changed in the lobby, and lock when the game starts.
 4. Each round: read the question aloud, tap **Show question on TV**, then **Open buzzers**, and judge whoever buzzed first. Tap the matching answer or **Not on the board**. Then record play or pass, and reveal answers or add strikes. After three strikes, judge the single steal. Use the **Answer clock** card (5–30 s) to put a countdown on the TV. Start and Reset are yours, and it stops by itself when you rule.
-5. After an award, show the remaining answers if you like and advance. First to 300 goes to Fast Money. If nobody reaches it after four rounds, Sudden Death begins.
+5. After an award, show the remaining answers if you like and advance. By default, first to 300 goes to Fast Money, and if nobody reaches it after four rounds, Sudden Death begins. With **play on** allowed (the Party preset), reaching the target gives you **End main game** or **Play on**; then the leader after the last round wins, and a tie at the top goes to Sudden Death.
 6. **Fast Money:** enter two players and confirm player 2 is out of earshot. Read question 1, start the clock, and type or tap each answer (**Pass** skips; skipped questions come back around). Then score the answers, lock them, and reveal them one by one. Hide player 1's answers, bring player 2 back, and repeat. Use **Duplicate!** when player 2 repeats an answer.
 
 ### Reconnect procedure
@@ -97,7 +98,7 @@ Packs are JSON. Export any pack from the editor to get a template.
   "name": "Office Party",
   "description": "",
   "practice": false,          // true = counts were made up for rehearsal
-  "main":        [ /* exactly 4 questions (1×, 1×, 2×, 3×) */ ],
+  "main":        [ /* one question per round you plan to play (4 for TV Classic, 5 for Party), up to 10 */ ],
   "suddenDeath": [ /* at least 2 questions; No. 1 must be unique or designated */ ],
   "fastMoney":   [ /* exactly 5 questions */ ],
 }

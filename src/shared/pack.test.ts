@@ -15,12 +15,14 @@ describe("pack validation", () => {
     assert.ok("pack" in parsePack(JSON.parse(JSON.stringify(STARTER_PACK))));
   });
 
-  it("requires 4 main questions, and exactly 5 Fast Money questions once that section is used", () => {
+  it("needs at least one main question (games check the round count), and exactly 5 Fast Money questions once used", () => {
     const p = clone();
     p.main.pop();
     p.fastMoney.pop();
+    assert.ok(!errors(p).some((m) => m.startsWith("Main round needs")), "fewer main questions is a rules question, not a pack error");
+    p.main = [];
     const e = errors(p);
-    assert.ok(e.some((m) => m.includes("exactly 4")));
+    assert.ok(e.some((m) => m.includes("Main round needs at least 1")));
     assert.ok(e.some((m) => m.includes("exactly 5 questions, or none")));
   });
 

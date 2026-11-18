@@ -1,6 +1,7 @@
 import { applyCommand, createGame } from "../src/shared/engine.ts";
 import type { Ack, Actor, Command } from "../src/shared/protocol.ts";
 import type { GameState, Pack, TeamId } from "../src/shared/types.ts";
+import type { GameRules } from "../src/shared/rules.ts";
 import type { Presence } from "../src/shared/views.ts";
 import { hash, safeEqual, shortCode, token } from "./auth.ts";
 import { transaction, type DB } from "./db.ts";
@@ -49,13 +50,13 @@ export class RoomManager {
     }
   }
 
-  create(opts: { ownerHash: string; pack: Pack; teamNames?: [string, string]; prize: string }) {
+  create(opts: { ownerHash: string; pack: Pack; teamNames?: [string, string]; prize: string; rules?: GameRules }) {
     const roomId = token(12);
     const recoveryCode = shortCode(8);
     let code = shortCode();
     for (let i = 0; i < 20 && this.db.prepare("SELECT 1 FROM rooms WHERE code = ?").get(code); i++) code = shortCode();
     const now = Date.now();
-    const state = createGame({ roomId, code, pack: opts.pack, teamNames: opts.teamNames, prize: opts.prize, now });
+    const state = createGame({ roomId, code, pack: opts.pack, teamNames: opts.teamNames, prize: opts.prize, rules: opts.rules, now });
     transaction(this.db, () => {
       this.db
         .prepare("INSERT INTO rooms (id, code, owner_hash, recovery_hash, state, revision, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")

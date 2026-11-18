@@ -2,7 +2,6 @@
 
 import { Board, Stage, StrikeBoxes, TEAM_FILL, TeamPanel, Tile, ValueBox, teamNumber } from "@/components/board.tsx";
 import { secondsLeft } from "@/lib/client.ts";
-import { RULES } from "@/shared/rules.ts";
 import type { Cue, TeamId } from "@/shared/types.ts";
 import type { PublicFmRow, PublicView } from "@/shared/views.ts";
 
@@ -143,6 +142,10 @@ function Lobby({ view, join }: { view: PublicView; join: JoinInfo | null }) {
           Scan the code with one phone per team, then name your team. No camera? Go to <span className="font-semibold text-white">{host || "this site"}/join</span> and enter:
         </p>
         <div className="self-start rounded-[1.6cqh] bg-gold px-[3cqh] py-[1cqh] font-display text-[9cqh] leading-none font-bold tracking-[0.18em] text-ink">{view.code}</div>
+        <p className="text-[2.4cqh] text-white/70">
+          {view.rules.multipliers.length} rounds ({view.rules.multipliers.map((m) => `${m}×`).join(", ")}) · first to {view.rules.target}
+          {view.rules.canPlayOnAfterTarget ? " (the moderator may play on)" : ""}
+        </p>
         {view.prize && (
           <p className="text-[2.6cqh] text-white/75">
             Fast Money prize: <span className="font-semibold text-white">{view.prize}</span>
@@ -181,7 +184,8 @@ function MainBoard({ view, now }: { view: PublicView; now: number }) {
     statusTone = "gold";
   } else if (view.stage === "roundResult" && r?.awardedTo) {
     status = `${r.steal?.success ? "Stolen! " : r.steal ? "Steal missed. " : ""}${name(r.awardedTo)} win ${r.awardedPoints} points`;
-    if (view.winner) status += ` and reach ${view.target}!`;
+    if (view.winner === r.awardedTo) status += ` and reach ${view.target}!`;
+    else if (view.winner) status += `. ${name(view.winner)} lead past ${view.target}!`;
     statusTone = "gold";
   } else if (sd?.winner) {
     status = `${name(sd.winner)} win Sudden Death!`;
@@ -255,7 +259,7 @@ function FastMoneyIntro({ view }: { view: PublicView }) {
       <span className={`rounded-full px-[3cqh] py-[1cqh] font-display text-[4.4cqh] font-bold ${TEAM_FILL[w]}`}>{view.teams[w].name}</span>
       <h1 className="font-display text-[13cqh] leading-none font-bold text-gold">Fast Money</h1>
       <p className="max-w-[70cqw] text-[3.4cqh] text-white/80">
-        Two players. Five questions. {RULES.fastMoneyTarget} points or more wins{view.prize ? `: ${view.prize}` : "."}
+        Two players. Five questions. {view.rules.fastMoneyTarget} points or more wins{view.prize ? `: ${view.prize}` : "."}
       </p>
     </div>
   );
@@ -299,7 +303,7 @@ function FastMoney({ view, now }: { view: PublicView; now: number }) {
         </p>
         <div className="grid min-h-0 flex-1 grid-rows-5 gap-[1.6cqh]">
           {rows.map((row, i) => (
-            <FmRow key={i} row={row} />
+            <FmRow key={i} row={row} question={fm.questions[i]} />
           ))}
         </div>
       </div>
@@ -316,12 +320,22 @@ function FastMoney({ view, now }: { view: PublicView; now: number }) {
   );
 }
 
-function FmRow({ row }: { row: PublicFmRow }) {
-  if (row.revealStep === 0) return <div className="min-h-0 rounded-[1.4cqh] border-[0.25cqh] border-white/15 bg-white/[0.07]" />;
+/** One Fast Money row: the question on the left, the player's answer and points on the right. */
+function FmRow({ row, question }: { row: PublicFmRow; question?: string }) {
+  const answer =
+    row.revealStep === 0 ? (
+      <div className="min-h-0 rounded-[1.4cqh] border-[0.25cqh] border-white/15 bg-white/[0.07]" />
+    ) : (
+      <div className="flex min-h-0 items-center gap-[2cqh] rounded-[1.4cqh] border-[0.25cqh] border-[#8fb3ff] bg-royal px-[2.4cqh] shadow-[0_0_3cqh_#2f6bff60]">
+        <span className="line-clamp-2 min-w-0 flex-1 font-display text-[3.4cqh] leading-tight font-bold uppercase break-words">{row.text}</span>
+        {row.revealStep === 2 && <span className="rounded-[1cqh] bg-white/20 px-[1.4cqh] py-[0.6cqh] font-display text-[3.8cqh] leading-none font-bold tabular">{row.points}</span>}
+      </div>
+    );
+  if (!question) return answer;
   return (
-    <div className="flex min-h-0 items-center gap-[2cqh] rounded-[1.4cqh] border-[0.25cqh] border-[#8fb3ff] bg-royal px-[2.4cqh] shadow-[0_0_3cqh_#2f6bff60]">
-      <span className="line-clamp-2 min-w-0 flex-1 font-display text-[3.4cqh] leading-tight font-bold uppercase break-words">{row.text}</span>
-      {row.revealStep === 2 && <span className="rounded-[1cqh] bg-white/20 px-[1.4cqh] py-[0.6cqh] font-display text-[3.8cqh] leading-none font-bold tabular">{row.points}</span>}
+    <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-stretch gap-[2cqh]">
+      <p className="line-clamp-2 self-center text-[2.6cqh] leading-tight font-semibold text-white/85 break-words">{question}</p>
+      {answer}
     </div>
   );
 }

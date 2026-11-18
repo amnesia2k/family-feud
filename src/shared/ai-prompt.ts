@@ -1,4 +1,4 @@
-import { RULES } from "./rules.ts";
+import { RULE_PRESETS, RULES } from "./rules.ts";
 import { SECTION_REQUIREMENTS } from "./pack.ts";
 
 // The copy-paste prompt the packs page offers for building a pack with any AI
@@ -7,7 +7,8 @@ import { SECTION_REQUIREMENTS } from "./pack.ts";
 
 /** Section sizes the prompt asks for. Main and Fast Money are fixed by the rules. */
 export const AI_PACK_SIZES = {
-  main: SECTION_REQUIREMENTS.main.min,
+  // Enough for every preset (the longest plays 5 rounds); extras go unused.
+  main: Math.max(...RULE_PRESETS.map((p) => p.rules.multipliers.length)),
   suddenDeath: 3,
   fastMoney: SECTION_REQUIREMENTS.fastMoney.min,
 } as const;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyCommand, createGame } from "./engine.ts";
 import type { Actor, Command, HostCommand } from "./protocol.ts";
-import { RULES } from "./rules.ts";
+import { DEFAULT_RULES, RULE_PRESETS, RULES, type GameRules } from "./rules.ts";
 import { STARTER_PACK } from "./starter-pack.ts";
 import type { GameState, Pack, TeamId } from "./types.ts";
 import { publicView, teamView } from "./views.ts";
@@ -12,8 +12,10 @@ const SYS: Actor = { role: "system" };
 const team = (t: TeamId): Actor => ({ role: "team", team: t });
 const presence = { A: true, B: true, display: true };
 
-function game(pack: Pack = STARTER_PACK): GameState {
-  let s = createGame({ roomId: "r1", code: "ABCDE", pack, teamNames: ["Lions", "Tigers"], now: 0 });
+const PARTY = RULE_PRESETS.find((p) => p.id === "party")!.rules;
+
+function game(pack: Pack = STARTER_PACK, rules?: GameRules): GameState {
+  let s = createGame({ roomId: "r1", code: "ABCDE", pack, teamNames: ["Lions", "Tigers"], rules, now: 0 });
   s = ok(s, SYS, { type: "claimTeam", team: "A" });
   s = ok(s, SYS, { type: "claimTeam", team: "B" });
   return s;
@@ -235,7 +237,7 @@ describe("regular play and steals", () => {
     let s = playing();
     for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
     s = host(s, { type: "stealJudge", answerId: ans(s, 4) });
-    assert.equal(RULES.stealAnswerAddsToPot, false);
+    assert.equal(DEFAULT_RULES.stealAnswerAddsToPot, false);
     assert.equal(s.teams.B.score, 31);
     assert.equal(s.teams.A.score, 0);
     assert.equal(s.round!.awardedTo, "B");
@@ -261,16 +263,17 @@ describe("regular play and steals", () => {
 });
 
 describe("multipliers, target, and Sudden Death", () => {
-  it("applies 1×, 1×, 2×, 3× and checks the target only after an award", () => {
+  it("applies 1×, 1×, 2×, 3× by default and checks the target only after an award", () => {
+    assert.deepEqual(DEFAULT_RULES.multipliers, [1, 1, 2, 3]);
     let s = host(game(), { type: "start" });
     const pots: number[] = [];
-    for (let round = 0; round < 4; round++) {
-      assert.equal(s.round!.multiplier, RULES.multipliers[round]);
+    for (let round = 0; round < DEFAULT_RULES.multipliers.length; round++) {
+      assert.equal(s.round!.multiplier, DEFAULT_RULES.multipliers[round]);
       s = winFaceoff(s, round % 2 === 0 ? "A" : "B");
       s = clearBoard(s);
       pots.push(s.round!.awardedPoints);
       const base = s.pack.main[round].answers.reduce((n, a) => n + a.points, 0);
-      assert.equal(s.round!.awardedPoints, base * RULES.multipliers[round]);
+      assert.equal(s.round!.awardedPoints, base * DEFAULT_RULES.multipliers[round]);
       if (s.winner) break;
       s = host(s, { type: "next" });
     }
@@ -296,7 +299,7 @@ describe("multipliers, target, and Sudden Death", () => {
 
   function toSuddenDeath() {
     let s = host(game(), { type: "start" });
-    for (let round = 0; round < 4; round++) {
+    for (let round = 0; round < DEFAULT_RULES.multipliers.length; round++) {
       s = winFaceoff(s, "A");
       for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
       s = host(s, { type: "stealJudge", answerId: null });
@@ -320,7 +323,7 @@ describe("multipliers, target, and Sudden Death", () => {
     assert.equal(s.suddenDeath!.winner, null);
     s = host(s, { type: "sdJudge", hit: true });
     assert.equal(s.winner, "B");
-    assert.equal(s.teams.B.score, s.pack.suddenDeath[0].answers[0].points * RULES.suddenDeathMultiplier);
+    assert.equal(s.teams.B.score, s.pack.suddenDeath[0].answers[0].points * DEFAULT_RULES.suddenDeathMultiplier);
     s = host(s, { type: "next" });
     assert.equal(s.stage, "fmSetup");
   });
@@ -354,7 +357,7 @@ describe("multipliers, target, and Sudden Death", () => {
     let s = host(toSuddenDeath(), { type: "openBuzzers" });
     s = buzz(s, "B");
     s = host(s, { type: "sdJudge", hit: true });
-    assert.ok(s.teams.B.score < RULES.target);
+    assert.ok(s.teams.B.score < DEFAULT_RULES.target);
     assert.equal(s.winner, "B");
     assert.equal(host(s, { type: "next" }).stage, "fmSetup");
   });
@@ -386,7 +389,7 @@ describe("multipliers, target, and Sudden Death", () => {
     s = buzz(s, "B");
     s = host(s, { type: "sdJudge", hit: true });
     assert.equal(s.winner, "B");
-    assert.equal(s.teams.B.score, 40 * RULES.suddenDeathMultiplier);
+    assert.equal(s.teams.B.score, 40 * DEFAULT_RULES.suddenDeathMultiplier);
   });
 });
 
@@ -637,7 +640,7 @@ describe("Fast Money", () => {
     });
     s = host(s, { type: "fmConfirmJudging" });
     for (let i = 0; i < 10; i++) s = host(s, { type: "fmRevealNext" });
-    assert.equal(RULES.fastMoneyFirstPlayerCanWinAlone, false);
+    assert.equal(DEFAULT_RULES.fastMoneyFirstPlayerCanWinAlone, false);
     assert.equal(s.stage, "fmReveal", "player two still gets a turn");
     assert.equal(s.fastMoney!.won, null);
     s = host(s, { type: "fmHideFirst" });
@@ -874,5 +877,142 @@ describe("answer clock", () => {
 
   it("is not available in the lobby or Fast Money", () => {
     assert.equal(rejected(game(), HOST, { type: "clockStart", seconds: 10 }), "stage");
+  });
+});
+
+describe("playing on after the target (Party rules)", () => {
+  /** A reaches 300 after round 3 (100 + 100×2), with two rounds left. */
+  function atTarget() {
+    let s = host(game(STARTER_PACK, PARTY), { type: "start" });
+    s = host(s, { type: "adjustScore", team: "A", delta: 100 });
+    s = winFaceoff(s, "A");
+    s = clearBoard(s);
+    assert.equal(s.teams.A.score, 200);
+    assert.equal(s.winner, null);
+    s = host(s, { type: "next" }, 0);
+    s = winFaceoff(s, "A");
+    s = clearBoard(s);
+    assert.equal(s.teams.A.score, 300);
+    return s;
+  }
+
+  it("reaching the target offers a choice instead of ending the game", () => {
+    const s = atTarget();
+    assert.equal(s.stage, "roundResult");
+    assert.equal(s.winner, "A");
+    assert.equal(s.cue!.kind, "win");
+    assert.equal(host(s, { type: "next" }).stage, "fmSetup", "the moderator can still end the main game here");
+  });
+
+  it("play on starts the next round and clears the provisional winner", () => {
+    const s = host(atTarget(), { type: "playOn" });
+    assert.equal(s.stage, "faceoff");
+    assert.equal(s.round!.index, 2);
+    assert.equal(s.round!.multiplier, 2);
+    assert.equal(s.winner, null);
+  });
+
+  it("the leader at or over the target after the last round wins, even if the other team reached it first", () => {
+    let s = host(atTarget(), { type: "playOn" });
+    // B takes rounds 3, 4 and 5 on the full board: 100×2 + 100×2 + 100×3 = 700.
+    for (let i = 0; i < 3; i++) {
+      s = winFaceoff(s, "B");
+      s = clearBoard(s);
+      if (s.round!.index < 4) s = host(s, { type: "playOn" });
+    }
+    assert.equal(s.teams.B.score, 700);
+    assert.equal(s.winner, "B");
+    assert.equal(rejected(s, HOST, { type: "playOn" }), "stage", "no round left to play");
+    assert.equal(host(s, { type: "next" }).stage, "fmSetup");
+  });
+
+  it("a tie at the top is not a win on points", () => {
+    let s = host(atTarget(), { type: "playOn" });
+    s = host(s, { type: "adjustScore", team: "B", delta: 300 });
+    s = winFaceoff(s, "A");
+    for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
+    s = host(s, { type: "stealJudge", answerId: null });
+    s = host(s, { type: "adjustScore", team: "B", delta: s.teams.A.score - s.teams.B.score });
+    assert.equal(s.teams.A.score, s.teams.B.score);
+    assert.equal(s.winner, null, "tied at the top: nobody has won on points");
+  });
+
+  it("play on needs someone at the target", () => {
+    let s = host(game(), { type: "start" });
+    s = winFaceoff(s, "A");
+    s = clearBoard(s);
+    assert.equal(rejected(s, HOST, { type: "playOn" }), "stage");
+  });
+});
+
+describe("custom game rules", () => {
+  it("a game without rules plays by the defaults (older saves)", () => {
+    const s = host(game(), { type: "start" });
+    delete s.rules;
+    assert.equal(publicView(s, presence).rules, DEFAULT_RULES);
+    assert.equal(publicView(s, presence).target, DEFAULT_RULES.target);
+  });
+
+  it("round count and multipliers come from the game's rules", () => {
+    let s = host(game(STARTER_PACK, { ...DEFAULT_RULES, multipliers: [2, 4] }), { type: "start" });
+    assert.equal(s.round!.multiplier, 2);
+    assert.equal(publicView(s, presence).rounds, 2);
+    s = winFaceoff(s, "A");
+    for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
+    s = host(s, { type: "stealJudge", answerId: null });
+    s = host(s, { type: "next" });
+    assert.equal(s.round!.multiplier, 4);
+    s = winFaceoff(s, "B");
+    for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
+    s = host(s, { type: "stealJudge", answerId: null });
+    s = host(s, { type: "next" });
+    assert.equal(s.stage, "suddenDeath", "two rounds, then Sudden Death");
+  });
+
+  it("a custom target ends the main game there", () => {
+    let s = host(game(STARTER_PACK, { ...DEFAULT_RULES, target: 100 }), { type: "start" });
+    s = winFaceoff(s, "A");
+    s = clearBoard(s);
+    assert.equal(s.winner, "A");
+    assert.equal(rejected(s, HOST, { type: "playOn" }), "stage", "play on is off by default");
+  });
+
+  it("steal points can count toward the pot", () => {
+    let s = host(game(STARTER_PACK, { ...DEFAULT_RULES, stealAnswerAddsToPot: true }), { type: "start" });
+    s = winFaceoff(s, "A");
+    for (let i = 0; i < 3; i++) s = host(s, { type: "strike" });
+    s = host(s, { type: "stealJudge", answerId: ans(s, 2) });
+    assert.equal(s.round!.awardedPoints, 31 + 22);
+  });
+
+  it("Fast Money uses the game's clock lengths and target", () => {
+    let s = host(game(STARTER_PACK, { ...DEFAULT_RULES, fastMoneySeconds: [30, 40], fastMoneyTarget: 150 }), { type: "start" });
+    s = host(s, { type: "adjustScore", team: "A", delta: 300 });
+    s = winFaceoff(s, "A");
+    s = clearBoard(s);
+    s = host(s, { type: "next" });
+    s = host(s, { type: "fmBegin", players: ["Ada", "Ben"], secondPlayerAway: true });
+    s = host(s, { type: "fmStartClock" }, 1000);
+    assert.equal(s.fastMoney!.turns[0].deadline, 31000);
+    assert.equal(publicView(s, presence).fastMoney!.fmTarget, 150);
+  });
+
+  it("the moderator can change rules in the lobby, not after the start", () => {
+    let s = game();
+    s = host(s, { type: "setRules", rules: PARTY });
+    assert.deepEqual(s.rules, PARTY);
+    assert.equal(rejected(s, HOST, { type: "setRules", rules: { ...PARTY, multipliers: [1, 1, 1, 1, 1, 1] } }), "rules", "the pack has only 5 main questions");
+    s = host(s, { type: "start" });
+    assert.equal(rejected(s, HOST, { type: "setRules", rules: DEFAULT_RULES }), "stage");
+  });
+
+  it("parses partial rules over the defaults and rejects bad values", async () => {
+    const { parseRules, packFitsRules } = await import("./rules.ts");
+    const r = parseRules({ target: 250 });
+    assert.ok("rules" in r && r.rules.target === 250 && r.rules.multipliers.length === 4);
+    assert.ok("error" in parseRules({ multipliers: [] }));
+    assert.ok("error" in parseRules({ fastMoneySeconds: [20] }));
+    assert.equal(packFitsRules(4, DEFAULT_RULES), null);
+    assert.match(packFitsRules(3, DEFAULT_RULES)!, /need 4/);
   });
 });

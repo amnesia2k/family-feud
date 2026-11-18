@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
+import { DEFAULT_RULES } from "../src/shared/rules.ts";
 import { io as connect, type Socket } from "socket.io-client";
 import type { Ack } from "../src/shared/protocol.ts";
 import type { HostView, PublicView, TeamView } from "../src/shared/views.ts";
@@ -314,5 +315,19 @@ describe("packs API", () => {
     assert.match(copy.data.pack.name, /copy/);
     const ok = await mod.call("/api/host/rooms", "POST", { packId: copy.data.pack.id, teamNames: ["X", "Y"] });
     assert.equal(ok.status, 200);
+  });
+});
+
+describe("game rules API", () => {
+  it("creates rooms with custom rules and refuses rules the pack cannot fill", async () => {
+    const mod = new Device();
+    const party = { multipliers: [1, 1, 2, 2, 3], target: 300, canPlayOnAfterTarget: true };
+    const ok = await mod.call<{ roomId: string }>("/api/host/rooms", "POST", { packId: "starter", rules: { ...DEFAULT_RULES, ...party } });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    const tooLong = await mod.call<{ error: string }>("/api/host/rooms", "POST", { packId: "starter", rules: { ...DEFAULT_RULES, multipliers: [1, 1, 1, 1, 1, 1, 1, 1] } });
+    assert.equal(tooLong.status, 400);
+    assert.match(tooLong.data.error, /need 8 main questions/);
+    const invalid = await mod.call("/api/host/rooms", "POST", { packId: "starter", rules: { ...DEFAULT_RULES, target: -5 } });
+    assert.equal(invalid.status, 400);
   });
 });

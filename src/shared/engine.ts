@@ -4,15 +4,7 @@
 
 import { matchAnswer, normalizeAnswer, snapshotPack } from "./pack.ts";
 import type { Actor, Command } from "./protocol.ts";
-import {
-  MAIN_ROUNDS,
-  RULES,
-  fastMoneySeconds,
-  fastMoneyWins,
-  multiplierFor,
-  potValue,
-  reachesTarget,
-} from "./rules.ts";
+import { DEFAULT_RULES, RULES, type GameRules, packFitsRules, potValue } from "./rules.ts";
 import type {
   CueKind,
   FaceoffState,
@@ -48,6 +40,8 @@ export function createGame(opts: {
   /** Omit to let teams name themselves when they join. */
   teamNames?: [string, string];
   prize?: string;
+  /** Omit for the default (TV) rules. */
+  rules?: GameRules;
   now: number;
 }): GameState {
   const named = !!opts.teamNames;
@@ -63,6 +57,7 @@ export function createGame(opts: {
       B: { id: "B", name: names[1], score: 0, claimed: false, named },
     },
     pack: snapshotPack(opts.pack),
+    rules: structuredClone(opts.rules ?? DEFAULT_RULES),
     prize: opts.prize ?? "",
     round: null,
     suddenDeath: null,
@@ -76,6 +71,11 @@ export function createGame(opts: {
 }
 
 // ---------- helpers ----------
+
+/** This game's rules (older saves without them play by the defaults). */
+export function gameRules(s: GameState): GameRules {
+  return s.rules ?? DEFAULT_RULES;
+}
 
 function setStage(s: GameState, stage: Stage) {
   s.stage = stage;
@@ -143,8 +143,8 @@ function activeFaceoff(s: GameState): FaceoffState {
 }
 
 /** True while a main-game face-off is going down the line after a double miss. */
-function goingDownLine(fo: FaceoffState): boolean {
-  return RULES.faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null;
+function goingDownLine(s: GameState, fo: FaceoffState): boolean {
+  return gameRules(s).faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null;
 }
 
 function requireStage(s: GameState, ...stages: Stage[]) {
@@ -157,7 +157,7 @@ function beginRound(s: GameState, index: number) {
   s.round = {
     index,
     questionId: q.id,
-    multiplier: multiplierFor(index),
+    multiplier: gameRules(s).multipliers[index] ?? 1,
     revealed: [],
     scored: [],
     strikes: 0,
@@ -202,13 +202,31 @@ function award(s: GameState, r: RoundState, team: TeamId) {
   s.history.push({ label: `Round ${r.index + 1} (${r.multiplier}×)`, awardedTo: team, points });
   log(s, `${s.teams[team].name} win the pot: ${points}.`);
   setStage(s, "roundResult");
-  if (!s.winner && reachesTarget(s.teams[team].score)) {
-    s.winner = team;
-    log(s, `${s.teams[team].name} reach ${RULES.target}!`);
-    cue(s, "win", { team });
+  const before = s.winner;
+  s.winner = targetLeader(s);
+  if (s.winner && s.winner !== before) {
+    log(s, `${s.teams[s.winner].name} reach ${gameRules(s).target}!`);
+    cue(s, "win", { team: s.winner });
   } else {
     cue(s, "award", { team });
   }
+}
+
+/**
+ * The team that has won the main game on points: at or over the target and
+ * strictly ahead. Null while nobody is there, or when both teams are tied
+ * at the top (that goes to Sudden Death after the last round).
+ */
+function targetLeader(s: GameState): TeamId | null {
+  const { A, B } = s.teams;
+  if (A.score === B.score) return null;
+  const lead: TeamId = A.score > B.score ? "A" : "B";
+  return s.teams[lead].score >= gameRules(s).target ? lead : null;
+}
+
+/** Main rounds in this game: the rules' round count, or fewer if the pack is short. */
+export function roundCount(s: GameState): number {
+  return Math.min(gameRules(s).multipliers.length, s.pack.main.length);
 }
 
 /**
@@ -360,6 +378,15 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     }
 
     // ----- main game -----
+    case "setRules": {
+      requireStage(s, "lobby");
+      const misfit = packFitsRules(s.pack.main.length, cmd.rules);
+      if (misfit) fail(misfit, "rules");
+      s.rules = structuredClone(cmd.rules);
+      s.clock = { seconds: cmd.rules.answerClockSeconds, deadline: null, expired: false };
+      log(s, "Moderator updated the game rules.");
+      return;
+    }
     case "start": {
       requireStage(s, "lobby");
       if (!s.teams.A.claimed || !s.teams.B.claimed) fail("Both teams need to join before the game starts.", "teams");
@@ -369,7 +396,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     case "openBuzzers": {
       const fo = activeFaceoff(s);
       if (fo.first) fail("A face-off answer was already judged. Finish this face-off first.", "faceoff");
-      if (s.stage === "faceoff" && goingDownLine(fo)) fail("The face-off is going down the line. Keep judging answers.", "faceoff");
+      if (s.stage === "faceoff" && goingDownLine(s, fo)) fail("The face-off is going down the line. Keep judging answers.", "faceoff");
       const fresh = newFaceoff(s, fo.resets);
       fresh.open = true;
       if (s.stage === "faceoff") s.round!.faceoff = fresh;
@@ -395,7 +422,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       return;
     }
     case "clockReset": {
-      s.clock = { seconds: s.clock?.seconds ?? RULES.answerClockSeconds, deadline: null, expired: false };
+      s.clock = { seconds: s.clock?.seconds ?? gameRules(s).answerClockSeconds, deadline: null, expired: false };
       return;
     }
     case "clockTimeout": {
@@ -453,12 +480,12 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const opponent = s.teams[otherTeam(team)].name;
       if (!fo.first) {
         fo.turn = otherTeam(team);
-        if (!cmd.answerId && goingDownLine(fo)) {
+        if (!cmd.answerId && goingDownLine(s, fo)) {
           // Down the line, a miss just passes the turn to the other side.
           log(s, `${s.teams[team].name}: miss. Next player from ${opponent} answers.`);
           return;
         }
-        if (cmd.answerId && goingDownLine(fo) && RULES.faceoffDownLineFirstAnswerWins) {
+        if (cmd.answerId && goingDownLine(s, fo) && RULES.faceoffDownLineFirstAnswerWins) {
           fo.first = attempt;
           fo.turn = null;
           return faceoffWon(s, r, team, isTop(cmd.answerId) ? "found the No. 1 answer" : "found an answer on the board down the line");
@@ -473,7 +500,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const firstRank = rank(fo.first.answerId);
       const secondRank = rank(attempt.answerId);
       if (firstRank === Infinity && secondRank === Infinity) {
-        if (RULES.faceoffAlternateOnDoubleMiss) {
+        if (gameRules(s).faceoffAlternateOnDoubleMiss) {
           // Go down the line, starting again with the team that buzzed.
           fo.first = null;
           fo.second = null;
@@ -539,7 +566,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const stealer = otherTeam(r.control!);
       if (cmd.answerId) {
         requireFreshAnswer(roundQuestion(s, r), r, cmd.answerId);
-        revealAnswer(s, r, cmd.answerId, RULES.stealAnswerAddsToPot);
+        revealAnswer(s, r, cmd.answerId, gameRules(s).stealAnswerAddsToPot);
         r.steal = { team: stealer, answerId: cmd.answerId };
         log(s, "Steal succeeds!");
         award(s, r, stealer);
@@ -567,11 +594,22 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (s.stage === "roundResult") {
         if (s.winner) return afterWinner(s);
         const idx = s.round!.index + 1;
-        if (idx < MAIN_ROUNDS) return beginRound(s, idx);
+        if (idx < roundCount(s)) return beginRound(s, idx);
         return endMainGame(s);
       }
       if (s.stage === "suddenDeath" && s.suddenDeath?.winner) return afterWinner(s);
       return fail("Nothing to advance to yet.", "stage");
+    }
+    case "playOn": {
+      requireStage(s, "roundResult");
+      if (!gameRules(s).canPlayOnAfterTarget) fail("These rules end the game at the target.", "stage");
+      if (!s.winner) fail("Nobody has reached the target yet. Start the next round.", "stage");
+      const idx = s.round!.index + 1;
+      if (idx >= roundCount(s)) fail("That was the last round.", "stage");
+      log(s, `${s.teams[s.winner].name} reached ${gameRules(s).target}, but the teams play on.`);
+      s.winner = null;
+      beginRound(s, idx);
+      return;
     }
     case "sdJudge": {
       requireStage(s, "suddenDeath");
@@ -588,7 +626,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
         else fo.first = attempt;
         sd.topRevealed = true;
         sd.winner = team;
-        sd.awardedPoints = RULES.suddenDeathAwardsPoints ? top.points * RULES.suddenDeathMultiplier : 0;
+        sd.awardedPoints = RULES.suddenDeathAwardsPoints ? top.points * gameRules(s).suddenDeathMultiplier : 0;
         s.teams[team].score += sd.awardedPoints;
         s.winner = team;
         s.history.push({ label: "Sudden Death", awardedTo: team, points: sd.awardedPoints });
@@ -684,6 +722,8 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     case "adjustScore": {
       s.teams[cmd.team].score = Math.max(0, s.teams[cmd.team].score + cmd.delta);
       log(s, `Score correction: ${s.teams[cmd.team].name} ${cmd.delta > 0 ? "+" : ""}${cmd.delta}.`);
+      // Between rounds, a correction can change who has reached the target.
+      if (s.stage === "roundResult") s.winner = targetLeader(s);
       return;
     }
 
@@ -708,8 +748,9 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       const turn = fmActiveTurn(s);
       if (turn.status !== "ready") fail("The clock already started.", "clock");
       turn.status = "running";
-      turn.deadline = now + fastMoneySeconds(s.fastMoney!.turn) * 1000;
-      log(s, `Clock started: ${fastMoneySeconds(s.fastMoney!.turn)} seconds.`);
+      const secs = gameRules(s).fastMoneySeconds[s.fastMoney!.turn];
+      turn.deadline = now + secs * 1000;
+      log(s, `Clock started: ${secs} seconds.`);
       return;
     }
     case "fmCapture": {
@@ -815,7 +856,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
 
       const combined = fmTurnTotal(fm.turns[0], true) + (fm.turn === 1 ? fmTurnTotal(fm.turns[1], true) : 0);
       const done = fmRevealComplete(turn);
-      if (fm.turn === 1 && fm.won === null && fastMoneyWins(combined)) {
+      if (fm.turn === 1 && fm.won === null && combined >= gameRules(s).fastMoneyTarget) {
         fm.won = true;
         cue(s, "win", { team: fm.team });
         log(s, `Fast Money won with ${combined}!`);
@@ -823,17 +864,17 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       }
       if (!done) return;
       if (fm.turn === 0) {
-        if (RULES.fastMoneyFirstPlayerCanWinAlone && fastMoneyWins(combined)) {
+        if (gameRules(s).fastMoneyFirstPlayerCanWinAlone && combined >= gameRules(s).fastMoneyTarget) {
           fm.won = true;
           cue(s, "win", { team: fm.team });
-          log(s, `${fm.players[0]} reached ${RULES.fastMoneyTarget} alone!`);
+          log(s, `${fm.players[0]} reached ${gameRules(s).fastMoneyTarget} alone!`);
           setStage(s, "final");
         }
         return;
       }
       if (fm.won === null) {
         fm.won = false;
-        log(s, `Fast Money total ${combined}. Short of ${RULES.fastMoneyTarget}.`);
+        log(s, `Fast Money total ${combined}. Short of ${gameRules(s).fastMoneyTarget}.`);
       }
       setStage(s, "final");
       return;
@@ -851,7 +892,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (fm.turn !== 0 || !fm.p1Hidden) fail("Hide player one's answers before player two returns.");
       fm.turn = 1;
       setStage(s, "fmTurn");
-      log(s, `${fm.players[1]} plays. Needs ${Math.max(0, RULES.fastMoneyTarget - fmTurnTotal(fm.turns[0]))}.`);
+      log(s, `${fm.players[1]} plays. Needs ${Math.max(0, gameRules(s).fastMoneyTarget - fmTurnTotal(fm.turns[0]))}.`);
       return;
     }
   }

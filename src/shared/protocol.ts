@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { gameRulesSchema } from "./rules.ts";
 import type { TeamId } from "./types.ts";
 
 // Commands every client may send. The server checks role and room before the
@@ -9,6 +10,8 @@ const answerRef = z.string().min(1).max(64).nullable();
 
 export const hostCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start") }),
+  /** Lobby only: replace this game's rules. */
+  z.object({ type: z.literal("setRules"), rules: gameRulesSchema }),
   z.object({ type: z.literal("openBuzzers") }),
   z.object({ type: z.literal("showQuestion"), visible: z.boolean() }),
   z.object({ type: z.literal("clockStart"), seconds: z.number().int().min(3).max(120) }),
@@ -21,6 +24,8 @@ export const hostCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("stealJudge"), answerId: answerRef }),
   z.object({ type: z.literal("revealRemaining"), answerId: z.string().min(1).max(64).optional() }),
   z.object({ type: z.literal("next") }),
+  /** A team reached the target before the last round: play the next round anyway. */
+  z.object({ type: z.literal("playOn") }),
   z.object({ type: z.literal("sdJudge"), hit: z.boolean() }),
   z.object({
     type: z.literal("sdAddQuestion"),

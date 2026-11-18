@@ -17,7 +17,7 @@ import {
   type PackIssue,
   type Section,
 } from "@/shared/pack.ts";
-import { RULES } from "@/shared/rules.ts";
+import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES } from "@/shared/rules.ts";
 import type { Answer, Pack, Question } from "@/shared/types.ts";
 
 type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { kind: "saved"; playable: boolean } | { kind: "error"; message: string };
@@ -240,21 +240,22 @@ function SectionHelp({ section }: { section: Section }) {
   const text: Record<Section, React.ReactNode> = {
     main: (
       <>
-        Exactly {RULES.multipliers.length} boards. Every question in every section has exactly {RULES.answersPerQuestion} answers. The game multiplies rounds by{" "}
-        {RULES.multipliers.map((m) => `${m}×`).join(", ")} and checks the <strong>{RULES.target}-point</strong> match target after each round is awarded.
+        One board per round, up to {ROUND_LIMITS.max}. Every question in every section has exactly {RULES.answersPerQuestion} answers. The moderator sets the rounds,
+        multipliers and target for each game: {RULE_PRESETS.map((p) => `${p.name} plays ${p.rules.multipliers.length}`).join(", ")}. Extra boards go unused, so
+        writing {Math.max(...RULE_PRESETS.map((p) => p.rules.multipliers.length))} or more fits every preset.
       </>
     ),
     suddenDeath: (
       <>
-        <strong>Optional.</strong> Tie-breaker questions used when nobody reaches {RULES.target} after the main rounds. Only the No. 1 answer counts, so each needs a clear top
+        <strong>Optional.</strong> Tie-breaker questions used when nobody reaches the target after the main rounds. Only the No. 1 answer counts, so each needs a clear top
         answer. Leave this empty if you like: Sudden Death still happens when it&apos;s needed, and the moderator writes a question on the spot. The
         same happens if every prepared question is missed.
       </>
     ),
     fastMoney: (
       <>
-        <strong>Optional.</strong> Exactly {RULES.fastMoneyQuestions} questions, asked to both players in order. Raw counts with no multiplier. The team needs{" "}
-        <strong>{RULES.fastMoneyTarget}</strong> combined. Leave this empty to end the game when a team wins. Blank questions are ignored.
+        <strong>Optional.</strong> Exactly {RULES.fastMoneyQuestions} questions, asked to both players in order. Raw counts with no multiplier. The team needs the
+        Fast Money target combined (<strong>{DEFAULT_RULES.fastMoneyTarget}</strong> by default). Leave this empty to end the game when a team wins. Blank questions are ignored.
       </>
     ),
   };
@@ -282,7 +283,7 @@ function QuestionEditor({
   const ranked = rankAnswers(q);
   const rankOf = new Map(ranked.map((a, i) => [a.id, i]));
   const total = q.answers.reduce((n, a) => n + (a.points || 0), 0);
-  const mult = section === "main" ? RULES.multipliers[index] : section === "suddenDeath" ? RULES.suddenDeathMultiplier : 1;
+  const mult = section === "main" ? (DEFAULT_RULES.multipliers[index] ?? DEFAULT_RULES.multipliers.at(-1)!) : section === "suddenDeath" ? DEFAULT_RULES.suddenDeathMultiplier : 1;
   const topTied = ranked.length > 1 && ranked[0].points === ranked[1].points;
   const over = total > RULES.surveySize;
 

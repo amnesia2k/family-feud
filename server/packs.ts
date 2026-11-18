@@ -10,6 +10,8 @@ export interface PackSummary {
   practice: boolean;
   playable: boolean;
   errors: number;
+  /** Main questions, so the create screen can warn when the rules need more rounds. */
+  mainQuestions: number;
   updatedAt: number;
 }
 
@@ -71,5 +73,5 @@ export class PackStore {
 
 function summarize(pack: Pack, builtIn: boolean, updatedAt: number): PackSummary {
   const errors = validatePack(pack).filter((i) => i.level === "error").length;
-  return { id: pack.id, name: pack.name, builtIn, practice: pack.practice, playable: isPlayable(pack), errors, updatedAt };
+  return { id: pack.id, name: pack.name, builtIn, practice: pack.practice, playable: isPlayable(pack), errors, mainQuestions: pack.main.length, updatedAt };
 }

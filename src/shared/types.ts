@@ -1,5 +1,7 @@
 // Shared domain types used by the server, the rules engine, and every client view.
 
+import type { GameRules } from "./rules.ts";
+
 export type TeamId = "A" | "B";
 export const TEAM_IDS: readonly TeamId[] = ["A", "B"];
 export const otherTeam = (t: TeamId): TeamId => (t === "A" ? "B" : "A");
@@ -78,7 +80,7 @@ export interface FaceoffState {
   turn?: TeamId | null;
   /**
    * Number of times both opening players missed. Above 0 (with
-   * RULES.faceoffAlternateOnDoubleMiss) the face-off is going down the line:
+   * rules.faceoffAlternateOnDoubleMiss) the face-off is going down the line:
    * teams alternate one answer at a time until someone finds a board answer.
    */
   resets: number;
@@ -203,6 +205,8 @@ export interface GameState {
   revision: number;
   teams: Record<TeamId, TeamState>;
   pack: Pack;
+  /** Rules for this game, set at creation and editable in the lobby. Missing on older saves = defaults. */
+  rules?: GameRules;
   prize: string;
   round: RoundState | null;
   suddenDeath: SuddenDeathState | null;

@@ -2,8 +2,8 @@
 // phones receive: it never contains future questions, unrevealed answers,
 // hidden survey counts, or Fast Money responses before they are revealed.
 
-import { currentQuestion, fmTurnTotal, promptVisible, roundPot } from "./engine.ts";
-import { RULES } from "./rules.ts";
+import { currentQuestion, fmTurnTotal, gameRules, promptVisible, roundCount, roundPot } from "./engine.ts";
+import type { GameRules } from "./rules.ts";
 import type { AnswerClock, Cue, FaceoffState, GameState, RoundHistory, Stage, TeamId } from "./types.ts";
 import { faceoffAnswering } from "./types.ts";
 
@@ -48,6 +48,8 @@ export interface PublicView {
   revision: number;
   teams: Record<TeamId, { id: TeamId; name: string; score: number; claimed: boolean; connected: boolean; named?: boolean }>;
   prize: string;
+  /** This game's rules (public: they are announced to the room anyway). */
+  rules: GameRules;
   target: number;
   winner: TeamId | null;
   /** The moderator ended the game before it finished. */
@@ -90,6 +92,11 @@ export interface PublicView {
     deadline: number | null;
     seconds: number;
     p1Hidden: boolean;
+    /**
+     * The five questions, shown beside the answers while they are scored and
+     * revealed. Empty while a player is on the clock.
+     */
+    questions: string[];
     rows: [PublicFmRow[], PublicFmRow[]];
     /** Player 1's total is null while player 2 is playing or being scored. */
     totals: [number | null, number];
@@ -105,13 +112,13 @@ export interface TeamView extends PublicView {
   canBuzz: boolean;
 }
 
-function publicBuzzer(fo: FaceoffState): PublicBuzzer {
+function publicBuzzer(s: GameState, fo: FaceoffState): PublicBuzzer {
   return {
     windowId: fo.windowId,
     open: fo.open,
     buzzed: fo.buzzed,
     answering: faceoffAnswering(fo),
-    downLine: RULES.faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null,
+    downLine: gameRules(s).faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null,
   };
 }
 
@@ -124,13 +131,14 @@ export function publicView(s: GameState, presence: Presence): PublicView {
     roomId: s.roomId,
     code: s.code,
     title: s.pack.name,
-    rounds: s.pack.main.length,
+    rounds: roundCount(s),
     stage: s.stage,
     stageId: s.stageId,
     revision: s.revision,
     teams,
     prize: s.prize,
-    target: RULES.target,
+    rules: gameRules(s),
+    target: gameRules(s).target,
     winner: s.winner,
     endedEarly: s.endedEarly === true,
     history: s.history,
@@ -158,7 +166,7 @@ export function publicView(s: GameState, presence: Presence): PublicView {
       pot: roundPot(s, r),
       control: r.control,
       faceoffWinner: r.faceoffWinner,
-      buzzer: publicBuzzer(r.faceoff),
+      buzzer: publicBuzzer(s, r.faceoff),
       steal: r.steal ? { team: r.steal.team, success: r.steal.answerId !== null } : null,
       awardedTo: r.awardedTo,
       awardedPoints: r.awardedPoints,
@@ -173,7 +181,7 @@ export function publicView(s: GameState, presence: Presence): PublicView {
     view.suddenDeath = {
       prompt: shown ? (q?.prompt ?? "") : "",
       promptShown: shown,
-      buzzer: publicBuzzer(sd.faceoff),
+      buzzer: publicBuzzer(s, sd.faceoff),
       top: q && sd.topRevealed ? { label: q.answers[0].label, points: q.answers[0].points } : null,
       winner: sd.winner,
       awardedPoints: sd.awardedPoints,
@@ -205,12 +213,13 @@ export function publicView(s: GameState, presence: Presence): PublicView {
       turn: fm.turn,
       status: active.status,
       deadline: active.deadline,
-      seconds: RULES.fastMoneySeconds[fm.turn],
+      seconds: gameRules(s).fastMoneySeconds[fm.turn],
       p1Hidden: fm.p1Hidden,
+      questions: s.stage === "fmTurn" ? [] : s.pack.fastMoney.map((q) => q.prompt),
       rows,
       totals,
       combined: p2Live ? null : p1Total + p2Total,
-      fmTarget: RULES.fastMoneyTarget,
+      fmTarget: gameRules(s).fastMoneyTarget,
       won: fm.won,
       duplicateCues: active.duplicateCues,
     };

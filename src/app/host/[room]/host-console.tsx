@@ -5,8 +5,10 @@ import { use, useEffect, useState, useSyncExternalStore } from "react";
 import { TEAM_FILL, TEAM_SWATCH, TEAM_TEXT, TEAM_TINT, teamNumber } from "@/components/board.tsx";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
+import { RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { api, secondsLeft, useGameSocket, useServerClock } from "@/lib/client.ts";
+import { gameRules, roundCount } from "@/shared/engine.ts";
 import { matchAnswer } from "@/shared/pack.ts";
 import type { HostCommand } from "@/shared/protocol.ts";
 import { RULES } from "@/shared/rules.ts";
@@ -343,7 +345,7 @@ function PromptToggle({ shown, run }: { shown: boolean; run: Run }) {
 
 /** Answer clock on the TV board. The moderator picks a length, starts it, and resets it. */
 function ClockCard({ s, run, serverNow }: { s: GameState; run: Run; serverNow: () => number }) {
-  const clock = s.clock ?? { seconds: RULES.answerClockSeconds, deadline: null, expired: false };
+  const clock = s.clock ?? { seconds: gameRules(s).answerClockSeconds, deadline: null, expired: false };
   const [seconds, setSeconds] = useState<number>(clock.seconds);
   const running = clock.deadline !== null;
   const now = useServerClock(running, serverNow, 200);
@@ -587,6 +589,10 @@ function LobbyPanel({ s, run }: { s: GameState; run: Run }) {
           <SiteIcon name="tv" className="h-5 w-5" /> Open TV board
         </a>
       </section>
+      <section className="console-card flex flex-col gap-2">
+        <RulesEditor value={gameRules(s)} onChange={(rules) => void run({ type: "setRules", rules })} packQuestions={s.pack.main.length} />
+        <p className="text-xs text-muted">Changes apply right away. The rules lock when you start the game.</p>
+      </section>
     </>
   );
 }
@@ -597,7 +603,7 @@ function FaceoffPanel({ s, run }: { s: GameState; run: Run }) {
   const fo = r.faceoff;
   const shown = r.promptShown !== false;
   const answering = faceoffAnswering(fo);
-  const downLine = RULES.faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null;
+  const downLine = gameRules(s).faceoffAlternateOnDoubleMiss && fo.resets > 0 && fo.buzzed !== null;
   const firstRank = fo.first?.answerId ? q.answers.findIndex((a) => a.id === fo.first!.answerId) + 1 : null;
   const hint = answering ? (
     <>
@@ -733,11 +739,15 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
   const q = s.pack.main[r.index];
   const hidden = q.answers.filter((a) => !r.revealed.includes(a.id)).length;
   const hasFm = s.pack.fastMoney.length > 0;
+  const rounds = roundCount(s);
+  const moreRounds = r.index + 1 < rounds;
+  // Reached the target with rounds left: the moderator decides whether to play on.
+  const canPlayOn = !!s.winner && moreRounds && gameRules(s).canPlayOnAfterTarget;
   const nextLabel = s.winner
     ? hasFm
-      ? "Go to Fast Money"
-      : "Finish game"
-    : r.index + 1 < RULES.multipliers.length
+      ? `End main game: ${teamName(s, s.winner)} to Fast Money`
+      : `End game: ${teamName(s, s.winner)} win`
+    : moreRounds
       ? `Start round ${r.index + 2} face-off`
       : "Start Sudden Death";
   return (
@@ -748,7 +758,12 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
             <TeamChip s={s} team={r.awardedTo!} /> won <strong className="tabular">{r.awardedPoints}</strong> points{r.steal?.answerId ? " with a steal!" : "."}
             {s.winner && (
               <span className="mt-1 block font-semibold text-success">
-                ✓ {teamName(s, s.winner)} reached {RULES.target}. {hasFm ? "They play Fast Money." : "They win the game."}
+                ✓ {teamName(s, s.winner)} {s.winner === r.awardedTo ? "reached" : "lead past"} {gameRules(s).target}.{" "}
+                {canPlayOn
+                  ? `Ask the room: end the main game now${hasFm ? " and go to Fast Money" : ""}, or play round ${r.index + 2}? If you play on, the higher score after round ${rounds} wins.`
+                  : hasFm
+                    ? "They play Fast Money."
+                    : "They win the game."}
               </span>
             )}
             {hidden > 0 && <span className="mt-1 block">Optional: show the rest of the board for the room. No points.</span>}
@@ -758,6 +773,11 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
         {hidden > 0 && (
           <button type="button" className="btn-secondary" onClick={() => run({ type: "revealRemaining" })}>
             Show all answers
+          </button>
+        )}
+        {canPlayOn && (
+          <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "playOn" })}>
+            Play on: round {r.index + 2}
           </button>
         )}
         <button type="button" className="btn-primary text-lg" onClick={() => run({ type: "next" })}>
@@ -973,7 +993,7 @@ function FmSetupPanel({ s, run }: { s: GameState; run: Run }) {
           Fast Money: <TeamChip s={s} team={s.winner!} />
         </h2>
         <p className="text-muted">
-          Player 1 gets {RULES.fastMoneySeconds[0]} seconds, player 2 gets {RULES.fastMoneySeconds[1]}. Same five questions. {RULES.fastMoneyTarget}+ combined wins.
+          Player 1 gets {gameRules(s).fastMoneySeconds[0]} seconds, player 2 gets {gameRules(s).fastMoneySeconds[1]}. Same five questions. {gameRules(s).fastMoneyTarget}+ combined wins.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -1003,7 +1023,7 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
   const turn = fm.turns[fm.turn];
   const running = turn.status === "running";
   const now = useServerClock(running, serverNow);
-  const left = running ? secondsLeft(turn.deadline, now) : RULES.fastMoneySeconds[fm.turn];
+  const left = running ? secondsLeft(turn.deadline, now) : gameRules(s).fastMoneySeconds[fm.turn];
   const qi = turn.current;
   const q = s.pack.fastMoney[qi];
   const p1 = fm.turn === 1 ? fm.turns[0].responses[qi] : null;
@@ -1020,7 +1040,7 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
       <ActionBar hint={turn.duplicateCues > 0 ? `Duplicate cues this turn: ${turn.duplicateCues}` : turn.status === "ready" ? "Start the clock as you begin reading question 1, then ask all five without stopping." : "Type what they say, or tap a survey answer. Pass skips the question; passed questions come back after question 5 while time remains."}>
         {turn.status === "ready" ? (
           <button type="button" className="btn-primary text-lg" onClick={() => run({ type: "fmStartClock" })}>
-            ▶ Start {RULES.fastMoneySeconds[fm.turn]}s clock and ask question 1
+            ▶ Start {gameRules(s).fastMoneySeconds[fm.turn]}s clock and ask question 1
           </button>
         ) : (
           <>
@@ -1175,7 +1195,7 @@ function FmRevealPanel({ s, run }: { s: GameState; run: Run }) {
       <ActionBar
         hint={
           <>
-            Reveal {fm.players[fm.turn]}&apos;s answers one at a time. On the board: <strong className="tabular">{combined}</strong> of {RULES.fastMoneyTarget}
+            Reveal {fm.players[fm.turn]}&apos;s answers one at a time. On the board: <strong className="tabular">{combined}</strong> of {gameRules(s).fastMoneyTarget}
             {fm.won ? <span className="font-semibold text-success"> ✓ Won</span> : ""}
           </>
         }
@@ -1281,7 +1301,7 @@ function GameOverDialog({ s }: { s: GameState }) {
         </div>
         {fm && (
           <p className="mt-4 rounded-[12px] border border-gold-soft bg-gold-wash p-3 text-sm">
-            Fast Money <strong className="tabular">{total}</strong> of {RULES.fastMoneyTarget}:{" "}
+            Fast Money <strong className="tabular">{total}</strong> of {gameRules(s).fastMoneyTarget}:{" "}
             {fm.won ? <span className="font-semibold text-success">✓ bonus won{s.prize ? `: ${s.prize}` : ""}</span> : "short of the target."}
           </p>
         )}
@@ -1373,8 +1393,8 @@ function Tools({ s, run }: { s: GameState; run: Run }) {
           </ol>
         </div>
         <p className="text-sm text-muted">
-          Rules: boards {RULES.multipliers.join("×, ")}×, first to {RULES.target} once a round is awarded. Sudden Death awards No. 1 ×{RULES.suddenDeathMultiplier}. Fast Money{" "}
-          {RULES.fastMoneySeconds.join("/")}s, {RULES.fastMoneyTarget}+ wins.
+          Rules: boards {gameRules(s).multipliers.join("×, ")}×. Target {gameRules(s).target}{gameRules(s).canPlayOnAfterTarget ? " (play on allowed)" : ""}. Sudden Death awards No. 1 ×{gameRules(s).suddenDeathMultiplier}. Fast Money{" "}
+          {gameRules(s).fastMoneySeconds.join("/")}s, {gameRules(s).fastMoneyTarget}+ wins.
         </p>
       </div>
     </details>

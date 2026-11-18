@@ -63,6 +63,16 @@ export const STARTER_PACK: Pack = {
       ["Sick", 2, ["ill"]],
       ["Lost keys", 1, ["keys"]],
     ]),
+    q("m5", "Name something people do at a wedding reception.", [
+      ["Dance", 36, ["dancing"]],
+      ["Eat", 24, ["dinner", "food"]],
+      ["Drink", 13, ["toast", "champagne"]],
+      ["Take pictures", 9, ["photos", "selfies"]],
+      ["Cry", 6, ["tears"]],
+      ["Give speeches", 5, ["speech"]],
+      ["Catch the bouquet", 4, ["bouquet"]],
+      ["Cut the cake", 3, ["cake"]],
+    ]),
   ],
   suddenDeath: [
     q("sd1", "Name a fruit that is yellow.", [

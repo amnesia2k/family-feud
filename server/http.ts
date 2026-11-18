@@ -3,6 +3,7 @@ import { networkInterfaces } from "node:os";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { isPlayable, validatePack } from "../src/shared/pack.ts";
+import { DEFAULT_RULES, gameRulesSchema, packFitsRules } from "../src/shared/rules.ts";
 import { isTeamId, hash, modTokenFrom, MOD_COOKIE, setCookie, teamCookie, teamTokenFrom, token } from "./auth.ts";
 import type { TeamId } from "../src/shared/types.ts";
 import type { PackStore } from "./packs.ts";
@@ -133,14 +134,17 @@ export function createApi(rooms: RoomManager, packs: PackStore) {
       if (p === "/api/host/rooms" && m === "POST") {
         const mod = moderator(req, res);
         const input = body(
-          z.object({ packId: z.string(), teamNames: z.tuple([teamName, teamName]).optional(), prize: z.string().trim().max(80).default("") }),
+          z.object({ packId: z.string(), teamNames: z.tuple([teamName, teamName]).optional(), prize: z.string().trim().max(80).default(""), rules: gameRulesSchema.optional() }),
           await readJson(req),
         );
         if (input.teamNames && input.teamNames[0].toLowerCase() === input.teamNames[1].toLowerCase()) throw new HttpError(400, "Give the teams different names.");
         const found = packs.get(mod, input.packId);
         if (!found) throw new HttpError(404, "Pack not found.");
         if (!isPlayable(found.pack)) throw new HttpError(400, "That pack has validation errors. Fix them in the editor first.");
-        const created = rooms.create({ ownerHash: mod, pack: found.pack, teamNames: input.teamNames, prize: input.prize });
+        const rules = input.rules ?? DEFAULT_RULES;
+        const misfit = packFitsRules(found.pack.main.length, rules);
+        if (misfit) throw new HttpError(400, misfit);
+        const created = rooms.create({ ownerHash: mod, pack: found.pack, teamNames: input.teamNames, prize: input.prize, rules });
         return reply(res, 200, created);
       }
 
