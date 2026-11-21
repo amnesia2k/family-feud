@@ -14,6 +14,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "motion/react";
 
 export interface ConfirmOptions {
   title: string;
@@ -54,7 +55,12 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
 
   useEffect(() => {
     const d = ref.current;
-    if (d && !d.open) d.showModal();
+    if (!d || d.open) return;
+    d.showModal();
+    // Motion can't reach ::backdrop, so fade it with the Web Animations API.
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      d.animate({ opacity: [0, 1] }, { duration: 160, easing: "ease-out", pseudoElement: "::backdrop" });
+    }
   }, []);
 
   function finish(ok: boolean) {
@@ -64,8 +70,11 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
   }
 
   return (
-    <dialog
+    <motion.dialog
       ref={ref}
+      initial={{ opacity: 0, y: 8, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.16, ease: "easeOut" }}
       aria-labelledby={titleId}
       aria-describedby={request.body ? bodyId : undefined}
       onCancel={(e) => {
@@ -74,7 +83,7 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
       }}
       // A click that lands on the <dialog> itself (not its panel) is the backdrop.
       onClick={(e) => e.target === e.currentTarget && finish(false)}
-      className="dialog-pop m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible bg-transparent p-0 text-ink backdrop:bg-stage/70"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible bg-transparent p-0 text-ink backdrop:bg-stage/70"
     >
       <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-line bg-paper p-5 shadow-[0_4px_0_var(--color-line)]">
         <div className="flex items-start gap-3">
@@ -107,6 +116,6 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
           </button>
         </div>
       </div>
-    </dialog>
+    </motion.dialog>
   );
 }

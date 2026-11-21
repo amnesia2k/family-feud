@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import type { TeamId } from "@/shared/types.ts";
 import type { PublicTile } from "@/shared/views.ts";
 
@@ -50,7 +51,13 @@ function labelSize(label = ""): string {
 export function Tile({ tile }: { tile: PublicTile }) {
   return (
     <div className="tile h-full min-h-0" data-revealed={tile.revealed}>
-      <div className="tile-inner">
+      {/* initial={false}: tiles already open when the page loads don't replay the flip. */}
+      <motion.div
+        className="tile-inner"
+        initial={false}
+        animate={{ rotateX: tile.revealed ? 180 : 0, scale: tile.revealed ? [1, 1.06, 1] : 1 }}
+        transition={{ rotateX: { type: "spring", visualDuration: 0.38, bounce: 0.3 }, scale: { duration: 0.38, ease: "easeOut" } }}
+      >
         <div
           className="tile-face flex items-center gap-[2cqh] rounded-[1.4cqh] border-[0.25cqh] border-white/15 bg-white/[0.07] px-[2.4cqh]"
           aria-label={tile.revealed ? undefined : `Answer ${tile.rank}, hidden`}
@@ -67,7 +74,7 @@ export function Tile({ tile }: { tile: PublicTile }) {
           <span className={`line-clamp-2 min-w-0 flex-1 font-display leading-[1.08] font-bold uppercase break-words ${labelSize(tile.label)}`}>{tile.label}</span>
           <span className="shrink-0 rounded-[1cqh] bg-white/20 px-[1.4cqh] py-[0.6cqh] font-display text-[3.8cqh] leading-none font-bold tabular">{tile.points}</span>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

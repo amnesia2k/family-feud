@@ -1,5 +1,8 @@
 "use client";
 
+import { motion } from "motion/react";
+import { useRef } from "react";
+import { Confetti, countUp, gsap, MOTION_OK, useGSAP } from "@/components/celebrate.tsx";
 import { Board, Stage, StrikeBoxes, TEAM_FILL, TeamPanel, Tile, ValueBox, teamNumber } from "@/components/board.tsx";
 import { secondsLeft } from "@/lib/client.ts";
 import type { Cue, TeamId } from "@/shared/types.ts";
@@ -346,24 +349,60 @@ function Final({ view }: { view: PublicView }) {
   const fm = view.fastMoney;
   const w = finalLeader(view);
   const fmUnfinished = view.endedEarly && fm && fm.won === null;
+  const root = useRef<HTMLDivElement>(null);
+
+  // The big reveal on the TV: trophy drop, name slam, then the Fast Money tally.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        const q = gsap.utils.selector(root);
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        tl.from(q(".f-icon"), { yPercent: -400, scale: 0.4, rotation: -30, opacity: 0, duration: 1, ease: "bounce.out" })
+          .to(q(".f-icon"), { scale: 1.6, duration: 0.25, yoyo: true, repeat: 1, ease: "power2.out" }, "-=0.15")
+          .from(q(".f-label"), { letterSpacing: "1em", opacity: 0, duration: 0.6 }, "-=0.3")
+          .from(q(".f-name"), { scale: 2.6, opacity: 0, duration: 0.55, ease: "expo.out" }, "-=0.2")
+          // A little camera shake as the name lands.
+          .to(root.current, { x: 10, duration: 0.05, repeat: 5, yoyo: true, ease: "none" }, "-=0.35")
+          .set(root.current, { x: 0 })
+          .fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.8, ease: "power2.inOut" }, "-=0.1")
+          .from(q(".f-fm"), { y: 30, opacity: 0, duration: 0.5 }, "-=0.4")
+          .add(countUp(q(".f-num"), { duration: 1.4 }), "<")
+          .from(q(".f-bar"), { scaleX: 0, duration: 1.4, ease: "power2.out" }, "<")
+          .from(q(".f-note"), { y: 12, opacity: 0, duration: 0.4 }, "-=0.3")
+          // Idle: trophy float and a shine across the name every few seconds.
+          .to(q(".f-icon"), { yPercent: -15, rotation: 5, duration: 1, ease: "sine.inOut", repeat: -1, yoyo: true })
+          .fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.9, ease: "power2.inOut", repeat: -1, repeatDelay: 3.5 }, "<");
+      });
+    },
+    { scope: root, dependencies: [w] },
+  );
+
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-[3cqh] text-center">
-      <span className="text-[6cqh] leading-none" aria-hidden>
+    <div ref={root} className="relative flex h-full flex-col items-center justify-center gap-[3cqh] text-center">
+      {w && <Confetti count={60} size={1.4} />}
+      <span className="f-icon relative inline-block text-[6cqh] leading-none" aria-hidden>
         🏆
       </span>
-      <span className="text-[2.8cqh] font-bold tracking-[0.2em] text-white/70 uppercase">{w ? "Winners" : "Game over"}</span>
+      <span className="f-label relative text-[2.8cqh] font-bold tracking-[0.2em] text-white/70 uppercase">{w ? "Winners" : "Game over"}</span>
       {w ? (
-        <span className={`max-w-[80cqw] rounded-[2cqh] px-[4cqh] py-[1.4cqh] font-display text-[9cqh] leading-tight font-bold break-words ${TEAM_FILL[w]}`}>{view.teams[w].name}</span>
+        <span
+          className={`f-name relative max-w-[80cqw] overflow-hidden rounded-[2cqh] px-[4cqh] py-[1.4cqh] font-display text-[9cqh] leading-tight font-bold break-words ${TEAM_FILL[w]}`}
+        >
+          {view.teams[w].name}
+          {/* Light sweep across the winner's name. */}
+          <span className="f-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/40 opacity-0" aria-hidden />
+        </span>
       ) : (
-        <span className="font-display text-[8cqh] leading-tight font-bold">It&apos;s a tie!</span>
+        <span className="f-name relative font-display text-[8cqh] leading-tight font-bold">It&apos;s a tie!</span>
       )}
       {fm && (
-        <div className="flex flex-col items-center gap-[1.2cqh]">
+        <div className="f-fm relative flex flex-col items-center gap-[1.2cqh]">
           <p className="font-display text-[4.4cqh] font-bold">
-            Fast Money: <span className="text-gold tabular">{fm.combined ?? 0}</span> of {fm.fmTarget}
+            Fast Money: <span className="f-num text-gold tabular">{fm.combined ?? 0}</span> of {fm.fmTarget}
           </p>
-          <div className="h-[1cqh] w-[50cqw] overflow-hidden rounded-full bg-white/15">{fm.won && <div className="accent-sweep h-full w-full bg-gold" />}</div>
-          <p className="text-[3cqh] font-semibold text-white/85">
+          <div className="h-[1cqh] w-[50cqw] overflow-hidden rounded-full bg-white/15">{fm.won && <div className="f-bar h-full w-full origin-left bg-gold" />}</div>
+          <p className="f-note text-[3cqh] font-semibold text-white/85">
             {fm.won ? `Bonus won${view.prize ? `: ${view.prize}` : "!"}` : fmUnfinished ? "Fast Money ended early." : "So close. Great game!"}
           </p>
         </div>
@@ -382,9 +421,15 @@ function CueOverlay({ cue, view }: { cue: Cue | null; view: PublicView }) {
     content = (
       <div className="flex gap-[3cqw]">
         {Array.from({ length: n }, (_, i) => (
-          <span key={i} className="flex h-[40cqh] w-[40cqh] items-center justify-center rounded-[4cqh] bg-strike font-display text-[34cqh] leading-none font-bold text-white shadow-[0_0_8cqh_#dc2626a0]">
+          <motion.span
+            key={i}
+            className="flex h-[40cqh] w-[40cqh] items-center justify-center rounded-[4cqh] bg-strike font-display text-[34cqh] leading-none font-bold text-white shadow-[0_0_8cqh_#dc2626a0]"
+            initial={{ scale: 1.8, rotate: -12 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", visualDuration: 0.25, bounce: 0.45, delay: i * 0.08 }}
+          >
             ✕
-          </span>
+          </motion.span>
         ))}
       </div>
     );
@@ -397,8 +442,18 @@ function CueOverlay({ cue, view }: { cue: Cue | null; view: PublicView }) {
   }
   if (!content) return null;
   return (
-    <div key={cue.id} className="cue-pop pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden>
-      {content}
-    </div>
+    // Keyed by cue id so a repeat cue (a second strike) remounts and plays again.
+    <motion.div
+      key={cue.id}
+      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+      aria-hidden
+      initial={{ opacity: 0 }}
+      animate={{ opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 1.3, times: [0, 0.15, 0.85, 1], ease: "easeOut" }}
+    >
+      <motion.div initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", visualDuration: 0.22, bounce: 0.35 }}>
+        {content}
+      </motion.div>
+    </motion.div>
   );
 }

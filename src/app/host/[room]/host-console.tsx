@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
 import { use, useEffect, useState, useSyncExternalStore } from "react";
 import { TEAM_FILL, TEAM_SWATCH, TEAM_TEXT, TEAM_TINT, teamNumber } from "@/components/board.tsx";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
@@ -1268,7 +1269,11 @@ function GameOverDialog({ s }: { s: GameState }) {
   const total = fm ? fmTotal(fm.turns[0]) + fmTotal(fm.turns[1]) : 0;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4" role="dialog" aria-modal="true" aria-labelledby="final-title">
-      <div className="dialog-pop-in w-full max-w-2xl rounded-[16px] bg-paper p-6 shadow-[0_24px_60px_#0f172a40]">
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: "spring", visualDuration: 0.22, bounce: 0.25 }}
+        className="w-full max-w-2xl rounded-[16px] bg-paper p-6 shadow-[0_24px_60px_#0f172a40]">
         <div className="flex items-start justify-between gap-3">
           <h2 id="final-title" className="flex items-center gap-2 font-display text-3xl font-bold">
             <SiteIcon name="trophy" className="h-8 w-8 text-gold-edge" /> Game Complete!
@@ -1313,7 +1318,7 @@ function GameOverDialog({ s }: { s: GameState }) {
             <SiteIcon name="plus" className="h-5 w-5" /> Create new game
           </Link>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -98,7 +98,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Answer tile flip (~220ms; instant with reduced motion) ---------- */
+/* ---------- Answer tile flip (Motion drives the rotation; see board.tsx) ---------- */
 .tile {
   perspective: 900px;
 }
@@ -106,10 +106,6 @@ body {
   position: relative;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 220ms ease-out;
-}
-.tile[data-revealed="true"] .tile-inner {
-  transform: rotateX(180deg);
 }
 .tile-face {
   position: absolute;
@@ -119,51 +115,6 @@ body {
 }
 .tile-back {
   transform: rotateX(180deg);
-}
-
-/* ---------- Cues ---------- */
-@keyframes cue-pop {
-  0% { transform: scale(0.6); opacity: 0; }
-  15% { transform: scale(1); opacity: 1; }
-  85% { opacity: 1; }
-  100% { opacity: 0; }
-}
-.cue-pop {
-  animation: cue-pop 1.3s ease-out forwards;
-}
-
-/* One short gold accent for the final result. */
-@keyframes accent-sweep {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.accent-sweep {
-  transform-origin: left;
-  animation: accent-sweep 600ms ease-out both;
-}
-
-/* Confirm dialog: quick pop-in for the panel, fade for the backdrop. */
-@keyframes dialog-in {
-  from { transform: translateY(8px) scale(0.97); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-@keyframes backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.dialog-pop[open] {
-  animation: dialog-in 160ms ease-out;
-}
-.dialog-pop[open]::backdrop {
-  animation: backdrop-in 160ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dialog-pop[open],
-  .dialog-pop[open]::backdrop { animation: none; }
-  .tile-inner { transition: none; }
-  .cue-pop { animation-duration: 1.3s; animation-name: none; opacity: 1; }
-  .accent-sweep { animation: none; }
 }
 
 /* ---------- Controls ---------- */
@@ -442,21 +393,9 @@ body {
 /* Win / lose screens on the team phones. */
 .result-win { background-color: var(--color-royal); background-image: var(--hero-gradient); }
 .result-lose { background: linear-gradient(180deg, #eef1f6 0%, #dfe4ec 100%); }
-.result-trophy { animation: trophy-bounce 1.6s ease-in-out infinite; display: inline-block; }
-.result-sad { animation: sad-sway 3s ease-in-out infinite; display: inline-block; filter: grayscale(0.2); }
-@keyframes trophy-bounce { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
-@keyframes sad-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(4px); } }
-.confetti-piece { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; opacity: 0.95; animation-name: confetti-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
-@keyframes confetti-fall { from { translate: 0 -20px; rotate: 0deg; } to { translate: 30px 110vh; rotate: 540deg; } }
-@media (prefers-reduced-motion: reduce) {
-  .result-trophy, .result-sad, .confetti-piece { animation: none; }
-  .confetti-piece { display: none; }
-}
 .console-card { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-paper); padding: 20px 24px; box-shadow: 0 1px 2px #0f172a0a; }
 @media (max-width: 640px) { .console-card { padding: 16px; } }
 .menu-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-weight: 500; text-align: left; }
 .menu-item:hover { background: var(--color-canvas); }
 .menu-item svg { width: 17px; height: 17px; }
-.dialog-pop-in { animation: dialog-in 180ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .dialog-pop-in { animation: none; } }
 .game-bg { background-color: var(--color-page-tint); background-image: var(--page-gradient); background-attachment: fixed; }
