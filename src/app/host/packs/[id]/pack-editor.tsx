@@ -11,6 +11,7 @@ import {
   SECTION_LABEL,
   SECTION_REQUIREMENTS,
   blankQuestion,
+  isBlankAnswer,
   newId,
   rankAnswers,
   validatePack,
@@ -240,7 +241,7 @@ function SectionHelp({ section }: { section: Section }) {
   const text: Record<Section, React.ReactNode> = {
     main: (
       <>
-        One board per round, up to {ROUND_LIMITS.max}. Every question in every section has exactly {RULES.answersPerQuestion} answers. The moderator sets the rounds,
+        One board per round, up to {ROUND_LIMITS.max}. Every question has {RULES.minAnswers} to {RULES.maxAnswers} answers; leave spare rows empty if a question has fewer. The moderator sets the rounds,
         multipliers and target for each game: {RULE_PRESETS.map((p) => `${p.name} plays ${p.rules.multipliers.length}`).join(", ")}. Extra boards go unused, so
         writing {Math.max(...RULE_PRESETS.map((p) => p.rules.multipliers.length))} or more fits every preset.
       </>
@@ -418,10 +419,10 @@ function QuestionEditor({
       {!readOnly && (
         <button
           className="btn-secondary"
-          disabled={q.answers.length >= RULES.answersPerQuestion}
+          disabled={q.answers.length >= RULES.maxAnswers}
           onClick={() => onChange({ ...q, answers: [...q.answers, { id: newId("a"), label: "", points: 0, aliases: [] }] })}
         >
-          + Add answer ({q.answers.length} of {RULES.answersPerQuestion})
+          + Add answer ({q.answers.length} of {RULES.maxAnswers})
         </button>
       )}
 
@@ -456,7 +457,7 @@ function QuestionEditor({
             <div className="flex h-full flex-col gap-[3cqh] p-[4cqh]">
               <p className="line-clamp-2 text-center font-display text-[6cqh] leading-tight font-black">{q.prompt || "Your question"}</p>
               <div className="min-h-0 flex-1">
-                <Board tiles={ranked.map((a, i) => ({ rank: i + 1, revealed: true, label: a.label || "(blank)", points: a.points }))} />
+                <Board tiles={ranked.filter((a) => !isBlankAnswer(a)).map((a, i) => ({ rank: i + 1, revealed: true, label: a.label || "(blank)", points: a.points }))} />
               </div>
             </div>
           </Stage>

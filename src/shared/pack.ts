@@ -124,11 +124,15 @@ export function tiedRanks(ranked: Answer[]): Set<number> {
 
 /**
  * A copy of the pack with every question's answers stored in rank order.
- * Untouched blank questions in the optional sections are dropped, so a game
+ * Empty answer rows are left out. Untouched blank questions in the optional sections are dropped, so a game
  * only ever sees questions that can be played.
  */
 export function snapshotPack(pack: Pack): Pack {
-  const rankQ = (q: Question): Question => ({ ...q, answers: rankAnswers(q).map((a) => ({ ...a, aliases: [...a.aliases] })) });
+  // Empty answer rows are dropped, so a question with fewer answers plays a smaller board.
+  const rankQ = (q: Question): Question => ({
+    ...q,
+    answers: rankAnswers({ ...q, answers: filledAnswers(q) }).map((a) => ({ ...a, aliases: [...a.aliases] })),
+  });
   return {
     ...pack,
     main: pack.main.map(rankQ),
@@ -137,9 +141,19 @@ export function snapshotPack(pack: Pack): Pack {
   };
 }
 
+/** True for an answer row nobody has filled in: no text, no count, no aliases. */
+export function isBlankAnswer(a: Answer): boolean {
+  return !a.label.trim() && a.points === 0 && a.aliases.length === 0;
+}
+
+/** The answers that count. Empty rows (e.g. unused slots on a new question) are ignored. */
+export function filledAnswers(q: Pick<Question, "answers">): Answer[] {
+  return q.answers.filter((a) => !isBlankAnswer(a));
+}
+
 /** True for a question nobody has started writing: no text and only empty answer rows. */
 export function isBlankQuestion(q: Question): boolean {
-  return !q.prompt.trim() && q.answers.every((a) => !a.label.trim() && a.points === 0 && a.aliases.length === 0);
+  return !q.prompt.trim() && q.answers.every(isBlankAnswer);
 }
 
 /** Questions in a section that count. Blank ones are ignored in optional sections. */
@@ -219,18 +233,18 @@ export function validatePack(pack: Pack): PackIssue[] {
       seenQuestionIds.add(q.id);
       if (!q.prompt.trim()) push("error", "the question text is empty.");
 
-      if (q.answers.length === 0) {
-        push("error", `add ${RULES.answersPerQuestion} answers.`);
+      const answers = filledAnswers(q);
+      if (answers.length === 0) {
+        push("error", `add at least ${RULES.minAnswers} answers.`);
         return;
       }
-      if (q.answers.length !== RULES.answersPerQuestion) {
-        push("error", `needs exactly ${RULES.answersPerQuestion} answers (has ${q.answers.length}).`);
-      }
+      if (answers.length < RULES.minAnswers) push("error", `needs at least ${RULES.minAnswers} answers (has ${answers.length}).`);
+      if (answers.length > RULES.maxAnswers) push("error", `can have at most ${RULES.maxAnswers} answers (has ${answers.length}).`);
 
       const answerIds = new Set<string>();
       const terms = new Map<string, string>(); // normalized term -> answer id
       let total = 0;
-      for (const a of q.answers) {
+      for (const a of answers) {
         if (answerIds.has(a.id)) push("error", `duplicate answer ID "${a.id}".`);
         answerIds.add(a.id);
         if (!a.label.trim()) push("error", "an answer has no text.");
@@ -243,14 +257,14 @@ export function validatePack(pack: Pack): PackIssue[] {
           const owner = terms.get(n);
           if (owner === undefined) terms.set(n, a.id);
           else {
-            const other = q.answers.find((x) => x.id === owner)?.label ?? owner;
+            const other = answers.find((x) => x.id === owner)?.label ?? owner;
             push("error", `"${a.label}" and "${other}" share the term "${n}". Labels and aliases must be distinct.`);
           }
         }
       }
       if (total > RULES.surveySize) push("error", `counts total ${total}, more than the ${RULES.surveySize} people surveyed.`);
 
-      const ranked = rankAnswers(q);
+      const ranked = rankAnswers({ ...q, answers });
       if (ranked[0].points <= 0) push("error", "the No. 1 answer needs a count above 0.");
       if (section === "suddenDeath" && ranked.length > 1 && ranked[0].points === ranked[1].points) {
         const designated = q.designatedTopId && ranked[0].id === q.designatedTopId;
@@ -281,12 +295,12 @@ export function newId(prefix = ""): string {
   return `${prefix}${Date.now().toString(36).slice(-4)}${rand}`;
 }
 
-/** A new question with a full set of empty answer rows to fill in. */
+/** A new question with a full set of empty answer rows. Rows left empty are ignored. */
 export function blankQuestion(): Question {
   return {
     id: newId("q"),
     prompt: "",
-    answers: Array.from({ length: RULES.answersPerQuestion }, () => ({ id: newId("a"), label: "", points: 0, aliases: [] })),
+    answers: Array.from({ length: RULES.maxAnswers }, () => ({ id: newId("a"), label: "", points: 0, aliases: [] })),
   };
 }
 

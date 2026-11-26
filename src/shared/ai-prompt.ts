@@ -99,7 +99,8 @@ export function buildAiPackPrompt(opts: AiPromptOptions = {}): string {
   const withSd = opts.suddenDeath ?? true;
   const withFm = opts.fastMoney ?? true;
   const { main, suddenDeath, fastMoney } = AI_PACK_SIZES;
-  const A = RULES.answersPerQuestion;
+  const A = RULES.maxAnswers;
+  const minA = RULES.minAnswers;
   const example = {
     ...AI_PACK_EXAMPLE,
     suddenDeath: withSd ? AI_PACK_EXAMPLE.suddenDeath : [],
@@ -124,11 +125,11 @@ Write survey questions about these topics, each with the most popular answers 10
 
 Follow these rules exactly. The game app checks them, and the pack can't be played if one is broken:
 
-1. EVERY question, in every section, has EXACTLY ${A} answers. Not ${A - 1}, not ${A + 1}. Count them before you reply.
+1. Every question, in every section, has ${minA} to ${A} answers. Give ${A} whenever ${A} sensible answers exist; use fewer only when a question truly has fewer common answers. Never more than ${A}.
 2. "main" (required) has exactly ${main} questions.
 3. ${sdRule}
 4. ${fmRule}
-5. "points" is a whole number: how many of the ${RULES.surveySize} people gave that answer. Every answer gets at least 1 point. A question's ${A} answers add up to ${RULES.surveySize} or less (usually 90 to ${RULES.surveySize}).
+5. "points" is a whole number: how many of the ${RULES.surveySize} people gave that answer. Every answer gets at least 1 point. A question's answers add up to ${RULES.surveySize} or less (usually 90 to ${RULES.surveySize}).
 6. List answers from most to least popular. In every question, the top answer has more points than the second, with no tie for first place.
 7. Answer labels are short (1 to 3 words), the way they'd appear on a game board.
 8. "aliases" lists 0 to 4 other ways a player might say the same answer, such as synonyms, brand names, or slang. You can skip plurals, capital letters, and words like "a" or "the" because the app already ignores them. Within one question, an alias must not repeat another answer's label or alias.

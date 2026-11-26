@@ -74,7 +74,7 @@ export default function HowToPlay() {
             points, and the Fast Money clocks and target. Presets: {RULE_PRESETS.map((p) => p.name).join(" and ")}.
           </Note>
           <Note>
-            A pack needs one main board per round ({MULT.length} by default), and every question has exactly {RULES.answersPerQuestion} answers. Sudden Death and Fast Money questions are
+            A pack needs one main board per round ({MULT.length} by default), and every question has {RULES.minAnswers} to {RULES.maxAnswers} answers. Sudden Death and Fast Money questions are
             optional. Without Sudden Death questions, the moderator writes one on the spot if the game needs it. Without Fast Money, the game
             ends when a team wins. Answer counts on a question can&apos;t add up to more than {RULES.surveySize}. A board can total less than{" "}
             {RULES.surveySize} because it only shows the top answers.

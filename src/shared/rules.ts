@@ -16,8 +16,10 @@ import { z } from "zod";
 export const RULES = {
   /** Maximum entries on one main-game board. */
   maxBoardAnswers: 8,
-  /** Every question in every section has exactly this many answers. */
-  answersPerQuestion: 8,
+  /** Most answers a question can have, in every section (one board's worth). */
+  maxAnswers: 8,
+  /** Fewest answers a question can have. Empty answer rows don't count. */
+  minAnswers: 3,
   /** Survey size per question. Counts above this total are rejected. */
   surveySize: 100,
 
