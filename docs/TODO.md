@@ -1,0 +1,145 @@
+# TODO
+
+The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they land. Each milestone's exit criteria are in the plan.
+
+## M0. Baseline and setup
+- [ ] Run `bun run test`, `bun run type-check` and `bun run lint`; fix anything red
+- [ ] List engine/integration coverage gaps (reconnects, duplicate actions, timers after restart)
+- [ ] Document production: data dir, volume, backup schedule, logs, restore steps (extend `deploy.md`)
+- [ ] Back up the production `game.sqlite` and test restoring it locally
+- [ ] Check current Clerk and Convex pricing and free-tier limits; note them in the plan
+- [x] Create a Clerk dev application (`party-game`, `app_3NLINc642FgqfVwyySBYHw6yhjQ`): first and last name (both required), username (required; sign-in with email or username), email + password with email-code verification, Google on Clerk's shared dev credentials
+- [x] Create a Convex dev project (`party-game`, EU West)
+- [x] Connect the Clerk MCP server in Claude Code and confirm it lists the app
+- [ ] Connect the Convex MCP server in Claude Code and confirm `status` works
+- [x] Copy the playbook docs in and fill in "This project" in `AGENTS.md`
+- [x] Decide D1: email + password and Google
+- [ ] Decide D2 (data to migrate) and D3 (hosting)
+
+## M1. Convex backend for Family Feud
+- [x] `bun add convex`, run `bunx convex dev`, add `convex/` to the repo
+- [ ] Commit `convex/`, `AGENTS.md`/`CLAUDE.md` changes and the Convex agent skills
+- [ ] Move tests to Vitest (playbook) and add `convex-test` for Convex functions
+- [x] Error codes: one `as const` code table and `ConvexError({ code, message })` helpers (`convex/model/errors.ts`; add codes as functions need them)
+- [ ] Schema: `rooms`, `teamSessions`/`participants`, `actions`, `packs` (+ indexes)
+- [x] Add `ConvexClientProvider` (client component) to the app layout (`src/features/auth/convex-client-provider.tsx`)
+- [ ] Mutation: create room (code generation, starter pack, rules)
+- [ ] Mutation: team/guest join → hashed token stored, raw token returned once
+- [ ] Guest token helper: hash and look up on every guest call; revoke support
+- [ ] Mutation: apply host command (Zod-validated, revision check, `actionId` dedupe, `applyCommand`)
+- [ ] Mutation: team buzz
+- [ ] Queries: host view, team view, display view (reuse `views.ts`)
+- [ ] Scheduled functions: answer clock and Fast Money expiry with `timerId` guard
+- [ ] Presence (connected teams/display) without per-second writes
+- [ ] Packs: list/get/create/update/delete/duplicate + starter pack seed
+- [ ] Switch `/host`, `/join` and `/display` pages from Socket.IO to `useQuery`/`useMutation`
+- [ ] Migration script: SQLite → Convex (packs; rooms only if D2 says so)
+- [ ] Tests: concurrent buzzes, duplicate `actionId`, stale revision, timer expiry, reconnect
+- [ ] Test: display and team views never contain unrevealed answers
+- [ ] Full game rehearsal in dev, including Fast Money and Sudden Death
+
+## M2. Clerk host auth and cut-over
+- [x] `bun add @clerk/nextjs` (v7+); add `<ClerkProvider>` above the Convex provider
+- [x] Turn on the Clerk "Convex integration" (session token `aud: "convex"`); set `CLERK_JWT_ISSUER_DOMAIN` on the Convex dev deployment; add `convex/auth.config.ts` and declare the var in `convex/convex.config.ts`
+- [ ] Same for production: Clerk production instance, its issuer on the Convex prod deployment, `aud` claim, own Google OAuth credentials
+- [x] Swap to `ConvexProviderWithClerk` with `useAuth`
+- [x] `src/proxy.ts` with `clerkMiddleware` (all routes public for now)
+- [ ] Protect host routes in `src/proxy.ts` once hosting needs an account (at the cut-over)
+- [x] Custom page: sign up (first/last name, username, email, password + confirm → email code → `finalize`; Google sign-ups pick a username on `/sign-up`)
+- [x] Custom page: sign in (`useSignIn` → `password` → email code for `needs_second_factor` / `needs_client_trust` → `finalize`)
+- [ ] Custom page: forgot / reset password
+- [x] Custom Google OAuth button + `/sso-callback`
+- [x] Account control in the host top bar: sign in link, or name + sign out (`user-menu.tsx`)
+- [ ] Profile/settings page (`useUser`, `useClerk`): name, email, password, connected Google account
+- [x] Field errors from `errors.fields.*`; disable buttons during `fetchStatus === 'fetching'`
+- [ ] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
+- [ ] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId`
+- [ ] `users` table synced on first sign-in
+- [ ] Let existing hosts claim migrated packs
+- [ ] Remove Socket.IO, `server/` custom server and SQLite code; update `package.json` scripts
+- [ ] Update Dockerfile/CI or move hosting per D3; add Convex deploy to CI
+- [ ] Staging deploy; rehearse on real phones over mobile data
+- [ ] Production cut-over; keep the old deployment ready; test rollback
+- [ ] Retire the old stack after a stable period
+
+## M3. Platform layer
+- [ ] `events` table; a room belongs to an event
+- [ ] Generic `participants` and `teams` (any number of teams, solo play)
+- [ ] One join flow: QR / room code → name → current game's controller
+- [ ] Shared shells: host console, player controller, display stage
+- [ ] Game registry + typed plugin contract (`src/games/<id>`, `convex/games/<id>`)
+- [ ] Move Family Feud into `src/games/family-feud` as the first plugin
+- [ ] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId`
+- [ ] Stub second game proves no Feud code is copied
+
+## M4. Release 1 games
+### Kahoot-style Quiz Race
+- [ ] Shared quiz engine + question-pack format (reused by Live Trivia)
+- [ ] Projected question/options, colour/shape answer buttons on phones
+- [ ] Speed-based points, streaks, podium between questions and at the end
+- [ ] Starter packs (general + Nigerian categories); engine tests
+### Heads Up & Charades
+- [ ] One engine, two modes (Guess the Word / Charades)
+- [ ] Private prompt to the active player's phone; timer; correct/pass
+- [ ] Team rotation and scoring; starter prompt packs; engine tests
+### Never Have I Ever
+- [ ] Statement packs (family-friendly / adult categories)
+- [ ] "I have / I haven't" responses, projected tallies, optional lives
+- [ ] Engine tests
+### Pictionary
+- [ ] Prototype stroke batching on Convex first (risk R2)
+- [ ] Drawing canvas on the drawer's phone; live drawing on the display
+- [ ] Guess submission with auto/host-confirmed matching; timer; turn rotation; scoring
+- [ ] Word packs; engine tests
+### All Release 1 games
+- [ ] Hidden-data test per game (display/player views)
+- [ ] End-to-end rehearsal on phones + TV
+
+## M5. Game library and lobby
+- [ ] Catalogue page (description, player counts, formats)
+- [ ] Choose game → choose/preview pack → configure → start
+- [ ] Pack manager for every game type (create, duplicate, import/export)
+
+## M6. Event Mode
+- [ ] Event setup: title, branding, reorderable game sequence
+- [ ] Persistent guest identity across games in an event
+- [ ] Display transitions: welcome/QR, between-game, break, results
+- [ ] Event leaderboard (configurable, non-scoring games supported)
+- [ ] Host controls: start, pause, resume, skip, end; participant management
+- [ ] End-of-event summary
+
+## M7. Pilots
+- [ ] Recruit pilot hosts (MCs, wedding/birthday planners, a corporate organiser)
+- [ ] Add basic analytics for the metrics in the direction doc (section 10)
+- [ ] Run pilot events and collect feedback
+- [ ] Reorder Releases 2–5 from feedback
+
+## M8. Releases 2–5
+- [ ] Release 2: Live Trivia, Most Likely To, Would You Rather?, How Well Do You Know the Couple?, Name Place Animal Thing, Forbidden Words, Finish the Lyrics, Finish the Proverb
+- [ ] Release 3: Mafia / Werewolf, The Imposter, Two Truths and a Lie, Bluff / Fake Answer, Caption This, Hot Seat, Who Said It?, Emoji Decode
+- [ ] Release 4: Reaction Battle, Hot Potato, Higher or Lower, Price Guessing, Odd One Out, Scale Guess, Word Reveal / Hangman
+- [ ] Release 5: Spin the Wheel, Truth or Dare, Talent / Dance-off Voting, Party Bingo, Scavenger Hunt, Baby Photo Guess, Guess the Song
+
+## Playbook alignment
+Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `stacks/`). Fix each one when its code is next touched, in its own commit. Don't sweep unrelated code.
+- [ ] Folder layout: new code goes in `src/features/<domain>/` and `src/games/<game-id>/`; move `src/shared/*` there during M3
+- [ ] UI primitives into `src/components/ui/` (`confirm-dialog.tsx`, `select.tsx`), plus `state-panels.tsx` for empty/error/loading
+- [ ] Forms (pack editor, auth screens): react-hook-form + zod, schemas in `features/<d>/schemas/`
+- [ ] Tests: `node --test` → Vitest (`*.test.ts` next to the code); CI keeps running them
+- [ ] Scripts: add `format`; keep `type-check` (done), `dev`, `build`, `start`, `lint`, `test`
+- [ ] `next.config.ts`: `output: "standalone"` when the custom server goes (M2)
+- [ ] Docker: build on `oven/bun` pinned by digest, run standalone on pinned Node as non-root `USER node` (M2)
+- [ ] Remove `console.*` from app code (4 calls in `src/` and `server/`), or move them to scripts
+- [ ] Env: validate at startup and fail fast (zod), one typed config module instead of scattered `process.env` reads
+- [ ] JSDoc one-liner on every exported function, constant and schema field in new code
+- [ ] Brand kit: brand fonts via `next/font`, `::selection`, focus ring, themed scrollbars, form `accent-color` (personalization §8)
+- [ ] Dev-only `/dev/components` gallery gated by `showDevRoutes` (personalization §9); fold the current `/fixtures` page into it or link it
+- [ ] `README.md` env table and setup that match `.env.example`; a function list for Convex (the playbook's `ENDPOINTS.md` equivalent)
+- [ ] Git: branches `olatilewa/dev`, `feat/<topic>`, `fix/<topic>` through PRs; commit scopes as plain topics (`feat(convex): …`)
+
+## Later (only with evidence from pilots)
+- [ ] Test pay-per-event and host subscription pricing
+- [ ] Payments
+- [ ] Corporate packages
+- [ ] Content marketplace
+- [ ] Choose public game names and the platform name (D4)
