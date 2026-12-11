@@ -1,6 +1,8 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Fredoka } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
+import { ConvexClientProvider } from "@/features/auth/convex-client-provider.tsx";
 import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -47,7 +49,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fredoka.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <MotionProvider>{children}</MotionProvider>
+        {/* Context only: our own auth screens use Clerk's hooks. Clerk must wrap
+            Convex so Convex can ask Clerk for the session token. */}
+        <ClerkProvider>
+          <ConvexClientProvider>
+            <MotionProvider>{children}</MotionProvider>
+          </ConvexClientProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

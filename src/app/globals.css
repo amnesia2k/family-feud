@@ -365,6 +365,10 @@ body {
 .auth-card-head h1 { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.1; color: var(--color-royal); }
 .auth-card-head p { font-size: 17px; color: var(--color-muted); }
 .auth-divider { border-top: 1px solid var(--color-line); }
+/* Sign-up has six fields: a wider card with two per row, one per row on phones. */
+.auth-card-wide { max-width: 680px; padding: 36px 32px; }
+.auth-field-row { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 640px) { .auth-field-row { grid-template-columns: 1fr 1fr; } }
 .panel h2.panel-heading-sm { font-size: 18px; }
 .pill-danger { color: var(--color-strike); }
 .pill-danger:hover { background: #fef2f2; }

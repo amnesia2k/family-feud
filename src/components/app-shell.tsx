@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { SiteIcon } from "@/components/site-icon";
+import { UserMenu } from "@/features/auth/user-menu.tsx";
 
 const NAV = [
   { href: "/host", label: "Host a game", icon: "home", exact: true },
@@ -48,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="app-brand">
             Family Feud
           </Link>
+          <UserMenu />
         </header>
         <div className="app-content">{children}</div>
       </div>
