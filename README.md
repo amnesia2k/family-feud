@@ -29,7 +29,7 @@ Requires **Node 22.18+**, which runs TypeScript directly, and **bun** (or npm) f
 bun install
 bun run dev          # http://localhost:3000 (phones use your LAN IP; the QR code does this for you)
 bun run test         # rules engine, packs, and multi-client socket tests
-bun run typecheck && bun run lint
+bun run type-check && bun run lint
 ```
 
 Open `/fixtures` in development to review every board, Fast Money, and team-phone state at 1920×1080, 1280×720, and 320/375/430 px phone widths. The fixtures are produced by the real rules engine, and the page returns 404 in production.
