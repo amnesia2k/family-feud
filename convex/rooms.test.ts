@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { PublicView } from "../src/games/survey-says/views.ts";
 import { STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -18,7 +19,7 @@ async function stateOf(host: Host, roomId: Id<"rooms">) {
 async function roomWithTwoTeams() {
   const t = newBackend();
   const host = asHost(t);
-  const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+  const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
   const a = await t.mutation(api.teams.claim, { code, name: "Lions" });
   const b = await t.mutation(api.teams.claim, { code, name: "Tigers" });
   if (!a.ok || !b.ok) throw new Error("claim failed");
@@ -28,7 +29,18 @@ async function roomWithTwoTeams() {
 describe("rooms", () => {
   test("creating a game needs a signed-in host", async () => {
     const t = newBackend();
-    await expect(t.mutation(api.rooms.create, { packId: STARTER_PACK_ID })).rejects.toThrow(/Sign in/);
+    await expect(t.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID })).rejects.toThrow(/Sign in/);
+  });
+
+  test("rooms are created through the game registry, and the host's list shows each game's summary", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    await expect(host.mutation(api.rooms.create, { gameId: "no-such-game" })).rejects.toThrow(/No such game/);
+    await expect(host.mutation(api.rooms.create, { gameId: "survey-says" })).rejects.toThrow(/Pick a question pack/);
+    await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, settings: { prize: "Cake" } });
+    const [room] = await host.query(api.rooms.mine, {});
+    expect(room).toMatchObject({ gameId: "survey-says", gameName: "Survey Says", phase: "lobby", label: "Waiting for teams" });
+    expect(room.scores).toHaveLength(2);
   });
 
   test("only the room's host sees the host view", async () => {
@@ -53,7 +65,8 @@ describe("rooms", () => {
 
     const board = await t.query(api.rooms.displayRoom, { roomId });
     const phone = await t.query(api.teams.view, { roomId, token: a.token });
-    for (const view of [board.status === "ok" ? board.view : null, phone.status === "ok" ? phone.view : null]) {
+    const views: (PublicView | null)[] = [board.status === "ok" ? board.view : null, phone.status === "ok" ? phone.view : null];
+    for (const view of views) {
       expect(view).not.toBeNull();
       expect(JSON.stringify(view)).not.toContain(secret);
       expect(view!.round!.tiles.every((tile) => !tile.revealed && tile.label === undefined)).toBe(true);
@@ -99,7 +112,7 @@ describe("teams", () => {
   test("a team picks an avatar on joining, changes it, and can't take the other team's", async () => {
     const t = newBackend();
     const host = asHost(t);
-    const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+    const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
     const a = await t.mutation(api.teams.claim, { code, name: "Lions", avatar: "lion" });
     if (!a.ok) throw new Error("claim failed");
     expect(await t.mutation(api.teams.claim, { code, name: "Copycats", avatar: "lion" })).toMatchObject({ ok: false, code: "avatarTaken" });

@@ -24,13 +24,15 @@ export default defineSchema({
   }).index("by_clerk_id", ["clerkId"]),
 
   /**
-   * One live game. `state` is the engine's GameState (src/games/survey-says/types.ts):
-   * the pure engine owns its shape and validates every change, so it is
-   * stored whole instead of re-describing ~200 nested fields here. The
-   * columns beside it are copies for indexes and lists.
+   * One live game. `state` is the game plugin's state (each game's engine
+   * owns its shape and validates every change), so it is stored whole
+   * instead of re-describing ~200 nested fields here. The columns beside it
+   * are copies for indexes and lists.
    */
   rooms: defineTable({
     code: v.string(),
+    /** Which game (src/games/registry.ts). Missing on rooms made before M3: those are Survey Says. */
+    gameId: v.optional(v.string()),
     /** The host who created the room. */
     ownerId: v.id("users"),
     state: v.any(),
@@ -72,9 +74,11 @@ export default defineSchema({
     .index("by_room_and_action", ["roomId", "actionId"])
     .index("by_created", ["createdAt"]),
 
-  /** A host's question packs. `data` is a Pack validated by src/games/survey-says/pack.ts. */
+  /** A host's question packs. `data` is validated by its game's pack format. */
   packs: defineTable({
     ownerId: v.id("users"),
+    /** Which game the pack is for. Missing on packs made before M3: those are Survey Says. */
+    gameId: v.optional(v.string()),
     name: v.string(),
     data: v.any(),
     updatedAt: v.number(),

@@ -2,9 +2,12 @@
 
 import usePresence from "@convex-dev/presence/react";
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import type { TeamView } from "@/games/survey-says/views.ts";
+import type { Viewed } from "@/platform/viewed.ts";
 import { useCallback } from "react";
 import { actionId } from "./action-id.ts";
-import type { Ack } from "@/games/survey-says/protocol.ts";
+import type { Ack } from "@/platform/ack.ts";
 import type { TeamId } from "@/games/survey-says/types.ts";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -18,7 +21,7 @@ import { useApplyLook } from "@/features/theme/look.ts";
  */
 export function useTeamRoom(roomId: string, token: string, team: TeamId) {
   const id = roomId as Id<"rooms">;
-  const result = useQuery(api.teams.view, { roomId: id, token });
+  const result = useQuery(api.teams.view, { roomId: id, token }) as Viewed<FunctionReturnType<typeof api.teams.view>, TeamView> | undefined;
   // The room wears its host's look (fonts and palette).
   useApplyLook(result?.status === "ok" ? result.look : undefined);
   const buzzMutation = useMutation(api.teams.buzz);

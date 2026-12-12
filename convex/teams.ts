@@ -1,10 +1,9 @@
 import { v } from "convex/values";
-import type { Ack } from "../src/games/survey-says/protocol.ts";
-import type { TeamId } from "../src/games/survey-says/types.ts";
-import { teamView } from "../src/games/survey-says/views.ts";
+import type { Ack } from "../src/platform/ack.ts";
+import type { GameState, TeamId } from "../src/games/survey-says/types.ts";
 import { mutation, query } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
-import { getRoom, getRoomByCode, roomPresence, runCommand, teamForToken, type RoomDoc } from "./model/rooms";
+import { getRoom, getRoomByCode, roomGame, roomOnline, runCommand, teamForToken, type RoomDoc } from "./model/rooms";
 import { newToken, sha256Hex } from "./model/tokens";
 import { actionIdArg, isValidActionId, teamArg } from "./model/validators";
 import { roomLook } from "./model/look";
@@ -18,7 +17,8 @@ export const joinInfo = query({
   handler: async (ctx, { code, token }) => {
     const room = await getRoomByCode(ctx, code);
     if (!room) return null;
-    const s = room.state;
+    // Survey Says' team seats; M3 step 3 replaces this file with generic participants.
+    const s = room.state as GameState;
     const team = (t: TeamId) => ({ name: s.teams[t].name, claimed: s.teams[t].claimed, named: s.teams[t].named !== false, avatar: s.teams[t].avatar ?? null });
     return {
       roomId: room._id,
@@ -56,7 +56,8 @@ export const claim = mutation({
     const existing = await teamForToken(ctx, room._id, token);
     if (existing) return { ok: true as const, roomId: room._id, team: existing, token: token! };
 
-    const s = room.state;
+    // Survey Says' team seats; M3 step 3 replaces this file with generic participants.
+    const s = room.state as GameState;
     const candidates: TeamId[] = team ? [team] : (["A", "B"] as const).filter((t) => !s.teams[t].claimed);
     if (candidates.length === 0) return { ok: false as const, error: "This game already has two teams.", code: "full" };
 
@@ -102,7 +103,7 @@ export const view = query({
     if (!room) return { status: "notFound" as const };
     const team = await teamForToken(ctx, roomId, token);
     if (!team) return { status: "revoked" as const };
-    return { status: "ok" as const, view: teamView(room.state, await roomPresence(ctx, roomId), team), look: await roomLook(ctx, room) };
+    return { status: "ok" as const, view: roomGame(room).playerView(room.state, await roomOnline(ctx, roomId), team), look: await roomLook(ctx, room) };
   },
 });
 
@@ -125,7 +126,7 @@ export const buzz = mutation({
     const room = await getRoom(ctx, roomId);
     const team = await teamForToken(ctx, roomId, token);
     if (!team) return { ok: false, error: "This phone no longer holds a team slot.", code: "forbidden" };
-    const ack = await runCommand(ctx, room, { role: "team", team }, { type: "buzz", windowId }, { actionId: `t${team}:${actionId}` });
+    const ack = await runCommand(ctx, room, { role: "player", participantId: `team-${team}`, seat: team }, { type: "buzz", windowId }, { actionId: `t${team}:${actionId}` });
     return ack;
   },
 });

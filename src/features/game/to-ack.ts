@@ -1,5 +1,5 @@
 import { ConvexError } from "convex/values";
-import type { Ack } from "@/games/survey-says/protocol.ts";
+import type { Ack } from "@/platform/ack.ts";
 
 /**
  * Await a game mutation and always come back with an Ack, so screens handle

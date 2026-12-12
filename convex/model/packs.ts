@@ -1,6 +1,8 @@
 import { isPlayable, validatePack } from "../../src/games/survey-says/pack.ts";
 import { STARTER_PACK, STARTER_PACK_ID } from "../../src/games/survey-says/starter-pack.ts";
+import { LEGACY_GAME_ID } from "../../src/games/registry.ts";
 import type { Pack } from "../../src/games/survey-says/types.ts";
+import type { AnyGamePlugin } from "../../src/platform/game-plugin.ts";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { ErrorCode, fail } from "./errors";
@@ -23,6 +25,24 @@ export interface PackSummary {
 export async function loadPack(ctx: QueryCtx, ownerId: Id<"users"> | null, packId: string): Promise<Pack> {
   if (packId === STARTER_PACK_ID) return structuredClone(STARTER_PACK);
   return (await getOwnPack(ctx, ownerId, packId)).data;
+}
+
+/**
+ * A pack for `game`: one it ships with, or one of the host's own made for
+ * that game. Re-parsed on load, so a game only ever receives data its own
+ * format accepts.
+ */
+export async function loadGamePack(ctx: QueryCtx, ownerId: Id<"users"> | null, game: AnyGamePlugin, packId: string): Promise<unknown> {
+  const format = game.packs;
+  if (!format) fail(ErrorCode.invalidInput, "This game doesn't use packs.");
+  const builtIn = format.builtIn[packId];
+  if (builtIn) return structuredClone(builtIn);
+  const doc = await getOwnPack(ctx, ownerId, packId);
+  // A pack made for another game reads as "not found", like someone else's.
+  if ((doc.gameId ?? LEGACY_GAME_ID) !== game.id) fail(ErrorCode.packNotFound, "Pack not found.");
+  const parsed = format.parse(doc.data);
+  if ("error" in parsed) fail(ErrorCode.invalidInput, `That pack can't be read: ${parsed.error}`);
+  return parsed.pack;
 }
 
 /** One of the host's own packs. Someone else's pack reads as "not found". */

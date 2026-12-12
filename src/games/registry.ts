@@ -1,0 +1,25 @@
+import type { AnyGamePlugin } from "../platform/game-plugin.ts";
+import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
+
+// Every game the platform can run. Adding a game means adding it here (and
+// to the client registry for its screens); no Convex function or page names
+// a game.
+
+const GAMES: Record<string, AnyGamePlugin> = {
+  [SURVEY_SAYS_ID]: surveySaysPlugin,
+};
+
+/** Rooms and packs saved before games had IDs are all Survey Says. */
+export const LEGACY_GAME_ID = SURVEY_SAYS_ID;
+
+/** The plugin for a game ID, or null if no such game exists. */
+export function findGame(gameId: string): AnyGamePlugin | null {
+  return GAMES[gameId] ?? null;
+}
+
+/** The plugin for a stored room or pack (missing `gameId` means a legacy Survey Says row). */
+export function gameOf(row: { gameId?: string }): AnyGamePlugin {
+  const game = findGame(row.gameId ?? LEGACY_GAME_ID);
+  if (!game) throw new Error(`Unknown game "${row.gameId}".`);
+  return game;
+}

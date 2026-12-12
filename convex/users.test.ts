@@ -91,13 +91,13 @@ describe("Clerk webhook", () => {
     const other = asHost(t, "host-2");
 
     await host.mutation(api.packs.create, { from: { kind: "blank" } });
-    const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+    const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
     const phone = await t.mutation(api.teams.claim, { code, name: "Lions" });
     if (!phone.ok) throw new Error("claim failed");
     // A recorded command, as a retried buzz or host action leaves behind.
     await t.run((ctx) => ctx.db.insert("actions", { roomId, actionId: "h:action-0001", result: { ok: true }, createdAt: Date.now() }));
     await other.mutation(api.packs.create, { from: { kind: "blank" } });
-    await other.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+    await other.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
 
     expect((await sendClerkEvent(t, { type: "user.deleted", data: { id: "host-1", deleted: true } })).status).toBe(200);
     await t.finishAllScheduledFunctions(() => {});

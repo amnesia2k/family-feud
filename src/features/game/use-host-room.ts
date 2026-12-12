@@ -1,9 +1,13 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useCallback } from "react";
 import { actionId } from "./action-id.ts";
-import type { Ack, HostCommand } from "@/games/survey-says/protocol.ts";
+import type { HostCommand } from "@/games/survey-says/protocol.ts";
+import type { Ack } from "@/platform/ack.ts";
+import type { Viewed } from "@/platform/viewed.ts";
+import type { HostView } from "@/games/survey-says/views.ts";
 import type { TeamId } from "@/games/survey-says/types.ts";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -18,7 +22,7 @@ import { useApplyLook } from "@/features/theme/look.ts";
  * ok, signedOut, notFound or forbidden.
  */
 export function useHostRoom(roomId: string) {
-  const result = useQuery(api.rooms.hostRoom, { roomId });
+  const result = useQuery(api.rooms.hostRoom, { roomId }) as Viewed<FunctionReturnType<typeof api.rooms.hostRoom>, HostView> | undefined;
   // The room wears its host's look (fonts and palette).
   useApplyLook(result?.status === "ok" ? result.look : undefined);
   const command = useMutation(api.rooms.command);

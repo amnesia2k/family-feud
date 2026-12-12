@@ -1,7 +1,7 @@
-import { applyCommand } from "../../src/games/survey-says/engine.ts";
-import type { Ack, Actor, Command } from "../../src/games/survey-says/protocol.ts";
-import type { GameState, TeamId } from "../../src/games/survey-says/types.ts";
-import type { Presence } from "../../src/games/survey-says/views.ts";
+import { gameOf } from "../../src/games/registry.ts";
+import type { TeamId } from "../../src/games/survey-says/types.ts";
+import type { Ack } from "../../src/platform/ack.ts";
+import type { AnyGamePlugin, OnlineSet, PlatformActor } from "../../src/platform/game-plugin.ts";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -11,16 +11,21 @@ import { currentUser, type UserDoc } from "./users";
 import { ErrorCode, fail } from "./errors";
 import { sha256Hex } from "./tokens";
 
-export type RoomDoc = Doc<"rooms"> & { state: GameState };
+/**
+ * A room as stored. `state` belongs to the room's game plugin: platform code
+ * only hands it back to that plugin (gameOf(room)), never reads inside it.
+ */
+export type RoomDoc = Doc<"rooms">;
 
-/** Presence user IDs: one per team phone, plus the TV. */
-export const PRESENCE_USERS = ["A", "B", "display"] as const;
-export type PresenceUser = (typeof PRESENCE_USERS)[number];
+/** The room's game plugin. */
+export function roomGame(room: RoomDoc): AnyGamePlugin {
+  return gameOf(room);
+}
 
 export async function getRoom(ctx: QueryCtx, roomId: Id<"rooms">): Promise<RoomDoc> {
   const room = await ctx.db.get(roomId);
   if (!room) fail(ErrorCode.roomNotFound, "Room not found.");
-  return room as RoomDoc;
+  return room;
 }
 
 export async function getRoomByCode(ctx: QueryCtx, code: string): Promise<RoomDoc | null> {
@@ -28,7 +33,7 @@ export async function getRoomByCode(ctx: QueryCtx, code: string): Promise<RoomDo
     .query("rooms")
     .withIndex("by_code", (q) => q.eq("code", code.trim().toUpperCase()))
     .unique();
-  return room as RoomDoc | null;
+  return room;
 }
 
 /** The room, if the signed-in host owns it. */
@@ -75,25 +80,25 @@ export async function teamForToken(ctx: QueryCtx, roomId: Id<"rooms">, token: st
   return session?.team ?? null;
 }
 
-/** Which team phones and TV are connected now, from the presence component. */
-export async function roomPresence(ctx: QueryCtx, roomId: Id<"rooms">): Promise<Presence> {
-  const online = new Set((await presence.listRoom(ctx, roomId, true)).map((p) => p.userId));
-  return { A: online.has("A"), B: online.has("B"), display: online.has("display") };
+/** Which phones (by seat or participant ID) and TV are connected now, from the presence component. */
+export async function roomOnline(ctx: QueryCtx, roomId: Id<"rooms">): Promise<OnlineSet> {
+  return new Set((await presence.listRoom(ctx, roomId, true)).map((p) => p.userId));
 }
 
 /**
- * Run one command through the pure engine and save the result. Convex runs
- * each mutation as a serializable transaction, so two commands for one room
- * can never interleave: this replaces the old per-room queue.
+ * Run one command through the room's game plugin and save the result. Convex
+ * runs each mutation as a serializable transaction, so two commands for one
+ * room can never interleave: this replaces the old per-room queue.
  *
+ * `command` must come from the same plugin (its schemas, or its timeout()).
  * With an `actionId`, a repeat of an already-applied command returns the
  * first result instead of running again.
  */
 export async function runCommand(
   ctx: MutationCtx,
   room: RoomDoc,
-  actor: Actor,
-  command: Command,
+  actor: PlatformActor,
+  command: unknown,
   opts: { actionId?: string; stageId?: number } = {},
 ): Promise<Ack> {
   const { actionId } = opts;
@@ -105,26 +110,17 @@ export async function runCommand(
     if (prior) return { ...prior.result, duplicateAction: true };
   }
 
+  const game = roomGame(room);
   const now = Date.now();
-  const result = applyCommand(room.state, actor, command, now, opts.stageId);
-  const ack: Ack = result.ok ? { ok: true, revision: result.state.revision } : { ok: false, error: result.error, code: result.code };
+  const result = game.apply(room.state, actor, command, now, opts.stageId);
+  const ack: Ack = result.ok ? { ok: true, revision: game.revision(result.state) } : { ok: false, error: result.error, code: result.code };
 
   if (result.ok) {
-    await ctx.db.patch(room._id, { state: result.state, revision: result.state.revision, updatedAt: now });
-    await scheduleTimers(ctx, room._id, room.state, result.state);
+    await ctx.db.patch(room._id, { state: result.state, revision: game.revision(result.state), updatedAt: now });
+    await scheduleTimers(ctx, room._id, game.timers(room.state), game.timers(result.state));
   }
   if (actionId) await ctx.db.insert("actions", { roomId: room._id, actionId, result: ack, createdAt: now });
   return ack;
-}
-
-type TimerKind = "clock" | "fastMoney";
-
-/** The deadline each timer is counting to, or null when it isn't running. */
-export function timerDeadline(state: GameState, kind: TimerKind): number | null {
-  if (kind === "clock") return state.clock?.deadline ?? null;
-  if (state.stage !== "fmTurn" || !state.fastMoney) return null;
-  const turn = state.fastMoney.turns[state.fastMoney.turn];
-  return turn.status === "running" ? turn.deadline : null;
 }
 
 /**
@@ -132,10 +128,9 @@ export function timerDeadline(state: GameState, kind: TimerKind): number | null 
  * Nothing is cancelled when a clock is reset or restarted: the expiry checks
  * the deadline it was scheduled for and does nothing if it no longer matches.
  */
-async function scheduleTimers(ctx: MutationCtx, roomId: Id<"rooms">, before: GameState, after: GameState) {
-  for (const kind of ["clock", "fastMoney"] as const) {
-    const deadline = timerDeadline(after, kind);
-    if (deadline !== null && deadline !== timerDeadline(before, kind)) {
+async function scheduleTimers(ctx: MutationCtx, roomId: Id<"rooms">, before: Record<string, number | null>, after: Record<string, number | null>) {
+  for (const [kind, deadline] of Object.entries(after)) {
+    if (deadline !== null && deadline !== before[kind]) {
       await ctx.scheduler.runAt(deadline, internal.rooms.expireTimer, { roomId, kind, deadline });
     }
   }

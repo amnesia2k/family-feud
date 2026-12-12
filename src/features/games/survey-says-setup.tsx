@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/games/survey-says/rules.ts";
+import { SURVEY_SAYS_ID } from "@/games/survey-says/plugin.ts";
 import { api } from "../../../convex/_generated/api";
 
 /** The host's last-used rules, remembered on this device. */
@@ -59,7 +60,7 @@ export function SurveySaysSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ packId, prize, rules }), {
+      const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules } }), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
