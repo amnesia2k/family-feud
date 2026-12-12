@@ -23,3 +23,8 @@ export function gameOf(row: { gameId?: string }): AnyGamePlugin {
   if (!game) throw new Error(`Unknown game "${row.gameId}".`);
   return game;
 }
+
+/** Whether `packId` names a pack some game ships with (those are read-only). */
+export function isBuiltInPack(packId: string): boolean {
+  return Object.values(GAMES).some((g) => g.packs !== undefined && packId in g.packs.builtIn);
+}

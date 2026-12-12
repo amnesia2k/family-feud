@@ -19,6 +19,7 @@ import type {
   TeamId,
 } from "./types.ts";
 import { faceoffAnswering, otherTeam } from "./types.ts";
+import { deadlineIn, hasExpired } from "../../platform/deadline.ts";
 
 export type EngineResult = { ok: true; state: GameState } | { ok: false; error: string; code: string };
 
@@ -424,7 +425,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     case "clockStart": {
       requireStage(s, ...CLOCK_STAGES);
       if (s.stage === "suddenDeath" && s.suddenDeath?.winner) fail("Sudden Death is already won.", "stage");
-      s.clock = { seconds: cmd.seconds, deadline: now + cmd.seconds * 1000, expired: false };
+      s.clock = { seconds: cmd.seconds, deadline: deadlineIn(now, cmd.seconds), expired: false };
       return;
     }
     case "clockReset": {
@@ -433,7 +434,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     }
     case "clockTimeout": {
       const c = s.clock;
-      if (!c || c.deadline === null || now < c.deadline) fail("The clock has not expired.", "clock");
+      if (!c || !hasExpired(c.deadline, now)) fail("The clock has not expired.", "clock");
       s.clock = { ...c, deadline: null, expired: true };
       cue(s, "timeout");
       log(s, "Time is up.");
@@ -755,7 +756,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       if (turn.status !== "ready") fail("The clock already started.", "clock");
       turn.status = "running";
       const secs = gameRules(s).fastMoneySeconds[s.fastMoney!.turn];
-      turn.deadline = now + secs * 1000;
+      turn.deadline = deadlineIn(now, secs);
       log(s, `Clock started: ${secs} seconds.`);
       return;
     }
@@ -819,7 +820,7 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
     case "fmTimeout": {
       requireStage(s, "fmTurn");
       const turn = fmActiveTurn(s);
-      if (turn.status !== "running" || turn.deadline === null || now < turn.deadline) fail("The clock has not expired.", "clock");
+      if (turn.status !== "running" || !hasExpired(turn.deadline, now)) fail("The clock has not expired.", "clock");
       cue(s, "timeout");
       endTurn(s, turn);
       return;

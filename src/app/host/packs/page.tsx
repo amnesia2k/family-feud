@@ -3,7 +3,7 @@
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useRef } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
@@ -15,10 +15,11 @@ import { errorMessage } from "@/features/game/to-ack.ts";
 import { extractJsonObject } from "@/games/survey-says/ai-prompt.ts";
 import { api } from "../../../../convex/_generated/api";
 import { AiPackHelper } from "@/features/packs/ai-pack-helper.tsx";
+import { asPack, SURVEY_SAYS_ID, useSurveySaysPacks } from "@/features/packs/survey-says-packs.ts";
 
 export default function PacksPage() {
   const router = useRouter();
-  const packs = useQuery(api.packs.list);
+  const packs = useSurveySaysPacks();
   const createPack = useMutation(api.packs.create);
   const removePack = useMutation(api.packs.remove);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -27,12 +28,12 @@ export default function PacksPage() {
   async function create(from: Parameters<typeof createPack>[0]["from"]) {
     const copy = CREATE_COPY[from.kind];
     try {
-      const r = await notify.promise(createPack({ from }), {
+      const r = await notify.promise(createPack({ gameId: SURVEY_SAYS_ID, from }), {
         loading: copy.loading,
-        success: (res) => copy.success(res.pack.name),
+        success: (res) => copy.success(asPack(res.pack).name),
         error: (e) => errorMessage(e, copy.error),
       });
-      router.push(`/host/packs/${r.pack.id}`);
+      router.push(`/host/packs/${asPack(r.pack).id}`);
     } catch {
       // The toast already explains it.
     }
@@ -125,7 +126,7 @@ export default function PacksPage() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="font-display text-lg leading-tight font-bold break-words">{p.name}</h3>
-                  <p className="text-sm text-muted">{p.mainQuestions} main questions</p>
+                  <p className="text-sm text-muted">{p.detail.mainQuestions} main questions</p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -139,7 +140,7 @@ export default function PacksPage() {
                   </Chip>
                 )}
                 {p.builtIn && <Chip tone="accent">Built-in</Chip>}
-                {p.practice && <Chip>Practice counts</Chip>}
+                {p.detail.practice && <Chip>Practice counts</Chip>}
               </div>
               <div className="mt-auto flex flex-wrap gap-2 border-t-2 border-line pt-4">
                 {p.builtIn ? (

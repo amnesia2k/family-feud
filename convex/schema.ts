@@ -102,5 +102,8 @@ export default defineSchema({
     name: v.string(),
     data: v.any(),
     updatedAt: v.number(),
-  }).index("by_owner_and_updated", ["ownerId", "updatedAt"]),
+  })
+    .index("by_owner_and_updated", ["ownerId", "updatedAt"])
+    // A game's pack list. Rows without a gameId (pre-M3) match `gameId: undefined`.
+    .index("by_owner_game_and_updated", ["ownerId", "gameId", "updatedAt"]),
 });

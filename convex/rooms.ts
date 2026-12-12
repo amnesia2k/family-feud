@@ -10,6 +10,7 @@ import { newRoomCode } from "./model/tokens";
 import { currentUser, ensureUser } from "./model/users";
 import { actionIdArg, isValidActionId } from "./model/validators";
 import { roomLook } from "./model/look";
+import { hasExpired } from "../src/platform/deadline.ts";
 
 // Rooms for every game. Nothing here names a game: each room's plugin
 // (src/games/registry.ts) creates its state, runs its commands, and decides
@@ -140,7 +141,7 @@ export const expireTimer = internalMutation({
     // The countdown was reset, restarted or stopped since this was scheduled.
     if (game.timers(room.state)[kind] !== deadline) return;
     // The scheduler can fire a hair early; run again at the deadline itself.
-    if (Date.now() < deadline) {
+    if (!hasExpired(deadline, Date.now())) {
       await ctx.scheduler.runAt(deadline, internal.rooms.expireTimer, { roomId, kind, deadline });
       return;
     }

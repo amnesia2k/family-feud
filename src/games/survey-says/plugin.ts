@@ -1,12 +1,24 @@
 import { z } from "zod";
 import type { AnyGamePlugin, GamePlugin, OnlineSet, PlatformActor, RoomSummary } from "../../platform/game-plugin.ts";
 import { applyCommand, createGame } from "./engine.ts";
-import { isPlayable, parsePack } from "./pack.ts";
+import { blankPack, fillImportDefaults, isPlayable, parsePack, validatePack } from "./pack.ts";
 import { hostCommandSchema, teamCommandSchema, type Actor, type Command } from "./protocol.ts";
 import { STARTER_PACK, STARTER_PACK_ID } from "./starter-pack.ts";
 import { DEFAULT_RULES, gameRulesSchema, packFitsRules, type GameRules } from "./rules.ts";
 import type { GameState, Pack, Stage, TeamId } from "./types.ts";
 import { hostView, publicView, teamView, type HostView, type Presence, type PublicView, type TeamView } from "./views.ts";
+
+/** Survey Says' facts for the pack list (PackSummary.detail). */
+export interface SurveySaysPackDetail {
+  /** Counts written for rehearsal rather than taken from a real survey. */
+  practice: boolean;
+  /** Main questions, so the create screen can warn when the rules need more rounds. */
+  mainQuestions: number;
+}
+
+function surveySaysPackDetail(pack: Pack): SurveySaysPackDetail {
+  return { practice: pack.practice, mainQuestions: pack.main.length };
+}
 
 /** Survey Says' ID on rooms and packs. Never rename it: stored rows use it. */
 export const SURVEY_SAYS_ID = "survey-says";
@@ -58,7 +70,17 @@ export const surveySays: GamePlugin<GameState, Command, SurveySaysSettings, Pack
   id: SURVEY_SAYS_ID,
   name: "Survey Says",
   settings: surveySaysSettings,
-  packs: { builtIn: { [STARTER_PACK_ID]: STARTER_PACK }, parse: parsePack, isPlayable },
+  packs: {
+    builtIn: { [STARTER_PACK_ID]: STARTER_PACK },
+    parse: parsePack,
+    isPlayable,
+    blank: () => blankPack(),
+    validate: validatePack,
+    importDefaults: fillImportDefaults,
+    name: (pack) => pack.name,
+    withId: (pack, id) => ({ ...pack, id }),
+    detail: surveySaysPackDetail,
+  },
   hostCommand: hostCommandSchema,
   playerCommand: teamCommandSchema,
 

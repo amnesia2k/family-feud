@@ -1,72 +1,91 @@
 import { v } from "convex/values";
-import { blankPack, fillImportDefaults, parsePack, validatePack } from "../src/games/survey-says/pack.ts";
-import { STARTER_PACK, STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
-import type { Pack } from "../src/games/survey-says/types.ts";
 import type { Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireHost } from "./model/auth";
 import { ErrorCode, fail } from "./model/errors";
-import { getOwnPack, loadPack, summarize, withId, type PackDoc } from "./model/packs";
+import { getOwnPack, loadGamePack, packGame, packGameId, parseOrFail, summarize } from "./model/packs";
 import { currentUser, ensureUser } from "./model/users";
+import { isBuiltInPack, LEGACY_GAME_ID } from "../src/games/registry.ts";
 
-/** Most packs one host keeps, so the list query stays one small read. */
+/** Most packs one host keeps per game, so the list query stays one small read. */
 const MAX_PACKS = 200;
 
-/** The built-in pack first, then the host's own, most recently edited first. */
+/** Missing means Survey Says, so a client from before M3 keeps working. */
+const gameIdArg = v.optional(v.string());
+
+/** A game's built-in packs first, then the host's own for that game, most recently edited first. */
 export const list = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { gameId: gameIdArg },
+  handler: async (ctx, { gameId }) => {
     await requireHost(ctx);
+    const { game, format } = packGame(gameId);
     const host = await currentUser(ctx);
-    // No row yet means no packs yet: the built-in one is still listed.
-    const mine = host
-      ? await ctx.db
-          .query("packs")
-          .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", host._id))
-          .order("desc")
-          .take(MAX_PACKS)
-      : [];
-    return [summarize(STARTER_PACK, true, 0), ...mine.map((d) => summarize((d as PackDoc).data, false, d.updatedAt))];
+    // No row yet means no packs yet: the built-in ones are still listed.
+    const mine = host ? await ownPacks(ctx, host._id, game.id) : [];
+    return [
+      ...Object.values(format.builtIn).map((p) => summarize(game, format, p, true, 0)),
+      ...mine.map((d) => summarize(game, format, d.data, false, d.updatedAt)),
+    ];
   },
 });
 
+/**
+ * The host's packs for one game. Packs made before M3 have no gameId and
+ * belong to Survey Says, so its list also reads the rows with none.
+ */
+async function ownPacks(ctx: QueryCtx, ownerId: Id<"users">, gameId: string) {
+  const byGame = (id: string | undefined) =>
+    ctx.db
+      .query("packs")
+      .withIndex("by_owner_game_and_updated", (q) => q.eq("ownerId", ownerId).eq("gameId", id))
+      .order("desc")
+      .take(MAX_PACKS);
+  const rows = await byGame(gameId);
+  if (gameId !== LEGACY_GAME_ID) return rows;
+  const legacy = await byGame(undefined);
+  return [...rows, ...legacy].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_PACKS);
+}
+
 /** One pack for the editor, with its validation issues. */
 export const get = query({
-  args: { id: v.string() },
-  handler: async (ctx, { id }) => {
+  args: { id: v.string(), gameId: gameIdArg },
+  handler: async (ctx, { id, gameId }) => {
     await requireHost(ctx);
+    const { game, format } = packGame(gameId);
     const host = await currentUser(ctx);
-    const pack = await loadPack(ctx, host?._id ?? null, id);
-    return { pack, builtIn: id === STARTER_PACK_ID, issues: validatePack(pack) };
+    const pack = await loadGamePack(ctx, host?._id ?? null, game, id);
+    return { pack, builtIn: id in format.builtIn, issues: format.validate(pack) };
   },
 });
 
 /** A new pack: blank, a copy of one the host can read, or imported JSON. */
 export const create = mutation({
   args: {
+    gameId: gameIdArg,
     from: v.union(
       v.object({ kind: v.literal("blank") }),
       v.object({ kind: v.literal("copy"), id: v.string() }),
       v.object({ kind: v.literal("import"), json: v.any() }),
     ),
   },
-  handler: async (ctx, { from }) => {
+  handler: async (ctx, { gameId, from }) => {
     const host = await ensureUser(ctx);
+    const { game, format } = packGame(gameId);
     let base: unknown;
-    if (from.kind === "blank") base = blankPack();
+    if (from.kind === "blank") base = format.blank();
     else if (from.kind === "copy") {
-      const src = await loadPack(ctx, host._id, from.id);
+      const src = (await loadGamePack(ctx, host._id, game, from.id)) as { name: string };
       base = { ...src, name: `${src.name} (copy)` };
     } else {
-      const json = fillImportDefaults(from.json);
-      // parsePack needs an id; the real one is the new document's.
+      const json = format.importDefaults ? format.importDefaults(from.json) : from.json;
+      // Parsing needs an id; the real one is the new document's.
       base = json && typeof json === "object" && !Array.isArray(json) ? { ...(json as object), id: "import" } : json;
     }
-    const pack = parseOrFail(base);
-    const id = await ctx.db.insert("packs", { ownerId: host._id, name: pack.name, data: pack, updatedAt: Date.now() });
-    const saved = withId(pack, id);
+    const pack = parseOrFail(format, base);
+    const id = await ctx.db.insert("packs", { ownerId: host._id, gameId: game.id, name: format.name(pack), data: pack, updatedAt: Date.now() });
+    const saved = format.withId(pack, id);
     await ctx.db.patch(id, { data: saved });
-    return { pack: saved, issues: validatePack(saved) };
+    return { pack: saved, issues: format.validate(saved) };
   },
 });
 
@@ -75,11 +94,11 @@ export const save = mutation({
   args: { id: v.string(), pack: v.any() },
   handler: async (ctx, { id, pack: input }) => {
     const host = await ensureUser(ctx);
-    if (id === STARTER_PACK_ID) fail(ErrorCode.packReadOnly, "The built-in pack is read-only. Duplicate it to edit.");
-    const doc = await getOwnPack(ctx, host._id, id);
-    const pack = withId(parseOrFail(input), doc._id);
-    await ctx.db.patch(doc._id, { name: pack.name, data: pack, updatedAt: Date.now() });
-    return { pack, issues: validatePack(pack) };
+    const doc = await ownEditablePack(ctx, host._id, id);
+    const { format } = packGame(packGameId(doc));
+    const pack = format.withId(parseOrFail(format, input), doc._id);
+    await ctx.db.patch(doc._id, { name: format.name(pack), data: pack, updatedAt: Date.now() });
+    return { pack, issues: format.validate(pack) };
   },
 });
 
@@ -87,18 +106,14 @@ export const remove = mutation({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
     const host = await ensureUser(ctx);
-    await deleteOwnPack(ctx, host._id, id);
+    const doc = await ownEditablePack(ctx, host._id, id);
+    await ctx.db.delete(doc._id);
     return null;
   },
 });
 
-async function deleteOwnPack(ctx: MutationCtx, ownerId: Id<"users">, id: string) {
-  const doc = await getOwnPack(ctx, ownerId, id);
-  await ctx.db.delete(doc._id);
-}
-
-function parseOrFail(input: unknown): Pack {
-  const parsed = parsePack(input);
-  if ("error" in parsed) fail(ErrorCode.invalidInput, parsed.error);
-  return parsed.pack;
+/** One of the host's own packs; a built-in pack's ID gets a clear "read-only". */
+async function ownEditablePack(ctx: QueryCtx, ownerId: Id<"users">, id: string) {
+  if (isBuiltInPack(id)) fail(ErrorCode.packReadOnly, "Built-in packs are read-only. Duplicate one to edit it.");
+  return getOwnPack(ctx, ownerId, id);
 }

@@ -42,13 +42,46 @@ export interface CreateInput<Settings, Pack> {
 }
 
 /** A game's question/prompt format, if it uses packs. */
-export interface PackFormat<Pack> {
+/** One problem the pack editor shows. Errors block play; warnings are advice. */
+export interface PackIssueBase {
+  level: "error" | "warning";
+}
+
+/**
+ * How a game's question packs are made, checked and listed. `Detail` is the
+ * game's own facts for the pack list (question counts and the like).
+ */
+export interface PackFormat<Pack, Detail = unknown> {
   /** Packs that ship with the game, by ID. Read-only; hosts duplicate them to edit. */
   builtIn: Record<string, Pack>;
   /** Validates stored or imported data. */
   parse(data: unknown): { pack: Pack } | { error: string };
   /** Whether the pack is complete enough to start a game with. */
   isPlayable(pack: Pack): boolean;
+  /** A new, empty pack for the editor. */
+  blank(): Pack;
+  /** Everything the editor should point out. */
+  validate(pack: Pack): PackIssueBase[];
+  /** Fills fields an imported file may leave out, before `parse` sees it. */
+  importDefaults?(data: unknown): unknown;
+  name(pack: Pack): string;
+  /** The pack as stored: its ID is always the document's. */
+  withId(pack: Pack, id: string): Pack;
+  /** The game's own facts for the pack list. */
+  detail(pack: Pack): Detail;
+}
+
+/** One row of a host's pack list. `detail` is the game's (PackFormat.detail). */
+export interface PackSummary<Detail = unknown> {
+  id: string;
+  gameId: string;
+  name: string;
+  builtIn: boolean;
+  playable: boolean;
+  /** Error-level issues: why the pack can't start a game yet. */
+  errors: number;
+  updatedAt: number;
+  detail: Detail;
 }
 
 /** A phone as the game sees it: its participant ID, and its seat in seat-based games. */
