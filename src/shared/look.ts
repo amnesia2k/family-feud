@@ -18,8 +18,8 @@ export const TEXT_FONTS = [
 ] as const;
 
 export const PALETTES = [
-  { id: "felt", label: "Felt & Coral", blurb: "A game-night table: felt green, coral and sunny yellow." },
   { id: "midnight", label: "Midnight & Mint", blurb: "A late-night party: deep plum, fresh mint and tangerine." },
+  { id: "felt", label: "Felt & Coral", blurb: "A game-night table: felt green, coral and sunny yellow." },
 ] as const;
 
 export type HeadingFont = (typeof HEADING_FONTS)[number]["id"];
@@ -28,7 +28,7 @@ export type Palette = (typeof PALETTES)[number]["id"];
 
 export type Look = { headingFont: HeadingFont; textFont: TextFont; palette: Palette };
 
-export const DEFAULT_LOOK: Look = { headingFont: "baloo", textFont: "nunito", palette: "felt" };
+export const DEFAULT_LOOK: Look = { headingFont: "baloo", textFont: "nunito", palette: "midnight" };
 
 const isOneOf = <T extends string>(options: readonly { id: T }[], value: unknown): value is T => options.some((o) => o.id === value);
 

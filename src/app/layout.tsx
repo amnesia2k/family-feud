@@ -1,4 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { DEFAULT_LOOK } from "@/shared/look.ts";
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Bricolage_Grotesque, DM_Sans, Lilita_One, Nunito } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
@@ -53,17 +54,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Browser chrome colour per device mode (Felt & Coral, the default look).
+  // Browser chrome colour per device mode (Midnight & Mint, the default look).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff7ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e2b29" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f7fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#17122b" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The pre-paint script sets data-mode and the look before React loads.
-    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`} data-palette={DEFAULT_LOOK.palette} suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>
