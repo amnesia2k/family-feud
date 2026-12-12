@@ -1,4 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { DEFAULT_LOOK } from "@/shared/look.ts";
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Bricolage_Grotesque, DM_Sans, Lilita_One, Nunito } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
@@ -6,7 +7,7 @@ import { AppToaster } from "@/components/toast.tsx";
 import { ConvexClientProvider } from "@/features/auth/convex-client-provider.tsx";
 import { ModeSync } from "@/features/theme/mode-sync.tsx";
 import { ThemeScript } from "@/features/theme/theme-script.tsx";
-import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // The host picks a heading face and a text face (src/shared/look.ts). Only the
@@ -37,13 +38,11 @@ export const metadata: Metadata = {
     locale: "en_US",
     title: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
     description: SITE_DESCRIPTION,
-    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
     description: SITE_DESCRIPTION,
-    images: [SHARE_IMAGE.url],
   },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false, email: false, address: false },
@@ -53,17 +52,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Browser chrome colour per device mode (Felt & Coral, the default look).
+  // Browser chrome colour per device mode (Midnight & Mint, the default look).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff7ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e2b29" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f7fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#17122b" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The pre-paint script sets data-mode and the look before React loads.
-    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`} data-palette={DEFAULT_LOOK.palette} suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

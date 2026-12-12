@@ -1,8 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
+import { Button } from "@/components/ui/button.tsx";
 import { buildAiPackPrompt } from "@/shared/ai-prompt.ts";
+import { copyText } from "./copy-text.ts";
+
+/** How long "Copied" stays on the button before it reads "Copy prompt" again. */
+const COPIED_FLASH_MS = 2500;
 
 /**
  * Builds a copy-paste prompt for any AI chat assistant, then takes the
@@ -30,24 +35,33 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
 
   async function copy() {
     setCopied((await copyText(prompt)) ? "copied" : "failed");
-    setTimeout(() => setCopied("idle"), 2500);
+    setTimeout(() => setCopied("idle"), COPIED_FLASH_MS);
+  }
+
+  async function importReply() {
+    setImporting(true);
+    try {
+      await onImport(reply);
+    } finally {
+      setImporting(false);
+    }
   }
 
   return (
-    <details ref={detailsRef} className="panel panel-warm" id="ai-helper">
-      <summary className="flex cursor-pointer list-none items-center gap-3">
-        <span className="panel-icon panel-icon-accent !h-11 !w-11" aria-hidden="true">
-          <SiteIcon name="sparkle" className="!h-5 !w-5" />
+    <details ref={detailsRef} className="group rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-5 open:border-accent-soft sm:p-6" id="ai-helper">
+      <summary className="flex cursor-pointer list-none items-center gap-4 [&::-webkit-details-marker]:hidden">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent" style={{ boxShadow: "0 3px 0 var(--color-accent-edge)" }} aria-hidden="true">
+          <SiteIcon name="sparkle" className="h-6 w-6" />
         </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="panel-heading-sm">Make a pack with AI</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-display text-xl font-bold">Make a pack with AI</span>
           <span className="text-sm text-muted">Get a ready-made prompt for ChatGPT, Claude, Gemini, or any chat assistant, then paste its reply here.</span>
         </span>
+        <SiteIcon name="arrow" className="h-5 w-5 shrink-0 rotate-90 text-muted transition-transform group-open:-rotate-90" />
       </summary>
 
-      <ol className="mt-5 flex flex-col gap-6">
-        <li className="flex flex-col gap-3">
-          <Step n={1} title="Pick your topics" />
+      <ol className="mt-6 grid gap-5 lg:grid-cols-3">
+        <Step n={1} title="Pick your topics">
           <div>
             <label className="label" htmlFor="ai-topics">
               Topics
@@ -83,96 +97,66 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
               Optional rounds <span className="font-normal text-muted">(the 4 main rounds are always included)</span>
             </legend>
             <label className="flex min-h-11 items-start gap-3">
-              <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
               <span className="text-sm">
                 <strong>Sudden Death.</strong> Tie-breakers if nobody reaches the target. Without them, the moderator writes one on the spot if it&rsquo;s needed.
               </span>
             </label>
             <label className="flex min-h-11 items-start gap-3">
-              <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={withFm} onChange={(e) => setWithFm(e.target.checked)} />
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={withFm} onChange={(e) => setWithFm(e.target.checked)} />
               <span className="text-sm">
                 <strong>Fast Money.</strong> The bonus round for the winning team. Without it, the game ends when a team wins.
               </span>
             </label>
           </fieldset>
-        </li>
+        </Step>
 
-        <li className="flex flex-col gap-3">
-          <Step n={2} title="Copy the prompt and paste it into your AI assistant" />
+        <Step n={2} title="Copy the prompt into your AI assistant">
           <textarea aria-label="AI prompt" readOnly className="input h-56 font-mono text-xs leading-relaxed" value={prompt} onFocus={(e) => e.currentTarget.select()} />
-          <button className="btn-primary w-full" onClick={copy}>
-            <SiteIcon name={copied === "copied" ? "check" : "copy"} className="h-5 w-5" />
+          <Button className="w-full" onClick={copy} icon={<SiteIcon name={copied === "copied" ? "check" : "copy"} className="h-5 w-5" />}>
             {copied === "copied" ? "Copied" : copied === "failed" ? "Couldn't copy. Select the text above and copy it." : "Copy prompt"}
-          </button>
+          </Button>
           <p className="text-sm text-muted">
             The counts are the AI&rsquo;s best estimate, not a survey you ran, so the pack is marked &ldquo;Practice counts&rdquo;. Check the answers before game night.
           </p>
-        </li>
+        </Step>
 
-        <li className="flex flex-col gap-3">
-          <Step n={3} title="Paste the AI’s reply here" />
+        <Step n={3} title="Paste the AI’s reply here">
           <textarea
             aria-label="AI reply or pack JSON"
-            className="input h-40 font-mono text-sm"
+            className="input h-56 font-mono text-sm"
             value={reply}
             onChange={(e) => setReply(e.target.value)}
             placeholder='Paste the whole reply. It starts with { "name": ...'
           />
-          <button
-            className="btn-secondary w-full"
-            disabled={!reply.trim() || importing}
-            onClick={async () => {
-              setImporting(true);
-              try {
-                await onImport(reply);
-              } finally {
-                setImporting(false);
-              }
-            }}
+          <Button
+            variant="secondary"
+            className="w-full"
+            disabled={!reply.trim()}
+            loading={importing}
+            loadingLabel="Importing…"
+            onClick={importReply}
+            icon={<SiteIcon name="upload" className="h-5 w-5" />}
           >
-            <SiteIcon name="upload" className="h-5 w-5" /> {importing ? "Importing…" : "Import pack"}
-          </button>
+            Import pack
+          </Button>
           <p className="text-sm text-muted">The pack opens in the editor, where anything that needs fixing is flagged.</p>
-        </li>
+        </Step>
       </ol>
     </details>
   );
 }
 
-function Step({ n, title }: { n: number; title: string }) {
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <h3 className="flex items-center gap-3 font-display text-base font-semibold">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-sm text-on-brand" aria-hidden="true">
-        {n}
-      </span>
-      {title}
-    </h3>
+    <li className="flex flex-col gap-3 rounded-[var(--radius-panel)] bg-surface-tint p-4">
+      <h3 className="flex items-center gap-3 font-display text-base font-bold">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm text-on-brand" aria-hidden="true">
+          {n}
+        </span>
+        {title}
+      </h3>
+      {children}
+    </li>
   );
-}
-
-/** Clipboard API where available; falls back for plain-HTTP LAN pages. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fall through to the legacy path
-  }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.setAttribute("readonly", "");
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  }
-  ta.remove();
-  return ok;
 }

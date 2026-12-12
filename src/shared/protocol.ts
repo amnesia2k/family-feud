@@ -72,8 +72,10 @@ export const hostCommandSchema = z.discriminatedUnion("type", [
 export type HostCommand = z.infer<typeof hostCommandSchema>;
 
 export type SystemCommand =
-  /** `name` creates/renames the team; without it the phone rejoins an existing named team. */
-  | { type: "claimTeam"; team: TeamId; name?: string }
+  /** `name` creates/renames the team; without it the phone rejoins an existing named team. `avatar` is its picked look. */
+  | { type: "claimTeam"; team: TeamId; name?: string; avatar?: string }
+  /** A team phone changes its look (the lobby lets it). */
+  | { type: "setAvatar"; team: TeamId; avatar: string }
   | { type: "releaseTeam"; team: TeamId }
   | { type: "fmTimeout" }
   | { type: "clockTimeout" };

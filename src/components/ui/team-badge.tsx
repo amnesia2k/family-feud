@@ -1,4 +1,5 @@
 import { TEAM_STYLE, type TeamSlot } from "./team-palette.ts";
+import { TeamAvatarGlyph } from "./team-avatar.tsx";
 import { TeamShape } from "./team-shape.tsx";
 
 export type TeamBadgeSize = "sm" | "md" | "lg";
@@ -16,10 +17,12 @@ interface TeamBadgeProps {
   size?: TeamBadgeSize;
   /** Highlights the team whose turn it is. */
   active?: boolean;
+  /** The team's picked avatar (shared/avatars.ts), shown before the name. */
+  avatar?: string | null;
 }
 
 /** A team's chip: its colour, its shape and its name, plus the score when given. */
-export function TeamBadge({ slot, name, score, size = "md", active = false }: TeamBadgeProps) {
+export function TeamBadge({ slot, name, score, size = "md", active = false, avatar }: TeamBadgeProps) {
   const team = TEAM_STYLE[slot];
   const s = SIZE[size];
   return (
@@ -28,6 +31,7 @@ export function TeamBadge({ slot, name, score, size = "md", active = false }: Te
       style={{ boxShadow: `0 var(--piece-edge) 0 ${team.edge}` }}
     >
       <TeamShape shape={team.shape} className={`shrink-0 ${s.shape}`} label={`${team.colour} ${team.shape}`} />
+      <TeamAvatarGlyph avatar={avatar} className={`shrink-0 ${s.name}`} />
       <span className={`min-w-0 truncate ${s.name}`}>{name}</span>
       {score !== undefined && <span className={`tabular ml-1 leading-none ${s.score}`}>{score}</span>}
     </span>

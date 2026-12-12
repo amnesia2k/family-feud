@@ -3,7 +3,7 @@
 import { useReverification } from "@clerk/nextjs";
 import type { EmailAddressResource, UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
-import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
 import { checkFilled } from "@/features/auth/form-checks.ts";
 import { withToast } from "./with-toast.ts";

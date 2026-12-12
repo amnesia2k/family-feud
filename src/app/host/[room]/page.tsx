@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/site";
 import { Suspense } from "react";
 import HostConsole from "./host-console.tsx";
 
-export const metadata: Metadata = pageMeta({ title: "Moderator", description: "Moderator controls for this room.", index: false });
+export const metadata: Metadata = pageMeta({ title: "Host console", description: "Run your Survey Says game: reveal answers, mark strikes and move the show on.", index: false });
 
 // Private page that renders behind the host sign-in gate (see host/layout.tsx).
 // instant = false on a layout only covers its own segment, so each nested

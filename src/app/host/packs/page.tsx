@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { useRef } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
-import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { Button, buttonClass } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
@@ -14,7 +14,7 @@ import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { extractJsonObject } from "@/shared/ai-prompt.ts";
 import { api } from "../../../../convex/_generated/api";
-import { AiPackHelper } from "./ai-pack-helper.tsx";
+import { AiPackHelper } from "@/features/packs/ai-pack-helper.tsx";
 
 export default function PacksPage() {
   const router = useRouter();

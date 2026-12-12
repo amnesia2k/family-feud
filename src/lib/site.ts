@@ -13,12 +13,11 @@ export const SITE_KEYWORDS = [
   "party games",
   "wedding games",
   "office party games",
-  "Family Feud",
-  "Family Feud game",
-  "Family Feud online",
-  "Family Feud maker",
-  "play Family Feud with friends",
-  "Family Feud game night",
+  "Survey Says",
+  "survey game online",
+  "survey game maker",
+  "play a survey game with friends",
+  "survey game night",
   "phone buzzer game",
   "survey says game",
   "party game",
@@ -48,33 +47,37 @@ export const PRIVATE_PREFIXES = ["/host/", "/join/", "/display/", "/fixtures", "
 /** Dev-only routes (/dev/*, /fixtures). Never served in production unless SHOW_DEV_ROUTES=1 on a preview deploy. */
 export const showDevRoutes = process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_ROUTES === "1";
 
-/** The generated share card (src/app/opengraph-image.tsx). */
-export const SHARE_IMAGE = {
-  url: "/opengraph-image",
-  width: 1200,
-  height: 630,
-  alt: "Family Feud: host a survey showdown with phone buzzers and a big-screen board",
-};
+// Share images are not set here: each route folder has its own
+// opengraph-image.tsx (features/share-card), and Next adds the nearest one to
+// the page. X reads og:image when there is no twitter:image.
 
 /** Open Graph + Twitter tags for an indexable page. */
 export function shareTags(path: string, title: string, description: string): Pick<Metadata, "alternates" | "openGraph" | "twitter"> {
   return {
     alternates: { canonical: path },
-    openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", url: path, title, description, images: [SHARE_IMAGE] },
-    twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE.url] },
+    openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", url: path, title, description },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
 /**
  * Metadata for one page. Titles are absolute so nested layouts can't drop the
  * site-name suffix, and child openGraph/twitter objects replace the parent's,
- * so each page states its own. Private pages clear the inherited canonical and
- * share tags so they never point search engines at another page.
+ * so each page states its own. Private pages are kept out of search and drop
+ * the inherited canonical, but keep their own title and card: an invite link
+ * pasted in a group chat should still preview as an invite.
  */
 export function pageMeta({ title, description, path, index = true }: { title: string; description: string; path?: string; index?: boolean }): Metadata {
   const full = `${title} · ${SITE_NAME}`;
   if (!index || path === undefined) {
-    return { title: { absolute: full }, description, robots: { index: false, follow: false }, alternates: null, openGraph: null, twitter: null };
+    return {
+      title: { absolute: full },
+      description,
+      robots: { index: false, follow: false },
+      alternates: null,
+      openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", title: full, description },
+      twitter: { card: "summary_large_image", title: full, description },
+    };
   }
   return { title: { absolute: full }, description, ...shareTags(path, full, description) };
 }

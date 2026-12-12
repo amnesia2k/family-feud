@@ -59,6 +59,8 @@ export interface TeamState {
   claimed: boolean;
   /** False until a team chooses its name on the join screen. Missing on old saves = named. */
   named?: boolean;
+  /** The look the team picked on its phone (an id from shared/avatars.ts). Missing = none yet. */
+  avatar?: string;
 }
 
 export interface FaceoffAttempt {

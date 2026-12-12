@@ -69,14 +69,19 @@ the guide for the stack you are touching.
     `paper`, `ink`, `muted`, `line`, `strike` and the `on-*` text tokens
     (`text-on-brand` on `bg-brand`, `text-on-accent`, `text-on-stage`), never
     raw hex or `text-white`. `globals.css` defines them for both palettes
-    (Felt & Coral, Midnight & Mint) in light and dark. The host's look
+    (Midnight & Mint, the default, and Felt & Coral) in light and dark.
+    Always pair text with the `on-*` token of the surface it sits on (white
+    text on `strike` in the TV uses `strike-solid`), and check every new pair
+    reads in all four palette/mode combinations: some `on-*` tokens are dark
+    in one mode and white in another. The host's look
     (heading font, text font, palette) is saved on their `users` row
     (`users.setLook`), returned by every room query as `look`, and applied
     with `useApplyLook` (`src/features/theme/`), so the TV and guests' phones
     match. Light/dark is per device (`localStorage`, never the account):
     put `<ModeToggle />` on every new screen.
   - **UI pieces come from `src/components/ui/`** (button, chip, team badge,
-    avatar, room code, score counter, timer ring, field, empty state): typed
+    avatar, avatar picker, room code, score counter, timer ring, field, empty state,
+    confirm dialog, select, modal): typed
     variant maps, no cva. Teams use the 8-slot palette with a shape each
     (`team-palette.ts`), never colour alone. Every new component goes on the
     dev-only `/dev/components` gallery in the same change. Motion uses the

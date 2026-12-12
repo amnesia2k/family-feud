@@ -19,7 +19,7 @@ export const joinInfo = query({
     const room = await getRoomByCode(ctx, code);
     if (!room) return null;
     const s = room.state;
-    const team = (t: TeamId) => ({ name: s.teams[t].name, claimed: s.teams[t].claimed, named: s.teams[t].named !== false });
+    const team = (t: TeamId) => ({ name: s.teams[t].name, claimed: s.teams[t].claimed, named: s.teams[t].named !== false, avatar: s.teams[t].avatar ?? null });
     return {
       roomId: room._id,
       code: s.code,
@@ -42,9 +42,11 @@ export const claim = mutation({
     code: v.string(),
     team: v.optional(teamArg),
     name: v.optional(v.string()),
+    /** The team's picked look (shared/avatars.ts); the engine checks it. */
+    avatar: v.optional(v.string()),
     token: v.optional(v.string()),
   },
-  handler: async (ctx, { code, team, name, token }) => {
+  handler: async (ctx, { code, team, name, avatar, token }) => {
     const room = await getRoomByCode(ctx, code);
     if (!room) fail(ErrorCode.roomNotFound, "No game with that code.");
     if (team === undefined && name === undefined) fail(ErrorCode.invalidInput, "Enter your team name.");
@@ -60,7 +62,7 @@ export const claim = mutation({
 
     let last: Ack | null = null;
     for (const t of candidates) {
-      const ack = await runCommand(ctx, room, { role: "system" }, { type: "claimTeam", team: t, name });
+      const ack = await runCommand(ctx, room, { role: "system" }, { type: "claimTeam", team: t, name, avatar });
       if (ack.ok) {
         const raw = newToken();
         await replaceSession(ctx, room._id, t, await sha256Hex(raw));
@@ -69,6 +71,7 @@ export const claim = mutation({
       last = ack;
       if (ack.code !== "taken" && ack.code !== "rejoin") break;
     }
+    if (last?.code === "avatarTaken") return { ok: false as const, error: last.error, code: "avatarTaken" };
     if (last?.code === "taken") return { ok: false as const, error: "Both team slots were just taken. This game is full.", code: "full" };
     return { ok: false as const, error: last?.error ?? "Could not join.", code: last?.code ?? "invalid" };
   },
@@ -100,6 +103,17 @@ export const view = query({
     const team = await teamForToken(ctx, roomId, token);
     if (!team) return { status: "revoked" as const };
     return { status: "ok" as const, view: teamView(room.state, await roomPresence(ctx, roomId), team), look: await roomLook(ctx, room) };
+  },
+});
+
+/** A team phone changes its look. Only the phone holding the slot can. */
+export const setAvatar = mutation({
+  args: { roomId: v.id("rooms"), token: v.string(), avatar: v.string() },
+  handler: async (ctx, { roomId, token, avatar }): Promise<Ack> => {
+    const room = await getRoom(ctx, roomId);
+    const team = await teamForToken(ctx, roomId, token);
+    if (!team) return { ok: false, error: "This phone no longer holds a team slot.", code: "forbidden" };
+    return runCommand(ctx, room, { role: "system" }, { type: "setAvatar", team, avatar });
   },
 });
 

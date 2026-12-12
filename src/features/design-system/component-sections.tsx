@@ -5,10 +5,13 @@ import { SiteIcon } from "@/components/site-icon";
 import { Avatar } from "@/components/ui/avatar.tsx";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
+import { Modal } from "@/components/ui/modal.tsx";
 import { Field, fieldDescribedBy } from "@/components/ui/field.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
+import { Select, type SelectOption } from "@/components/ui/select.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TEAM_SLOTS } from "@/components/ui/team-palette.ts";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
@@ -16,6 +19,12 @@ import { GallerySection, Specimen } from "./gallery-layout.tsx";
 
 const VARIANTS: ButtonVariant[] = ["primary", "accent", "secondary", "danger", "ghost"];
 const SIZES: ButtonSize[] = ["sm", "md", "lg"];
+const ROUND_OPTIONS: SelectOption<"3" | "4" | "5" | "6">[] = [
+  { value: "3", label: "3 rounds", hint: "About 15 minutes" },
+  { value: "4", label: "4 rounds", badge: "Default" },
+  { value: "5", label: "5 rounds" },
+  { value: "6", label: "6 rounds", hint: "Needs a pack with 6 questions", disabled: true },
+];
 const TEAM_NAMES = ["The Jollof Squad", "Aunties United", "Groomsmen", "Bridesmaids", "Uncle Tunde's Table", "Office Legends", "Cousins", "The Late Arrivals"];
 
 export function ButtonsSection() {
@@ -122,6 +131,20 @@ export function GamePiecesSection() {
 }
 
 export function FormsSection() {
+  const [rounds, setRounds] = useState<"3" | "4" | "5" | "6">("4");
+  const [confirm, confirmDialog] = useConfirm();
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  async function ask(tone: "danger" | "primary") {
+    const ok = await confirm(
+      tone === "danger"
+        ? { title: "Delete this pack?", body: "Its questions go with it. This can't be undone.", confirmLabel: "Delete pack" }
+        : { title: "Start the next round?", body: "The board clears and the face-off begins.", confirmLabel: "Start round", tone: "primary" },
+    );
+    setAnswer(ok ? "Confirmed" : "Cancelled");
+  }
+
   return (
     <GallerySection id="forms" title="Forms and empty states" intro="Every input has a label. Form problems go to a toast; an inline error is for a field that must stay marked.">
       <div className="grid gap-4 md:grid-cols-2">
@@ -140,6 +163,41 @@ export function FormsSection() {
           </div>
         </Specimen>
       </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Specimen label="Dropdown (select-only combobox: arrows, Home/End, type to jump)">
+          <div className="w-full">
+            <label className="label" htmlFor="dk-rounds">
+              Rounds
+            </label>
+            <Select id="dk-rounds" value={rounds} options={ROUND_OPTIONS} onChange={setRounds} />
+          </div>
+        </Specimen>
+        <Specimen label={`Confirm dialog (replaces window.confirm)${answer ? `: ${answer}` : ""}`}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="danger" onClick={() => void ask("danger")}>
+              Delete pack…
+            </Button>
+            <Button variant="secondary" onClick={() => void ask("primary")}>
+              Start round…
+            </Button>
+          </div>
+          {confirmDialog}
+        </Specimen>
+      </div>
+      <Specimen label="Modal (long content: a game's rules). Escape, the backdrop or the close button shuts it.">
+        <Button variant="secondary" onClick={() => setModalOpen(true)}>
+          Open the modal
+        </Button>
+        <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="How to play Survey Says" eyebrow="Rules">
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 12 }, (_, i) => (
+              <p key={i} className="text-pretty text-muted">
+                Chapter {i + 1}. Long rules scroll inside the panel while the header and its close button stay put.
+              </p>
+            ))}
+          </div>
+        </Modal>
+      </Specimen>
       <Specimen label="Empty state">
         <div className="w-full">
           <EmptyState icon="book" title="No packs yet" body="Make your own questions, or start from the built-in House Party Starter." action={<Button icon={<SiteIcon name="plus" className="h-5 w-5" />}>Create a pack</Button>} />

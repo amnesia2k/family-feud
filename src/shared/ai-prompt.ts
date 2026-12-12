@@ -117,7 +117,7 @@ export function buildAiPackPrompt(opts: AiPromptOptions = {}): string {
     ? `The example has one question per section, each with ${A} answers; yours needs the full question counts above.`
     : `The example has one main question with ${A} answers; yours needs all ${main} questions.`;
 
-  return `Create a question pack for a Family Feud-style survey game ("We surveyed 100 people...").
+  return `Create a question pack for Survey Says, a team survey game in the style of TV's Family Feud ("We surveyed 100 people...").
 
 TOPICS: ${topics}
 ${notes ? `AUDIENCE AND NOTES: ${notes}\n` : ""}

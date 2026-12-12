@@ -3,62 +3,78 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SiteIcon } from "@/components/site-icon";
-import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
+import { notify } from "@/components/toast.tsx";
+import { buttonClass } from "@/components/ui/button.tsx";
+import { CodeTilesInput } from "@/components/ui/code-tiles-input.tsx";
+import { PhoneShell } from "@/components/ui/phone-shell.tsx";
+
+/** Room codes are 5 characters (ROOM_CODE_LENGTH in convex/model/tokens.ts). */
+const CODE_LENGTH = 5;
+/** Matches the claim mutation's name limit, so a typed name is never cut short there. */
+const TEAM_NAME_MAX = 30;
 
 export default function JoinPage() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [team, setTeam] = useState("");
+
   return (
-    <main className="auth-page">
-      <ModeToggle className="mode-toggle-floating" />
+    <PhoneShell>
       <form
-        className="auth-card"
+        noValidate
+        className="flex w-full flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           const c = code.trim().toUpperCase();
-          if (!c) return;
+          if (c.length !== CODE_LENGTH) {
+            notify.warning("Check the room code", { description: `It's the ${CODE_LENGTH} letters on the TV.`, id: "join-code" });
+            return;
+          }
           const name = team.trim();
           router.push(`/join/${encodeURIComponent(c)}${name ? `?team=${encodeURIComponent(name)}` : ""}`);
         }}
       >
-        <div className="auth-card-head">
-          <SiteIcon name="game" />
-          <h1>Join Game</h1>
-          <p>Enter your team name and room code to join the fun!</p>
+        <div className="text-center">
+          <h1 className="font-display text-4xl leading-tight font-bold text-balance">Join the game</h1>
+          <p id="room-code-hint" className="mt-1 text-lg text-muted">
+            Type the {CODE_LENGTH} letters on the TV.
+          </p>
         </div>
-        <div>
-          <label className="label" htmlFor="team">
-            Team name
-          </label>
-          <input id="team" className="input" value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Enter your team name" maxLength={30} autoComplete="off" />
-        </div>
-        <div>
-          <label className="label" htmlFor="code">
+
+        <div className="flex flex-col items-center gap-2">
+          <label htmlFor="room-code" className="sr-only">
             Room code
           </label>
+          <CodeTilesInput id="room-code" value={code} onChange={setCode} length={CODE_LENGTH} describedBy="room-code-hint" autoFocus />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="team" className="label">
+            Team name <span className="font-normal text-muted">(optional, you can add it next)</span>
+          </label>
           <input
-            id="code"
-            className="input font-mono font-semibold tracking-[0.2em] uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, "").slice(0, 8))}
-            placeholder="Enter room code"
-            autoCapitalize="characters"
+            id="team"
+            className="input min-h-14 border-2 text-lg font-semibold"
+            value={team}
+            onChange={(e) => setTeam(e.target.value)}
+            placeholder="The Smiths"
+            maxLength={TEAM_NAME_MAX}
             autoComplete="off"
+            enterKeyHint="go"
           />
         </div>
-        <button className="btn-primary w-full text-lg" disabled={code.trim().length < 4}>
-          <SiteIcon name="users" className="h-5 w-5" /> Join Game
+
+        <button type="submit" className={buttonClass("primary", "lg", "w-full")}>
+          Join game
         </button>
-        <div className="auth-divider" />
-        <p className="flex items-center justify-center gap-2 text-muted">
-          <SiteIcon name="crown" className="h-4 w-4" /> Want to host your own game?
-        </p>
-        <Link href="/host" className="btn-secondary -mt-2 w-full">
-          Create Game
-        </Link>
       </form>
-    </main>
+
+      <div className="mt-8 flex flex-col items-center gap-2 border-t-2 border-dashed border-line pt-6 text-center">
+        <p className="text-muted">Want to host your own game?</p>
+        <Link href="/host" className={buttonClass("secondary", "md", "w-full")}>
+          Create a game
+        </Link>
+      </div>
+    </PhoneShell>
   );
 }

@@ -15,8 +15,21 @@ function isHostPage(req: NextRequest): boolean {
   return path === "/host" || path.startsWith("/host/");
 }
 
+/**
+ * Share cards (opengraph-image) and the link-preview bots that fetch them
+ * skip the redirect, so a host link pasted in a chat previews as its own
+ * screen (Survey Says, packs) instead of the sign-in page. Safe for the same
+ * reason as above: the page shell holds no data, Convex does the checking.
+ */
+const PREVIEW_BOT = /facebookexternalhit|facebot|twitterbot|whatsapp|slackbot|linkedinbot|discordbot|telegrambot|skypeuripreview|applebot|iframely|embedly|pinterest/i;
+
+function isSharePreview(req: NextRequest): boolean {
+  if (req.nextUrl.pathname.endsWith("/opengraph-image")) return true;
+  return PREVIEW_BOT.test(req.headers.get("user-agent") ?? "");
+}
+
 export default clerkMiddleware(async (auth, req) => {
-  if (!isHostPage(req)) return;
+  if (!isHostPage(req) || isSharePreview(req)) return;
   const { userId } = await auth();
   if (userId) return;
   // A same-site path, so the sign-in form's redirect check accepts it and the

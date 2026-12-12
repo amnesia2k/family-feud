@@ -2,6 +2,7 @@
 // new state or a rejection. No I/O, no randomness, no clocks of its own, so
 // every transition is reproducible in tests and after a server restart.
 
+import { isAvatarId } from "./avatars.ts";
 import { matchAnswer, normalizeAnswer, snapshotPack } from "./pack.ts";
 import type { Actor, Command } from "./protocol.ts";
 import { DEFAULT_RULES, RULES, type GameRules, packFitsRules, potValue } from "./rules.ts";
@@ -335,7 +336,7 @@ export function applyCommand(
 }
 
 function authorize(actor: Actor, cmd: Command) {
-  const system = ["claimTeam", "releaseTeam", "fmTimeout", "clockTimeout"];
+  const system = ["claimTeam", "setAvatar", "releaseTeam", "fmTimeout", "clockTimeout"];
   if (cmd.type === "buzz") {
     if (actor.role !== "team") fail("Only team phones can buzz.", "forbidden");
   } else if (system.includes(cmd.type)) {
@@ -360,8 +361,13 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
       } else if (!isNamed) {
         fail("Enter your team name to join.", "name");
       }
+      if (cmd.avatar !== undefined) slot.avatar = validAvatar(s, cmd.team, cmd.avatar);
       slot.claimed = true;
       log(s, `${slot.name} joined.`);
+      return;
+    }
+    case "setAvatar": {
+      s.teams[cmd.team].avatar = validAvatar(s, cmd.team, cmd.avatar);
       return;
     }
     case "renameTeam": {
@@ -899,6 +905,14 @@ function handle(s: GameState, actor: Actor, cmd: Command, now: number) {
 }
 
 /** Trims and checks a team name: 1–30 characters, different from the other team. */
+/** A team's picked look: one we offer, and not the other team's, so the TV can tell them apart. */
+function validAvatar(s: GameState, team: TeamId, avatar: string): string {
+  if (!isAvatarId(avatar)) fail("Pick one of the team looks.", "invalid");
+  const other = team === "A" ? "B" : "A";
+  if (s.teams[other].avatar === avatar) fail(`${s.teams[other].name} already picked that one.`, "avatarTaken");
+  return avatar;
+}
+
 function validTeamName(s: GameState, team: TeamId, raw: string): string {
   const name = raw.replace(/\s+/g, " ").trim();
   if (!name) fail("Enter a team name.", "name");

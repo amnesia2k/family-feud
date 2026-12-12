@@ -21,8 +21,8 @@ const host = (s: GameState, ...cmds: Command[]) => cmds.reduce((acc, c) => apply
 function game(pack: Pack = STARTER_PACK, names: [string, string] = ["Lions", "Tigers"], claim = true) {
   let s = createGame({ roomId: "fixture", code: "K7QPM", pack, teamNames: names, prize: "Pizza night", now: 0 });
   if (claim) {
-    s = apply(s, SYS, { type: "claimTeam", team: "A" });
-    s = apply(s, SYS, { type: "claimTeam", team: "B" });
+    s = apply(s, SYS, { type: "claimTeam", team: "A", avatar: "lion" });
+    s = apply(s, SYS, { type: "claimTeam", team: "B", avatar: "tiger" });
   }
   return s;
 }
@@ -110,7 +110,7 @@ export function displayFixtures(): DisplayFixture[] {
 
   const open = createGame({ roomId: "fixture", code: "K7QPM", pack: STARTER_PACK, prize: "Pizza night", now: 0 });
   add("lobby-waiting", "Lobby: no teams yet", open, 0, { A: false, B: false, display: true });
-  add("lobby-one", "Lobby: one team joined", apply(open, SYS, { type: "claimTeam", team: "A", name: "Lions" }), 0, { A: true, B: false, display: true });
+  add("lobby-one", "Lobby: one team joined", apply(open, SYS, { type: "claimTeam", team: "A", name: "Lions", avatar: "lion" }), 0, { A: true, B: false, display: true });
   add("lobby-ready", "Lobby: both connected", game(), 0, ALL);
   add("lobby-long", "Lobby: long team names", game(STARTER_PACK, ["The Extremely Competitive Okonkwo Family", "Grandma's Favourite Grandchildren"]));
 
