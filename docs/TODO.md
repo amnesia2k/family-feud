@@ -3,10 +3,8 @@
 The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they land. Each milestone's exit criteria are in the plan.
 
 ## M0. Baseline and setup
-- [ ] Run `bun run test`, `bun run type-check` and `bun run lint`; fix anything red
+- [x] Run `bun run test`, `bun run type-check` and `bun run lint`; fix anything red
 - [ ] List engine/integration coverage gaps (reconnects, duplicate actions, timers after restart)
-- [ ] Document production: data dir, volume, backup schedule, logs, restore steps (extend `deploy.md`)
-- [ ] Back up the production `game.sqlite` and test restoring it locally
 - [ ] Check current Clerk and Convex pricing and free-tier limits; note them in the plan
 - [x] Create a Clerk dev application (`party-game`, `app_3NLINc642FgqfVwyySBYHw6yhjQ`): first and last name (both required), username (required; sign-in with email or username), email + password with email-code verification, Google on Clerk's shared dev credentials
 - [x] Create a Convex dev project (`party-game`, EU West)
@@ -14,7 +12,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [ ] Connect the Convex MCP server in Claude Code and confirm `status` works
 - [x] Copy the playbook docs in and fill in "This project" in `AGENTS.md`
 - [x] Decide D1: email + password and Google
-- [ ] Decide D2 (data to migrate) and D3 (hosting)
+- [x] Decide D2 (no data migrates) and D3 (Vercel)
 
 ## M1. Convex backend for Family Feud
 - [x] `bun add convex`, run `bunx convex dev`, add `convex/` to the repo
@@ -50,10 +48,10 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Protect host routes in `src/proxy.ts` (plain path check; Convex does the real access checks)
 - [x] Custom page: sign up (first/last name, username, email, password + confirm → email code → `finalize`; Google sign-ups pick a username on `/sign-up`)
 - [x] Custom page: sign in (`useSignIn` → `password` → email code for `needs_second_factor` / `needs_client_trust` → `finalize`)
-- [ ] Custom page: forgot / reset password
+- [x] Custom page: forgot / reset password (`/forgot-password`: email or username → email code → new password → signed in)
 - [x] Custom Google OAuth button + `/sso-callback`
 - [x] Account control in the host top bar: sign in link, or name + sign out (`user-menu.tsx`)
-- [ ] Profile/settings page (`useUser`, `useClerk`): name, email, password, connected Google account
+- [x] Profile/settings page (`/host/account`): name and username, emails (add, confirm by code, make main, remove), password (change, or set one for Google sign-ups), connect/disconnect Google; our own "confirm it's you" dialog for Clerk's reverification
 - [x] Field errors from `errors.fields.*`; disable buttons during `fetchStatus === 'fetching'`
 - [ ] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
 - [x] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId` (a `users` row)

@@ -9,6 +9,7 @@ import { UserMenu } from "@/features/auth/user-menu.tsx";
 const NAV = [
   { href: "/host", label: "Host a game", icon: "home", exact: true },
   { href: "/host/packs", label: "Question packs", icon: "book" },
+  { href: "/host/account", label: "Your account", icon: "key" },
   { href: "/join", label: "Join a game", icon: "users" },
   { href: "/how-to-play", label: "How to play", icon: "help" },
 ];

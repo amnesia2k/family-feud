@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
+import { MIN_PASSWORD_LENGTH } from "./password-rules.ts";
 import { GoogleButton } from "./google-button.tsx";
 import { safeRedirect } from "./redirect-target.ts";
 import { useFinishAuth } from "./use-finish-auth.ts";
@@ -159,7 +160,16 @@ export function SignUpForm() {
         <Field id="email" label="Email" type="email" value={email} onValue={setEmail} error={errors.fields.emailAddress} autoComplete="email" />
       </div>
       <div className="auth-field-row">
-        <Field id="password" label="Password" type="password" value={password} onValue={setPassword} error={errors.fields.password} autoComplete="new-password" />
+        <Field
+          id="password"
+          label={`Password (at least ${MIN_PASSWORD_LENGTH} characters)`}
+          type="password"
+          value={password}
+          onValue={setPassword}
+          error={errors.fields.password}
+          autoComplete="new-password"
+          minLength={MIN_PASSWORD_LENGTH}
+        />
         <Field
           id="confirm-password"
           label="Confirm password"
