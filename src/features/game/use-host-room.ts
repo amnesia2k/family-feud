@@ -1,0 +1,34 @@
+"use client";
+
+import { useMutation, useQuery } from "convex/react";
+import { useCallback } from "react";
+import { actionId } from "@/lib/client.ts";
+import type { Ack, HostCommand } from "@/shared/protocol.ts";
+import type { TeamId } from "@/shared/types.ts";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { toAck } from "./to-ack.ts";
+import { useOnline } from "./use-online.ts";
+import { useServerTime } from "./use-server-time.ts";
+
+/**
+ * The host console's live room: the full view (hidden answers included),
+ * plus commands. `result` is undefined while loading, then a status:
+ * ok, signedOut, notFound or forbidden.
+ */
+export function useHostRoom(roomId: string) {
+  const result = useQuery(api.rooms.hostRoom, { roomId });
+  const command = useMutation(api.rooms.command);
+  const releaseTeam = useMutation(api.rooms.releaseTeam);
+  const online = useOnline();
+  const serverNow = useServerTime();
+  const id = roomId as Id<"rooms">;
+
+  const send = useCallback(
+    (cmd: HostCommand, stageId: number): Promise<Ack> => toAck(command({ roomId: id, actionId: actionId(), stageId, command: cmd })),
+    [command, id],
+  );
+  const release = useCallback((team: TeamId): Promise<Ack> => toAck(releaseTeam({ roomId: id, team })), [releaseTeam, id]);
+
+  return { result, online, send, release, serverNow };
+}

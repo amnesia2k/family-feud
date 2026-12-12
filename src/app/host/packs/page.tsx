@@ -2,48 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useRef, useState } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { SiteIcon } from "@/components/site-icon";
-import { api } from "@/lib/client.ts";
+import { errorMessage } from "@/features/game/to-ack.ts";
 import { extractJsonObject } from "@/shared/ai-prompt.ts";
-import type { Pack } from "@/shared/types.ts";
+import { api } from "../../../../convex/_generated/api";
 import { AiPackHelper } from "./ai-pack-helper.tsx";
-
-interface PackSummary {
-  id: string;
-  name: string;
-  builtIn: boolean;
-  practice: boolean;
-  playable: boolean;
-  errors: number;
-  updatedAt: number;
-}
 
 export default function PacksPage() {
   const router = useRouter();
-  const [packs, setPacks] = useState<PackSummary[] | null>(null);
+  const packs = useQuery(api.packs.list);
+  const createPack = useMutation(api.packs.create);
+  const removePack = useMutation(api.packs.remove);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirm, confirmDialog] = useConfirm();
 
-  const load = () =>
-    api<{ packs: PackSummary[] }>("/api/host/packs").then(
-      (r) => setPacks(r.packs),
-      (e: Error) => setError(e.message),
-    );
-  useEffect(() => {
-    void load();
-  }, []);
-
-  async function create(body: unknown) {
+  async function create(from: Parameters<typeof createPack>[0]["from"]) {
     setError(null);
     try {
-      const r = await api<{ pack: Pack }>("/api/host/packs", { method: "POST", body });
+      const r = await createPack({ from });
       router.push(`/host/packs/${r.pack.id}`);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e, "Couldn't create the pack. Check the connection and try again."));
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
@@ -62,7 +46,7 @@ export default function PacksPage() {
 
   return (
     <AppShell>
-      <PageTitle title="Question packs" subtitle="Packs live on this phone. A game freezes a copy when its room is created, so later edits never change a running game." />
+      <PageTitle title="Question packs" subtitle="Packs are saved to your host account. A game freezes a copy when its room is created, so later edits never change a running game." />
       {error && (
         <p className="alert-error" role="alert">
           <SiteIcon name="alert" /> {error}
@@ -152,8 +136,7 @@ export default function PacksPage() {
                           confirmLabel: "Delete",
                         });
                         if (!ok) return;
-                        await api(`/api/host/packs/${p.id}`, { method: "DELETE" });
-                        void load();
+                        await removePack({ id: p.id });
                       }}
                     >
                       <SiteIcon name="trash" /> Delete

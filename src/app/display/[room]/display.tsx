@@ -1,36 +1,31 @@
 "use client";
 
 import { use, useEffect, useRef, useState } from "react";
-import { DisplayStage, type JoinInfo } from "@/components/display-stage.tsx";
-import { api, useGameSocket, useServerClock } from "@/lib/client.ts";
+import { DisplayStage } from "@/components/display-stage.tsx";
+import { useDisplayRoom } from "@/features/game/use-display-room.ts";
+import { useJoinLink } from "@/features/game/use-join-link.ts";
+import { useServerClock } from "@/lib/client.ts";
 import { armAudio, audioRunning, playCue, unlockAudio } from "@/lib/sound.ts";
 import type { Cue } from "@/shared/types.ts";
 import type { PublicView } from "@/shared/views.ts";
 
 export default function Display({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
-  const { view, status, denial, serverNow } = useGameSocket<PublicView>("display", room, (v) => v.revision);
+  const { result, online, serverNow } = useDisplayRoom(room);
+  const view: PublicView | null = result?.status === "ok" ? result.view : null;
   // Sound is on by default; the Mute button turns it off.
   const [soundOn, setSoundOn] = useState(true);
   const [audioReady, setAudioReady] = useState(false);
-  const [join, setJoin] = useState<JoinInfo | null>(null);
   const cue = useCueEffects(view?.cue ?? null, soundOn);
   const now = useServerClock(view?.fastMoney?.status === "running" || view?.clock?.deadline != null, serverNow);
 
   // Browsers hold audio until the first tap or key press; unlock it then.
   useEffect(() => armAudio(() => setAudioReady(audioRunning())), []);
 
-  useEffect(() => {
-    api<JoinInfo>(`/api/display/${room}/join`).then(setJoin, () => setJoin(null));
-  }, [room]);
+  const join = useJoinLink(view?.code);
 
-  if (status === "denied") {
-    return (
-      <Message
-        title="Board link not found"
-        body={denial === "room-not-found" ? "Copy the board link again from the moderator's phone." : "This link is not valid."}
-      />
-    );
+  if (result?.status === "notFound") {
+    return <Message title="Board link not found" body="Copy the board link again from the moderator's phone." />;
   }
   if (!view) return <Message title="Connecting…" body="Opening the board." />;
 
@@ -45,7 +40,7 @@ export default function Display({ params }: { params: Promise<{ room: string }> 
           unlockAudio();
           setSoundOn((on) => !on);
         }}
-        reconnecting={status !== "online"}
+        reconnecting={!online}
       />
     </main>
   );

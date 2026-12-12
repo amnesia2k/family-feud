@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { RequireHost } from "@/features/auth/require-host.tsx";
 import { pageMeta } from "@/lib/site";
 
 // /host is a client page, so its metadata lives here. Rooms and pack screens
@@ -11,5 +12,5 @@ export const metadata: Metadata = pageMeta({
 });
 
 export default function HostLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <RequireHost>{children}</RequireHost>;
 }

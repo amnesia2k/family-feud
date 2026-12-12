@@ -2,106 +2,75 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useState, useSyncExternalStore } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { RulesEditor } from "@/components/rules-editor.tsx";
 import { Select } from "@/components/select.tsx";
 import { SiteIcon } from "@/components/site-icon";
-import { api } from "@/lib/client.ts";
+import { errorMessage } from "@/features/game/to-ack.ts";
 import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/shared/rules.ts";
+import { api } from "../../../convex/_generated/api";
 
 /** The moderator's last-used rules, remembered on this device. */
 const RULES_KEY = "ff:last-rules";
 
-interface PackSummary {
-  id: string;
-  name: string;
-  builtIn: boolean;
-  practice: boolean;
-  playable: boolean;
-  errors: number;
-  mainQuestions: number;
-}
-interface RoomSummary {
-  id: string;
-  code: string;
-  stage: string;
-  teams: [string, string];
-  scores: [number, number];
-  packName: string;
-  updatedAt: number;
+const noopSubscribe = () => () => {};
+
+/** The raw saved rules: a string, so React can compare snapshots cheaply. */
+function readSavedRules(): string | null {
+  try {
+    return localStorage.getItem(RULES_KEY);
+  } catch {
+    return null; // storage unavailable
+  }
 }
 
-function savedRules(): GameRules | null {
+function savedRules(raw: string | null): GameRules | null {
   try {
-    const raw = localStorage.getItem(RULES_KEY);
     const parsed = raw ? parseRules(JSON.parse(raw)) : null;
     return parsed && "rules" in parsed ? parsed.rules : null;
   } catch {
-    return null; // storage unavailable or old data: keep the defaults
+    return null; // old or damaged data: keep the defaults
   }
 }
 
 export default function HostHome() {
   const router = useRouter();
-  const [session, setSession] = useState<{ rooms: RoomSummary[]; packs: PackSummary[] } | null>(null);
+  const rooms = useQuery(api.rooms.mine);
+  const packs = useQuery(api.packs.list);
+  const createRoom = useMutation(api.rooms.create);
   const [error, setError] = useState<string | null>(null);
-  const [packId, setPackId] = useState("");
+  const [chosenPack, setChosenPack] = useState("");
   const [prize, setPrize] = useState("");
   const [busy, setBusy] = useState(false);
-  const [recover, setRecover] = useState({ code: "", recoveryCode: "" });
-  const [rules, setRules] = useState<GameRules>(DEFAULT_RULES);
+  // The host's edits win; until then, the rules they used last time here.
+  const [editedRules, setRules] = useState<GameRules | null>(null);
+  const lastRules = useSyncExternalStore(noopSubscribe, readSavedRules, () => null);
+  const rules = editedRules ?? savedRules(lastRules) ?? DEFAULT_RULES;
+  // Until the host picks one, preselect the first pack that can start a game.
+  const packId = chosenPack || packs?.find((p) => p.playable)?.id || "";
 
-  useEffect(() => {
-    api<{ rooms: RoomSummary[]; packs: PackSummary[] }>("/api/host/session").then(
-      (s) => {
-        setSession(s);
-        setPackId((p) => p || s.packs.find((x) => x.playable)?.id || "");
-        const saved = savedRules();
-        if (saved) setRules(saved);
-      },
-      (e: Error) => setError(e.message),
-    );
-  }, []);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ roomId: string; code: string; recoveryCode: string }>("/api/host/rooms", {
-        method: "POST",
-        body: { packId, prize, rules },
-      });
+      const r = await createRoom({ packId, prize, rules });
       try {
         localStorage.setItem(RULES_KEY, JSON.stringify(rules));
       } catch {
         /* storage unavailable */
       }
-      try {
-        sessionStorage.setItem(`recovery:${r.roomId}`, r.recoveryCode);
-      } catch {
-        /* storage unavailable: the console still works */
-      }
       router.push(`/host/${r.roomId}`);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err, "Couldn't create the room. Check the connection and try again."));
       setBusy(false);
     }
   }
 
-  async function doRecover(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const r = await api<{ roomId: string }>("/api/host/recover", { method: "POST", body: recover });
-      router.push(`/host/${r.roomId}`);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  const selected = session?.packs.find((p) => p.id === packId);
+  const selected = packs?.find((p) => p.id === packId);
   const misfit = selected ? packFitsRules(selected.mainQuestions, rules) : null;
 
   return (
@@ -144,10 +113,10 @@ export default function HostHome() {
           <Select
             id="pack"
             value={packId}
-            onChange={setPackId}
-            placeholder={session ? "No packs yet" : "Loading packs…"}
-            disabled={!session}
-            options={(session?.packs ?? []).map((p) => ({
+            onChange={setChosenPack}
+            placeholder={packs ? "No packs yet" : "Loading packs…"}
+            disabled={!packs}
+            options={(packs ?? []).map((p) => ({
               value: p.id,
               label: p.name,
               badge: p.builtIn ? "Built-in" : undefined,
@@ -170,10 +139,10 @@ export default function HostHome() {
         </button>
       </form>
 
-      {session && session.rooms.length > 0 && (
+      {rooms && rooms.length > 0 && (
         <section className="panel flex flex-col gap-3">
           <h2>Your rooms</h2>
-          {session.rooms.map((r) => (
+          {rooms.map((r) => (
             <Link
               key={r.id}
               href={`/host/${r.id}`}
@@ -196,30 +165,6 @@ export default function HostHome() {
         </section>
       )}
 
-      <form onSubmit={doRecover} className="panel flex flex-col gap-4">
-        <div className="flex items-center gap-4">
-          <span className="panel-icon panel-icon-gold" aria-hidden="true">
-            <SiteIcon name="key" />
-          </span>
-          <div>
-            <h2 className="panel-heading-sm">Recover a room on this phone</h2>
-            <p className="text-sm text-muted">Lost the moderator phone? Enter the room code and the recovery code shown when the room was created.</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <input className="input uppercase" aria-label="Room code" placeholder="Room code" value={recover.code} onChange={(e) => setRecover({ ...recover, code: e.target.value })} />
-          <input
-            className="input uppercase"
-            aria-label="Recovery code"
-            placeholder="Recovery code"
-            value={recover.recoveryCode}
-            onChange={(e) => setRecover({ ...recover, recoveryCode: e.target.value })}
-          />
-        </div>
-        <button className="btn-secondary" disabled={!recover.code || !recover.recoveryCode}>
-          Recover
-        </button>
-      </form>
     </AppShell>
   );
 }

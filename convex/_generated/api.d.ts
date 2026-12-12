@@ -8,9 +8,22 @@
  * @module
  */
 
-import type * as hosts from "../hosts.js";
+import type * as crons from "../crons.js";
+import type * as http from "../http.js";
 import type * as model_auth from "../model/auth.js";
 import type * as model_errors from "../model/errors.js";
+import type * as model_packs from "../model/packs.js";
+import type * as model_rooms from "../model/rooms.js";
+import type * as model_tokens from "../model/tokens.js";
+import type * as model_users from "../model/users.js";
+import type * as model_validators from "../model/validators.js";
+import type * as model_webhooks from "../model/webhooks.js";
+import type * as packs from "../packs.js";
+import type * as presence from "../presence.js";
+import type * as rooms from "../rooms.js";
+import type * as teams from "../teams.js";
+import type * as time from "../time.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -19,9 +32,22 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  hosts: typeof hosts;
+  crons: typeof crons;
+  http: typeof http;
   "model/auth": typeof model_auth;
   "model/errors": typeof model_errors;
+  "model/packs": typeof model_packs;
+  "model/rooms": typeof model_rooms;
+  "model/tokens": typeof model_tokens;
+  "model/users": typeof model_users;
+  "model/validators": typeof model_validators;
+  "model/webhooks": typeof model_webhooks;
+  packs: typeof packs;
+  presence: typeof presence;
+  rooms: typeof rooms;
+  teams: typeof teams;
+  time: typeof time;
+  users: typeof users;
 }>;
 
 /**
@@ -50,4 +76,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
+};

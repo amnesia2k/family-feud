@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { STARTER_PACK_ID } from "../src/shared/starter-pack.ts";
+import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { asHost, newBackend } from "./test.setup";
+
+const ACTION = (n: number) => `action-${String(n).padStart(4, "0")}`;
+
+type Host = ReturnType<typeof asHost>;
+
+/** The full game state, as the room's host sees it. */
+async function stateOf(host: Host, roomId: Id<"rooms">) {
+  const r = await host.query(api.rooms.hostRoom, { roomId });
+  if (r.status !== "ok") throw new Error(`host view: ${r.status}`);
+  return r.view.state;
+}
+
+async function roomWithTwoTeams() {
+  const t = newBackend();
+  const host = asHost(t);
+  const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+  const a = await t.mutation(api.teams.claim, { code, name: "Lions" });
+  const b = await t.mutation(api.teams.claim, { code, name: "Tigers" });
+  if (!a.ok || !b.ok) throw new Error("claim failed");
+  return { t, host, roomId, code, a, b };
+}
+
+describe("rooms", () => {
+  test("creating a game needs a signed-in host", async () => {
+    const t = newBackend();
+    await expect(t.mutation(api.rooms.create, { packId: STARTER_PACK_ID })).rejects.toThrow(/Sign in/);
+  });
+
+  test("only the room's host sees the host view", async () => {
+    const { t, host, roomId } = await roomWithTwoTeams();
+    expect(await host.query(api.rooms.hostRoom, { roomId })).toMatchObject({ status: "ok" });
+    expect(await asHost(t, "someone-else").query(api.rooms.hostRoom, { roomId })).toEqual({ status: "forbidden" });
+    expect(await t.query(api.rooms.hostRoom, { roomId })).toEqual({ status: "signedOut" });
+    expect(await host.query(api.rooms.hostRoom, { roomId: "not-a-room" })).toEqual({ status: "notFound" });
+    // Host-only commands check the owner too, not just the view.
+    await expect(
+      asHost(t, "someone-else").mutation(api.rooms.command, { roomId, actionId: ACTION(1), stageId: 1, command: { type: "start" } }),
+    ).rejects.toThrow(/Only this game's host/);
+  });
+
+  test("the board and team phones never see unrevealed answers", async () => {
+    const { t, host, roomId, a } = await roomWithTwoTeams();
+    const start = await stateOf(host, roomId);
+    await host.mutation(api.rooms.command, { roomId, actionId: ACTION(1), stageId: start.stageId, command: { type: "start" } });
+
+    const secret = (await stateOf(host, roomId)).pack.main[0].answers[0].label;
+    expect(secret).toBeTruthy();
+
+    const board = await t.query(api.rooms.displayRoom, { roomId });
+    const phone = await t.query(api.teams.view, { roomId, token: a.token });
+    for (const view of [board.status === "ok" ? board.view : null, phone.status === "ok" ? phone.view : null]) {
+      expect(view).not.toBeNull();
+      expect(JSON.stringify(view)).not.toContain(secret);
+      expect(view!.round!.tiles.every((tile) => !tile.revealed && tile.label === undefined)).toBe(true);
+    }
+  });
+});
+
+describe("teams", () => {
+  test("two phones fill the slots and a third is turned away", async () => {
+    const { t, code, a, b } = await roomWithTwoTeams();
+    expect([a.team, b.team]).toEqual(["A", "B"]);
+    const third = await t.mutation(api.teams.claim, { code, name: "Bears" });
+    expect(third).toMatchObject({ ok: false, code: "full" });
+  });
+
+  test("a phone that already holds a slot keeps it", async () => {
+    const { t, code, a } = await roomWithTwoTeams();
+    const again = await t.mutation(api.teams.claim, { code, name: "Whatever", token: a.token });
+    expect(again).toMatchObject({ ok: true, team: "A", token: a.token });
+  });
+
+  test("releasing a slot revokes that phone at once", async () => {
+    const { t, host, roomId, a } = await roomWithTwoTeams();
+    await host.mutation(api.rooms.releaseTeam, { roomId, team: "A" });
+    expect(await t.query(api.teams.view, { roomId, token: a.token })).toEqual({ status: "revoked" });
+  });
+
+  test("a retried buzz with the same action ID is applied once", async () => {
+    const { t, host, roomId, a } = await roomWithTwoTeams();
+    let s = (await stateOf(host, roomId));
+    await host.mutation(api.rooms.command, { roomId, actionId: ACTION(1), stageId: s.stageId, command: { type: "start" } });
+    s = (await stateOf(host, roomId));
+    await host.mutation(api.rooms.command, { roomId, actionId: ACTION(2), stageId: s.stageId, command: { type: "openBuzzers" } });
+    s = (await stateOf(host, roomId));
+    const windowId = s.round!.faceoff.windowId;
+
+    const first = await t.mutation(api.teams.buzz, { roomId, token: a.token, actionId: ACTION(3), windowId });
+    const retry = await t.mutation(api.teams.buzz, { roomId, token: a.token, actionId: ACTION(3), windowId });
+    expect(first.ok).toBe(true);
+    expect(retry).toMatchObject({ ok: true, revision: first.revision, duplicateAction: true });
+  });
+
+  test("a stolen-looking token can't buzz", async () => {
+    const { t, roomId } = await roomWithTwoTeams();
+    const ack = await t.mutation(api.teams.buzz, { roomId, token: "not-a-real-token", actionId: ACTION(9), windowId: "w" });
+    expect(ack).toMatchObject({ ok: false, code: "forbidden" });
+  });
+});
+
+describe("answer clock", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test("expires on the server at its deadline, and a reset cancels it", async () => {
+    const { t, host, roomId } = await roomWithTwoTeams();
+    const command = async (n: number, cmd: object) => {
+      const s = await stateOf(host, roomId);
+      return host.mutation(api.rooms.command, { roomId, actionId: ACTION(n), stageId: s.stageId, command: cmd });
+    };
+    await command(1, { type: "start" });
+
+    // Started then reset: the scheduled expiry must do nothing.
+    await command(2, { type: "clockStart", seconds: 5 });
+    await command(3, { type: "clockReset" });
+    vi.advanceTimersByTime(6_000);
+    await t.finishInProgressScheduledFunctions();
+    expect((await stateOf(host, roomId)).clock).toMatchObject({ deadline: null, expired: false });
+
+    // Started and left to run: it expires.
+    await command(4, { type: "clockStart", seconds: 5 });
+    vi.advanceTimersByTime(6_000);
+    await t.finishInProgressScheduledFunctions();
+    expect((await stateOf(host, roomId)).clock).toMatchObject({ deadline: null, expired: true });
+  });
+});

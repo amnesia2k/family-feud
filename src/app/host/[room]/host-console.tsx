@@ -8,7 +8,9 @@ import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
 import { RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
-import { api, secondsLeft, useGameSocket, useServerClock } from "@/lib/client.ts";
+import { secondsLeft, useServerClock } from "@/lib/client.ts";
+import { useHostRoom } from "@/features/game/use-host-room.ts";
+import { useJoinLink } from "@/features/game/use-join-link.ts";
 import { gameRules, roundCount } from "@/shared/engine.ts";
 import { matchAnswer } from "@/shared/pack.ts";
 import type { HostCommand } from "@/shared/protocol.ts";
@@ -23,31 +25,15 @@ const noopSubscribe = () => () => {};
 
 export default function HostConsole({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
-  const { view, status, denial, send, release, serverNow } = useGameSocket<HostView>("host", room, (v) => v.state.revision);
+  const { result, online, send, release, serverNow } = useHostRoom(room);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (status === "denied") {
-    return (
-      <main className="auth-page">
-        <div className="auth-card team-card">
-          <h1 className="font-display text-3xl">{denial === "room-not-found" ? "Room not found" : "Not your room"}</h1>
-          <p className="text-muted">
-            {denial === "room-not-found"
-              ? "This room does not exist."
-              : "This phone is not the moderator for this room. Use the recovery code on the moderator home page to take over."}
-          </p>
-          <Link href="/host" className="btn-primary">
-            Moderator home
-          </Link>
-        </div>
-      </main>
-    );
-  }
-  if (!view) return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">Connecting to room…</main>;
+  if (!result) return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">Connecting to room…</main>;
+  if (result.status !== "ok") return <NoAccess status={result.status} room={room} />;
 
+  const view = result.view;
   const s = view.state;
-  const online = status === "online";
   const run: Run = async (cmd) => {
     setBusy(true);
     const ack = await send(cmd, s.stageId);
@@ -68,7 +54,6 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
                 ✕ {error} <span className="font-normal text-muted">(tap to dismiss)</span>
               </button>
             )}
-            <RecoveryNotice roomId={s.roomId} />
             <UndoBar s={s} run={run} />
             <StagePanel s={s} run={run} serverNow={serverNow} />
           </div>
@@ -82,6 +67,32 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
         </fieldset>
       </div>
       {s.stage === "final" && <GameOverDialog s={s} />}
+    </main>
+  );
+}
+
+/** Why this console can't open: signed out, a wrong link, or someone else's game. */
+function NoAccess({ status, room }: { status: "signedOut" | "notFound" | "forbidden"; room: string }) {
+  const copy = {
+    signedOut: { title: "Sign in to host", body: "Sign in with the account that created this game to open its controls." },
+    notFound: { title: "Room not found", body: "This game doesn't exist. Check the link, or start a new game." },
+    forbidden: { title: "Not your game", body: "This game belongs to another host account. Sign in with that account to run it." },
+  }[status];
+  return (
+    <main className="auth-page">
+      <div className="auth-card team-card">
+        <h1 className="font-display text-3xl">{copy.title}</h1>
+        <p className="text-muted">{copy.body}</p>
+        {status === "signedOut" ? (
+          <Link href={`/sign-in?redirect_url=${encodeURIComponent(`/host/${room}`)}`} className="btn-primary">
+            Sign in
+          </Link>
+        ) : (
+          <Link href="/host" className="btn-primary">
+            Moderator home
+          </Link>
+        )}
+      </div>
     </main>
   );
 }
@@ -240,44 +251,6 @@ function ActionBar({ children, hint }: { children: React.ReactNode; hint?: React
   );
 }
 
-function RecoveryNotice({ roomId }: { roomId: string }) {
-  const [dismissed, setDismissed] = useState(false);
-  const code = useSyncExternalStore(
-    noopSubscribe,
-    () => {
-      try {
-        return sessionStorage.getItem(`recovery:${roomId}`);
-      } catch {
-        return null;
-      }
-    },
-    () => null,
-  );
-  if (!code || dismissed) return null;
-  return (
-    <div className="order-[-2] flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-gold-soft bg-gold-wash p-4">
-      <div className="min-w-0 text-sm">
-        <p>
-          <strong>Recovery code:</strong> <span className="font-mono text-lg font-bold tracking-widest">{code}</span>
-        </p>
-        <p className="mt-0.5 text-muted">Write it down. With the room code it lets another phone take over if this one dies. It is shown only now.</p>
-      </div>
-      <button
-        className="pill"
-        onClick={() => {
-          try {
-            sessionStorage.removeItem(`recovery:${roomId}`);
-          } catch {
-            /* ignore */
-          }
-          setDismissed(true);
-        }}
-      >
-        <SiteIcon name="check" /> I saved it
-      </button>
-    </div>
-  );
-}
 
 // ---------- shared pieces ----------
 
@@ -502,11 +475,8 @@ function TeamsCard({ view, release, setError }: { view: HostView; release: Relea
 function InviteCard({ s }: { s: GameState }) {
   const origin = useSyncExternalStore(noopSubscribe, () => location.origin, () => "");
   const displayUrl = `${origin}/display/${s.roomId}`;
-  const [join, setJoin] = useState<{ joinUrl: string; qrSvg: string } | null>(null);
+  const join = useJoinLink(s.code);
   const [copied, setCopied] = useState<string | null>(null);
-  useEffect(() => {
-    api<{ joinUrl: string; qrSvg: string }>(`/api/display/${s.roomId}/join`).then(setJoin, () => setJoin(null));
-  }, [s.roomId]);
   const waiting = !s.teams.A.claimed || !s.teams.B.claimed;
   const copy = async (text: string, what: string) => {
     try {

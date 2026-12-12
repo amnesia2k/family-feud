@@ -18,24 +18,27 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 
 ## M1. Convex backend for Family Feud
 - [x] `bun add convex`, run `bunx convex dev`, add `convex/` to the repo
-- [ ] Commit `convex/`, `AGENTS.md`/`CLAUDE.md` changes and the Convex agent skills
-- [ ] Move tests to Vitest (playbook) and add `convex-test` for Convex functions
+- [x] Commit `convex/`, `AGENTS.md`/`CLAUDE.md` changes and the Convex agent skills
+- [x] Add Vitest + `convex-test` for Convex functions (`bun run test:convex`)
+- [ ] Move the engine and server tests from `node --test` to Vitest
 - [x] Error codes: one `as const` code table and `ConvexError({ code, message })` helpers (`convex/model/errors.ts`; add codes as functions need them)
-- [ ] Schema: `rooms`, `teamSessions`/`participants`, `actions`, `packs` (+ indexes)
+- [x] Schema: `rooms`, `teamSessions`, `actions`, `packs` (+ indexes)
 - [x] Add `ConvexClientProvider` (client component) to the app layout (`src/features/auth/convex-client-provider.tsx`)
-- [ ] Mutation: create room (code generation, starter pack, rules)
-- [ ] Mutation: team/guest join → hashed token stored, raw token returned once
-- [ ] Guest token helper: hash and look up on every guest call; revoke support
-- [ ] Mutation: apply host command (Zod-validated, revision check, `actionId` dedupe, `applyCommand`)
-- [ ] Mutation: team buzz
-- [ ] Queries: host view, team view, display view (reuse `views.ts`)
-- [ ] Scheduled functions: answer clock and Fast Money expiry with `timerId` guard
-- [ ] Presence (connected teams/display) without per-second writes
-- [ ] Packs: list/get/create/update/delete/duplicate + starter pack seed
-- [ ] Switch `/host`, `/join` and `/display` pages from Socket.IO to `useQuery`/`useMutation`
+- [x] Mutation: create room (code generation, starter pack, rules); rooms belong to the Clerk host, replacing the device cookie and recovery code
+- [x] Mutation: team join → hashed token stored, raw token returned once (kept in the phone's localStorage)
+- [x] Guest token helper: hash and look up on every guest call; revoke support (`releaseTeam`)
+- [x] Mutation: apply host command (Zod-validated, stage check, `actionId` dedupe, `applyCommand`)
+- [x] Mutation: team buzz
+- [x] Queries: host view, team view, display view (reuse `views.ts`)
+- [x] Scheduled functions: answer clock and Fast Money expiry, guarded by the deadline they were scheduled for
+- [x] Presence (connected teams/display) with `@convex-dev/presence`
+- [x] Packs: list/get/create/update/delete/duplicate; the starter pack stays in code
+- [x] Switch `/host`, `/join`, `/display` and the pack pages from Socket.IO/REST to `useQuery`/`useMutation`; join link + QR from `/join-link/[code]`
+- [x] `/host/*` requires sign-in (redirect in `src/proxy.ts`)
 - [ ] Migration script: SQLite → Convex (packs; rooms only if D2 says so)
-- [ ] Tests: concurrent buzzes, duplicate `actionId`, stale revision, timer expiry, reconnect
-- [ ] Test: display and team views never contain unrevealed answers
+- [x] Tests: duplicate `actionId`, timer expiry and reset, slot race (third phone), revoke, owner checks
+- [ ] Tests: two teams buzzing in the same instant, stale stage ID from a second host tab
+- [x] Test: display and team views never contain unrevealed answers
 - [ ] Full game rehearsal in dev, including Fast Money and Sudden Death
 
 ## M2. Clerk host auth and cut-over
@@ -44,7 +47,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [ ] Same for production: Clerk production instance, its issuer on the Convex prod deployment, `aud` claim, own Google OAuth credentials
 - [x] Swap to `ConvexProviderWithClerk` with `useAuth`
 - [x] `src/proxy.ts` with `clerkMiddleware` (all routes public for now)
-- [ ] Protect host routes in `src/proxy.ts` once hosting needs an account (at the cut-over)
+- [x] Protect host routes in `src/proxy.ts` (plain path check; Convex does the real access checks)
 - [x] Custom page: sign up (first/last name, username, email, password + confirm → email code → `finalize`; Google sign-ups pick a username on `/sign-up`)
 - [x] Custom page: sign in (`useSignIn` → `password` → email code for `needs_second_factor` / `needs_client_trust` → `finalize`)
 - [ ] Custom page: forgot / reset password
@@ -53,11 +56,13 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [ ] Profile/settings page (`useUser`, `useClerk`): name, email, password, connected Google account
 - [x] Field errors from `errors.fields.*`; disable buttons during `fetchStatus === 'fetching'`
 - [ ] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
-- [ ] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId`
-- [ ] `users` table synced on first sign-in
+- [x] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId` (a `users` row)
+- [x] `users` table synced by the Clerk webhook (`convex/http.ts`, `/clerk-users-webhook`), created on first visit if the webhook is late; deleting the account purges the host's packs and games
+- [ ] Same webhook for production: endpoint on the Clerk production instance, its `CLERK_WEBHOOK_SECRET` on the Convex prod deployment
 - [ ] Let existing hosts claim migrated packs
 - [ ] Remove Socket.IO, `server/` custom server and SQLite code; update `package.json` scripts
-- [ ] Update Dockerfile/CI or move hosting per D3; add Convex deploy to CI
+- [x] Disable the VPS deploy (`.github/workflows/deploy.yml` and `deploy.sh` commented out)
+- [ ] Host on Vercel (D3); add Convex deploy to the build; delete the Dockerfile, compose file and the disabled deploy files
 - [ ] Staging deploy; rehearse on real phones over mobile data
 - [ ] Production cut-over; keep the old deployment ready; test rollback
 - [ ] Retire the old stack after a stable period

@@ -1,9 +1,30 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
-// Reads the Clerk session on every request so server code can call auth().
-// Pages stay public; the old game server still owns room access until the
-// Convex cut-over, and host-only Convex functions check the identity themselves.
-export default clerkMiddleware();
+// Host pages need an account: games and packs belong to one. Players and the
+// TV board never sign in, so /join, /display and the rest stay public.
+//
+// This redirect is only a convenience so a signed-out host lands on the sign-in
+// form instead of an empty console. It is not the access check: every Convex
+// query and mutation checks the caller and the owner itself, so a path this
+// misses still leaks nothing. That is why a plain prefix check is enough here
+// (Clerk deprecated createRouteMatcher for exactly that reason).
+function isHostPage(req: NextRequest): boolean {
+  const path = req.nextUrl.pathname;
+  return path === "/host" || path.startsWith("/host/");
+}
+
+export default clerkMiddleware(async (auth, req) => {
+  if (!isHostPage(req)) return;
+  const { userId } = await auth();
+  if (userId) return;
+  // A same-site path, so the sign-in form's redirect check accepts it and the
+  // host lands back on the exact page (a room console, a pack) they opened.
+  const signIn = new URL("/sign-in", req.url);
+  signIn.searchParams.set("redirect_url", req.nextUrl.pathname + req.nextUrl.search);
+  return NextResponse.redirect(signIn);
+});
 
 export const config = {
   matcher: [

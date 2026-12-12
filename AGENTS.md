@@ -26,7 +26,7 @@ the guide for the stack you are touching.
   `.github/workflows/deploy.yml`.
 - **Run:** `bun install`, `bun run dev` (old game server + Next), `bunx convex dev`
   (Convex functions, in a second terminal), `bunx clerk@latest env pull` (Clerk dev keys into `.env.local`), `bun run lint`, `bun run type-check`,
-  `bun run build`, `bun run test` (`node --test` for now; moving to Vitest).
+  `bun run build`, `bun run test` (engine tests on `node --test`, Convex tests on Vitest + convex-test: `bun run test:convex`).
 - **Differs from the playbook** (decided; follow these over the generic guides):
   - **No Nest/Express API.** Convex is the backend. Map ARCHITECTURE.md's
     layers like this: a Convex `query`/`mutation` is the controller and
@@ -43,13 +43,22 @@ the guide for the stack you are touching.
   - **Auth is Clerk, not the playbook's JWT/refresh model.** Hosts sign in
     through our own screens built on Clerk's `useSignIn`/`useSignUp` hooks.
     `<ClerkProvider>` (context only) wraps `ConvexProviderWithClerk`. Convex
-    functions read the host from `ctx.auth.getUserIdentity()`. Guests never
-    get accounts: they hold a random token that Convex stores hashed.
+    functions read the host from `ctx.auth.getUserIdentity()` and look up
+    their `users` row; rooms and packs point at that row (`ownerId`). Clerk's
+    webhook keeps `users` in sync and a deleted account purges the host's
+    data (`convex/http.ts`, env `CLERK_WEBHOOK_SECRET`). Guests never get
+    accounts: they hold a random token that Convex stores hashed.
   - **Realtime is Convex subscriptions** (`useQuery`), not socket.io, and
     server state comes from Convex hooks rather than TanStack Query.
   - **Hidden information is filtered on the server.** Hidden answers, secret
     roles and private submissions never reach a client that may not see them.
   - **Timers are deadlines + `ctx.scheduler.runAt`**, never a write per second.
+  - **Game commands return an Ack, not an error.** `rooms.command` and
+    `teams.buzz` return `{ ok, error, code }` with the engine's string code
+    (stale, locked, ...) because rejections are normal play. Auth and bad
+    input still throw `ConvexError` with a numeric code.
+  - **Game state is one document.** `rooms.state` holds the engine's
+    `GameState` (`v.any()`); the pure engine owns and validates its shape.
   - **Old code** (`server/`, `src/shared/`, `src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches

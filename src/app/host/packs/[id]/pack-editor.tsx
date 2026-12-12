@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useConvex, useMutation } from "convex/react";
 import { use, useEffect, useMemo, useState } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Board, Stage } from "@/components/board.tsx";
 import { SiteIcon } from "@/components/site-icon";
-import { api } from "@/lib/client.ts";
+import { errorMessage } from "@/features/game/to-ack.ts";
 import {
   SECTION_LABEL,
   SECTION_REQUIREMENTS,
@@ -20,6 +21,7 @@ import {
 } from "@/shared/pack.ts";
 import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES } from "@/shared/rules.ts";
 import type { Answer, Pack, Question } from "@/shared/types.ts";
+import { api } from "../../../../../convex/_generated/api";
 
 type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { kind: "saved"; playable: boolean } | { kind: "error"; message: string };
 
@@ -31,16 +33,21 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const [loadError, setLoadError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>("main");
+  const convex = useConvex();
+  const savePack = useMutation(api.packs.save);
+  const createPack = useMutation(api.packs.create);
 
+  // Loaded once, not subscribed: the editor holds a local draft, and a live
+  // update must never overwrite edits the host hasn't saved yet.
   useEffect(() => {
-    api<{ pack: Pack; builtIn: boolean }>(`/api/host/packs/${encodeURIComponent(id)}`).then(
+    convex.query(api.packs.get, { id }).then(
       (r) => {
         setPack(r.pack);
         setBuiltIn(r.builtIn);
       },
-      (e: Error) => setLoadError(e.message),
+      (e: unknown) => setLoadError(errorMessage(e, "Couldn't load this pack.")),
     );
-  }, [id]);
+  }, [convex, id]);
 
   const dirty = save.kind === "dirty" || save.kind === "error";
   useEffect(() => {
@@ -75,16 +82,16 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
     if (!pack) return;
     setSave({ kind: "saving" });
     try {
-      const r = await api<{ pack: Pack }>(`/api/host/packs/${encodeURIComponent(pack.id)}`, { method: "PUT", body: pack });
+      const r = await savePack({ id: pack.id, pack });
       setPack(r.pack);
       setSave({ kind: "saved", playable: validatePack(r.pack).every((i) => i.level !== "error") });
     } catch (e) {
-      setSave({ kind: "error", message: (e as Error).message });
+      setSave({ kind: "error", message: errorMessage(e, "Couldn't save. Check the connection and try again.") });
     }
   }
 
   async function duplicate() {
-    const r = await api<{ pack: Pack }>("/api/host/packs", { method: "POST", body: { kind: "copy", id: pack!.id } });
+    const r = await createPack({ from: { kind: "copy", id: pack!.id } });
     router.push(`/host/packs/${r.pack.id}`);
   }
 
