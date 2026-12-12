@@ -159,7 +159,7 @@ custom domain.
 - [x] Clerk production instance, DNS, SSL and mail verified
 - [x] Clerk webhook; Convex prod env vars
 - [x] Vercel project, env vars, GitHub deploys, domain
-- [ ] Google OAuth credentials on Clerk production
-- [ ] Sign-up test on the live domain
+- [x] Google OAuth credentials on Clerk production
+- [x] Sign-in test on the live domain (Google)
 - [ ] Full game rehearsal on real phones over mobile data
 - [ ] Old VPS retired after a quiet week

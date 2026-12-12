@@ -44,7 +44,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Turn on the Clerk "Convex integration" (session token `aud: "convex"`); set `CLERK_JWT_ISSUER_DOMAIN` on the Convex dev deployment; add `convex/auth.config.ts` and declare the var in `convex/convex.config.ts`
 - [x] Clerk production instance on `party-game.edumatrix.xyz` (cloned from dev: `aud: "convex"`, 8-character minimum); its issuer set on Convex prod
 - [x] Clerk production DNS records added and verified (DNS, SSL, mail)
-- [ ] Own Google OAuth credentials on the Clerk production instance
+- [x] Own Google OAuth credentials on the Clerk production instance; Google sign-in works on the live domain
 - [x] Swap to `ConvexProviderWithClerk` with `useAuth`
 - [x] `src/proxy.ts` with `clerkMiddleware` (all routes public for now)
 - [x] Protect host routes in `src/proxy.ts` (plain path check; Convex does the real access checks)
