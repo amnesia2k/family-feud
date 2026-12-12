@@ -3,7 +3,7 @@
 import { useReverification } from "@clerk/nextjs";
 import type { ExternalAccountResource, UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
-import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { notify } from "@/components/toast.tsx";
 import { clerkMessage, wasCancelled } from "@/features/auth/clerk-error.ts";
 import type { OnNeedsReverification } from "./use-reverify.tsx";

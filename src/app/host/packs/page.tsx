@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { useRef } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
-import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { Button, buttonClass } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import type { PanelProps } from "./console-types.ts";
 

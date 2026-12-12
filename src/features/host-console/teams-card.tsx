@@ -1,6 +1,6 @@
 "use client";
 
-import { useConfirm } from "@/components/confirm-dialog.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { Chip } from "@/components/ui/chip.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";

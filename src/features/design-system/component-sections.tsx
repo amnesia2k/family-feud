@@ -5,10 +5,12 @@ import { SiteIcon } from "@/components/site-icon";
 import { Avatar } from "@/components/ui/avatar.tsx";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
+import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
 import { Field, fieldDescribedBy } from "@/components/ui/field.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
+import { Select, type SelectOption } from "@/components/ui/select.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TEAM_SLOTS } from "@/components/ui/team-palette.ts";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
@@ -16,6 +18,12 @@ import { GallerySection, Specimen } from "./gallery-layout.tsx";
 
 const VARIANTS: ButtonVariant[] = ["primary", "accent", "secondary", "danger", "ghost"];
 const SIZES: ButtonSize[] = ["sm", "md", "lg"];
+const ROUND_OPTIONS: SelectOption<"3" | "4" | "5" | "6">[] = [
+  { value: "3", label: "3 rounds", hint: "About 15 minutes" },
+  { value: "4", label: "4 rounds", badge: "Default" },
+  { value: "5", label: "5 rounds" },
+  { value: "6", label: "6 rounds", hint: "Needs a pack with 6 questions", disabled: true },
+];
 const TEAM_NAMES = ["The Jollof Squad", "Aunties United", "Groomsmen", "Bridesmaids", "Uncle Tunde's Table", "Office Legends", "Cousins", "The Late Arrivals"];
 
 export function ButtonsSection() {
@@ -122,6 +130,19 @@ export function GamePiecesSection() {
 }
 
 export function FormsSection() {
+  const [rounds, setRounds] = useState<"3" | "4" | "5" | "6">("4");
+  const [confirm, confirmDialog] = useConfirm();
+  const [answer, setAnswer] = useState<string | null>(null);
+
+  async function ask(tone: "danger" | "primary") {
+    const ok = await confirm(
+      tone === "danger"
+        ? { title: "Delete this pack?", body: "Its questions go with it. This can't be undone.", confirmLabel: "Delete pack" }
+        : { title: "Start the next round?", body: "The board clears and the face-off begins.", confirmLabel: "Start round", tone: "primary" },
+    );
+    setAnswer(ok ? "Confirmed" : "Cancelled");
+  }
+
   return (
     <GallerySection id="forms" title="Forms and empty states" intro="Every input has a label. Form problems go to a toast; an inline error is for a field that must stay marked.">
       <div className="grid gap-4 md:grid-cols-2">
@@ -138,6 +159,27 @@ export function FormsSection() {
               <input id="dk-code" className="input" defaultValue="K7QPN" aria-invalid="true" aria-describedby={fieldDescribedBy("dk-code", { error: "x" })} />
             </Field>
           </div>
+        </Specimen>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Specimen label="Dropdown (select-only combobox: arrows, Home/End, type to jump)">
+          <div className="w-full">
+            <label className="label" htmlFor="dk-rounds">
+              Rounds
+            </label>
+            <Select id="dk-rounds" value={rounds} options={ROUND_OPTIONS} onChange={setRounds} />
+          </div>
+        </Specimen>
+        <Specimen label={`Confirm dialog (replaces window.confirm)${answer ? `: ${answer}` : ""}`}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="danger" onClick={() => void ask("danger")}>
+              Delete pack…
+            </Button>
+            <Button variant="secondary" onClick={() => void ask("primary")}>
+              Start round…
+            </Button>
+          </div>
+          {confirmDialog}
         </Specimen>
       </div>
       <Specimen label="Empty state">
