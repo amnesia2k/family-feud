@@ -58,6 +58,11 @@ the guide for the stack you are touching.
     `teams.buzz` return `{ ok, error, code }` with the engine's string code
     (stale, locked, ...) because rejections are normal play. Auth and bad
     input still throw `ConvexError` with a numeric code.
+  - **Toasts are ours.** Call `notify` from `src/components/toast.tsx`
+    (`success`, `error`, `info`, `warning`, `loading`, `promise`), never
+    sonner's `toast`: sonner handles stacking and timing, the card is our own
+    design (styles under "Toasts" in `globals.css`). Preview every variant in
+    `/fixtures`.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
   - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)

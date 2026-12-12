@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Fredoka } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
+import { AppToaster } from "@/components/toast.tsx";
 import { ConvexClientProvider } from "@/features/auth/convex-client-provider.tsx";
 import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ClerkProvider>
           <ConvexClientProvider>
             <MotionProvider>{children}</MotionProvider>
+            <AppToaster />
           </ConvexClientProvider>
         </ClerkProvider>
       </body>

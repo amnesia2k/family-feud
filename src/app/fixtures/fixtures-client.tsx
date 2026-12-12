@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { BuzzerScreen } from "@/components/buzzer-screen.tsx";
 import { DisplayStage, type JoinInfo } from "@/components/display-stage.tsx";
+import { notify } from "@/components/toast.tsx";
 import { displayFixtures, fastMoneyFixtures, phoneFixtures } from "./scenarios.ts";
 
 const SIZES = {
@@ -62,6 +63,7 @@ export default function FixturesClient() {
         <Group title="Board" items={board.slice(0, displayFixtures().length)} selected={selected} onPick={(s) => set({ s })} />
         <Group title="Fast Money + final" items={board.slice(displayFixtures().length)} selected={selected} onPick={(s) => set({ s })} />
         <Group title="Team phone" items={phones} selected={selected} onPick={(s) => set({ s })} />
+        <ToastDemo />
       </aside>
       <section className="flex min-w-0 flex-col gap-3 p-4">
         {fixture && (
@@ -109,6 +111,38 @@ function Group({ title, items, selected, onPick }: { title: string; items: { id:
           <li key={f.id}>
             <button className={`w-full rounded-lg px-2 py-1.5 text-left ${f.id === selected ? "bg-royal text-white" : "hover:bg-sky-tint"}`} onClick={() => onPick(f.id)}>
               {f.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Fires one of each toast so their look can be reviewed next to the board. */
+function ToastDemo() {
+  const demos: { label: string; fire: () => void }[] = [
+    { label: "Success", fire: () => notify.success("Pack saved", { description: "House Party Starter is ready to play." }) },
+    { label: "Error", fire: () => notify.error("Couldn't create the room", { description: "Check the connection and try again." }) },
+    { label: "Info + action", fire: () => notify.info("Team Lions released", { action: { label: "Undo", onClick: () => notify.success("Lions are back") } }) },
+    { label: "Warning", fire: () => notify.warning("Only 3 main questions", { description: "TV Classic needs 4 rounds." }) },
+    { label: "Title only", fire: () => notify.success("Room code copied") },
+    {
+      label: "Promise",
+      fire: () => {
+        const job = new Promise<string>((resolve, reject) => setTimeout(() => (Math.random() < 0.7 ? resolve("Office Party") : reject(new Error("offline"))), 1600));
+        notify.promise(job, { loading: "Saving pack…", success: (name) => `${name} saved`, error: "Couldn't save the pack" }).catch(() => {});
+      },
+    },
+  ];
+  return (
+    <div>
+      <div className="label">Toasts</div>
+      <ul className="flex flex-col gap-1">
+        {demos.map((d) => (
+          <li key={d.label}>
+            <button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-sky-tint" onClick={d.fire}>
+              {d.label}
             </button>
           </li>
         ))}
