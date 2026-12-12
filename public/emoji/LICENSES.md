@@ -1,11 +1,11 @@
 # Emoji artwork
 
-Only the avatars PartyDeck uses, copied as SVG so every device shows the same picture.
+Only the pictures PartyDeck uses, shipped as SVG so every phone, laptop and TV
+shows the same art instead of each device's own emoji.
 
-- `noto/`: Noto Emoji by Google, from github.com/googlefonts/noto-emoji (`2D/svg`).
-  Apache License 2.0. Illustrator editing data and comments were removed; the drawings are unchanged.
-- `twemoji/`: Twemoji, originally by Twitter, maintained at github.com/jdecked/twemoji.
-  Graphics licensed CC BY 4.0: using it in the product needs a visible credit.
+- `noto/`: Noto Color Emoji by Google, from github.com/googlefonts/noto-emoji
+  (`2D/svg`). Apache License 2.0 (no on-screen credit needed). Illustrator
+  editing data and comments were removed; the drawings are unchanged.
 
-These two sets sit side by side on /dev/components while a style is chosen;
-the one not chosen will be removed.
+To add one: take `2D/svg/emoji_u<codepoint>.svg` from that repo, check it has
+no scripts or external references, and save it here as `<id>.svg`.

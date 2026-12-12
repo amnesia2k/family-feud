@@ -6,7 +6,7 @@ import { ThemePreviewControls, usePreviewLook } from "@/features/theme/theme-pre
 import { BrandKitSection, ColourSection, TypeSection } from "./token-sections.tsx";
 import { PhoneSections } from "./phone-sections.tsx";
 import { StageSections } from "./stage-sections.tsx";
-import { EmojiStylesSection } from "./emoji-sections.tsx";
+import { AvatarsSection } from "./avatar-sections.tsx";
 import { ButtonsSection, FormsSection, GamePiecesSection, IdentitySection, MotionSection, TeamsSection } from "./component-sections.tsx";
 
 const SECTIONS = [
@@ -18,7 +18,7 @@ const SECTIONS = [
   ["identity", "Identity"],
   ["game", "Game pieces"],
   ["forms", "Forms and empty states"],
-  ["emoji", "Emoji styles"],
+  ["avatars", "Avatars"],
   ["motion", "Motion"],
   ["stage", "Stage (TV)"],
   ["phone", "Phone"],
@@ -69,7 +69,7 @@ export function ComponentsGallery() {
         <IdentitySection />
         <GamePiecesSection />
         <FormsSection />
-        <EmojiStylesSection />
+        <AvatarsSection />
         <MotionSection />
         <StageSections />
         <PhoneSections />

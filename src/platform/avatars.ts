@@ -28,6 +28,15 @@ export type AvatarId = (typeof AVATARS)[number]["id"];
 
 export const isAvatarId = (value: unknown): value is AvatarId => AVATARS.some((a) => a.id === value);
 
+/**
+ * Where an avatar's picture lives: Noto Color Emoji SVGs shipped with the app
+ * (public/emoji/noto), so every phone, laptop and TV shows the same art
+ * instead of each device's own emoji. `emoji` above stays for plain-text uses.
+ */
+export function avatarSrc(id: AvatarId): string {
+  return `/emoji/noto/${id}.svg`;
+}
+
 /** The avatar for a stored id, or null for none or an id we no longer offer. */
 export function avatarFor(id: string | undefined | null) {
   return AVATARS.find((a) => a.id === id) ?? null;
