@@ -7,6 +7,7 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/app-shell";
 import { rulesSummary, RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { GameRulesButton } from "@/features/how-to-play/game-rules-button.tsx";
 import { notify } from "@/components/toast.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
@@ -87,9 +88,9 @@ export function SurveySaysSetup() {
             <h1 className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Survey Says</h1>
             <p className="mt-2 max-w-2xl text-lg text-pretty text-muted">Three quick choices, then put the board on the TV. Teams name themselves when they scan the code.</p>
           </div>
-          <Link href="/how-to-play" className="flex items-center gap-1.5 font-display font-bold text-brand hover:underline">
+          <GameRulesButton gameId="survey-says" className="flex items-center gap-1.5 font-display font-bold text-brand hover:underline">
             <SiteIcon name="help" className="h-5 w-5" /> How to play
-          </Link>
+          </GameRulesButton>
         </div>
       </header>
 

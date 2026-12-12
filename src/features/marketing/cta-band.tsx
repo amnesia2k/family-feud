@@ -17,7 +17,7 @@ export function CtaBand() {
             Host a game
           </Link>
           <Link href="/how-to-play" className={buttonClass("secondary", "lg")}>
-            Read the rules
+            How it works
           </Link>
         </div>
       </div>

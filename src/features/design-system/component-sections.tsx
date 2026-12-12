@@ -7,6 +7,7 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/but
 import { Chip } from "@/components/ui/chip.tsx";
 import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
+import { Modal } from "@/components/ui/modal.tsx";
 import { Field, fieldDescribedBy } from "@/components/ui/field.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
@@ -133,6 +134,7 @@ export function FormsSection() {
   const [rounds, setRounds] = useState<"3" | "4" | "5" | "6">("4");
   const [confirm, confirmDialog] = useConfirm();
   const [answer, setAnswer] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   async function ask(tone: "danger" | "primary") {
     const ok = await confirm(
@@ -182,6 +184,20 @@ export function FormsSection() {
           {confirmDialog}
         </Specimen>
       </div>
+      <Specimen label="Modal (long content: a game's rules). Escape, the backdrop or the close button shuts it.">
+        <Button variant="secondary" onClick={() => setModalOpen(true)}>
+          Open the modal
+        </Button>
+        <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="How to play Survey Says" eyebrow="Rules">
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 12 }, (_, i) => (
+              <p key={i} className="text-pretty text-muted">
+                Chapter {i + 1}. Long rules scroll inside the panel while the header and its close button stay put.
+              </p>
+            ))}
+          </div>
+        </Modal>
+      </Specimen>
       <Specimen label="Empty state">
         <div className="w-full">
           <EmptyState icon="book" title="No packs yet" body="Make your own questions, or start from the built-in House Party Starter." action={<Button icon={<SiteIcon name="plus" className="h-5 w-5" />}>Create a pack</Button>} />

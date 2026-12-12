@@ -6,7 +6,7 @@ import { PartyDeckLogo } from "./partydeck-logo.tsx";
 const LINKS = [
   ["/#games", "Games"],
   ["/#how-it-works", "How it works"],
-  ["/how-to-play", "Rules"],
+  ["/how-to-play", "How to play"],
 ] as const;
 
 /** Top bar of the public pages: logo, a few links, join and host. */
