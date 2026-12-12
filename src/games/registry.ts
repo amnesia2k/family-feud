@@ -1,4 +1,5 @@
 import type { AnyGamePlugin } from "../platform/game-plugin.ts";
+import { QUICK_POLL_ID, quickPollPlugin } from "./quick-poll/plugin.ts";
 import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
 
 // Every game the platform can run. Adding a game means adding it here (and
@@ -7,6 +8,8 @@ import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
 
 const GAMES: Record<string, AnyGamePlugin> = {
   [SURVEY_SAYS_ID]: surveySaysPlugin,
+  // Dev-only stub (devOnly): proves a second game plugs in. See docs/m3-plan.md step 7.
+  [QUICK_POLL_ID]: quickPollPlugin,
 };
 
 /** Rooms and packs saved before games had IDs are all Survey Says. */

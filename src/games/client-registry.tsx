@@ -17,6 +17,12 @@ const SCREENS: Record<string, GameScreens> = {
     Display: dynamic(() => import("./survey-says/screens/display-screen.tsx"), { loading: () => <LoadingScreen label="Setting up the board" tone="dark" /> }),
     Player: dynamic(() => import("./survey-says/screens/player-screen.tsx"), { loading: () => <LoadingScreen label="Finding the game" /> }),
   },
+  // Dev-only test game: the server refuses to create its rooms in production.
+  "quick-poll": {
+    Host: dynamic(() => import("./quick-poll/screens/host-screen.tsx"), { loading: () => <LoadingScreen label="Opening your room" /> }),
+    Display: dynamic(() => import("./quick-poll/screens/display-screen.tsx"), { loading: () => <LoadingScreen label="Setting up the board" tone="dark" /> }),
+    Player: dynamic(() => import("./quick-poll/screens/player-screen.tsx"), { loading: () => <LoadingScreen label="Finding the game" /> }),
+  },
 };
 
 /**

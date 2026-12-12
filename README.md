@@ -17,9 +17,12 @@ Next.js 16 serves the pages. [Convex](https://convex.dev) is the backend: game s
 | `src/games/survey-says/rules.ts` | Every rule constant and ruling flag (see `docs/rules-decisions.md`) |
 | `src/games/survey-says/views.ts` | Role-specific snapshots. Public views never include hidden answers or future questions. |
 | `src/games/survey-says/pack.ts` | Pack schema, ranking, validation, answer matching |
-| `convex/rooms.ts` | Room creation, host commands (dedupe → engine → save), host and board views, answer-clock and Fast Money timers |
-| `convex/teams.ts` | Team slots, phone tokens (stored hashed), buzzes, the team view |
-| `convex/packs.ts`, `convex/users.ts` | A host's packs; host accounts kept in sync with Clerk (`convex/http.ts`) |
+| `src/platform/game-plugin.ts` | The contract every game implements; `src/games/registry.ts` and `client-registry.tsx` list the games |
+| `src/platform/shells/` | Host console, TV board and phone frames; each game draws its screens (`src/games/<id>/screens/`) inside them |
+| `convex/rooms.ts` | Room creation for any game, host commands (dedupe → engine → save), host and board views, deadline timers |
+| `convex/participants.ts` | One join flow: team seats or players, phone tokens (stored hashed), phone commands and views |
+| `convex/packs.ts`, `convex/users.ts` | A host's packs per game; host accounts kept in sync with Clerk (`convex/http.ts`) |
+| `src/games/quick-poll/` | A dev-only test game that proves the platform runs a second game |
 | `src/features/game/` | React hooks over the Convex queries and mutations |
 
 ## Local setup

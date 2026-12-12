@@ -131,6 +131,11 @@ export interface GamePlugin<S, Command, Settings, Pack, HostView, DisplayView, P
   /** Stable ID, stored on rooms and packs. Never rename one. */
   id: string;
   name: string;
+  /**
+   * A test game: rooms can only be created where the deployment sets
+   * PARTYDECK_DEV_GAMES=1 (dev), and its setup page 404s in production.
+   */
+  devOnly?: boolean;
   /** Checks the settings a host sends when creating a game. */
   settings: ZodType<Settings>;
   /** Present when games start from a pack; the platform loads and parses it. */

@@ -38,6 +38,8 @@ export const create = mutation({
     const host = await ensureUser(ctx);
     const game = findGame(args.gameId);
     if (!game) fail(ErrorCode.invalidInput, "No such game.");
+    // Test games run only where the deployment opts in (dev), never in production.
+    if (game.devOnly && process.env.PARTYDECK_DEV_GAMES !== "1") fail(ErrorCode.invalidInput, "No such game.");
     const parsed = game.settings.safeParse(args.settings ?? {});
     if (!parsed.success) fail(ErrorCode.invalidInput, parsed.error.issues[0]?.message ?? "Invalid game settings.");
 

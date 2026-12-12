@@ -91,15 +91,18 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [ ] Phase 5: axe and Lighthouse runs, real-party playtest
 
 ## M3. Platform layer
-- [ ] `events` table; a room belongs to an event
-- [ ] Generic `participants` and `teams` (any number of teams, solo play)
-- [ ] One join flow: QR / room code → name → current game's controller
-- [ ] Shared shells: host console, player controller, display stage
-- [ ] Game registry + typed plugin contract (`src/games/<id>`, `convex/games/<id>`)
-- [ ] Move Family Feud into `src/games/family-feud` as the first plugin
-- [ ] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId`
+Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
+- [x] `events` table; a room belongs to an event (step 6)
+- [x] Generic `participants`: team seats or players, per game (step 3)
+- [ ] Any number of teams and solo play in a team game: waits for the first game that needs it (Quiz Race teams)
+- [x] One join flow: QR / room code → name → current game's controller (steps 3–4)
+- [x] Shared shells: host console, player controller, display stage (step 4)
+- [x] Game registry + typed plugin contract (`src/games/<id>`; Convex dispatches through the registry, no `convex/games/<id>` needed) (step 2)
+- [x] Move Family Feud into `src/games/survey-says` as the first plugin (steps 1–2)
+- [x] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId` (step 5)
 - [ ] Packs page for every game (decided): one sidebar item "Packs" with a game tab row (`/host/packs?game=<id>`), shown only once a second game has packs; New/Import/AI helper act on the selected game; each game's pack schema and validator live with its engine; existing packs become `survey-says`. Build with Quiz Race
-- [ ] Stub second game proves no Feud code is copied
+- [x] Stub second game proves no Feud code is copied: Quick Poll, dev only (step 7)
+- [ ] Drop `teamSessions` once rooms from before M3 have aged out (deletes data: ask first)
 
 ## M4. Release 1 games
 ### Kahoot-style Quiz Race
