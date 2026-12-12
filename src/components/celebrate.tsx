@@ -21,8 +21,9 @@ export function countUp(targets: gsap.TweenTarget, vars: gsap.TweenVars = {}) {
   return gsap.from(targets, { textContent: 0, snap: { textContent: 1 }, duration: 1.2, ease: "power2.out", ...vars });
 }
 
-// Theme tokens, so confetti matches the host's palette in either mode.
-const BRAND = ["var(--color-accent)", "#ffffff", "var(--color-accent-soft)", "var(--color-brand-soft)", "var(--color-brand)"];
+// Theme tokens, so confetti matches the host's palette in either mode
+// (on-scene is the always-white token).
+const BRAND = ["var(--color-accent)", "var(--color-on-scene)","var(--color-accent-soft)", "var(--color-brand-soft)", "var(--color-brand)"];
 
 /**
  * Confetti: an opening burst from the middle that then settles into a
