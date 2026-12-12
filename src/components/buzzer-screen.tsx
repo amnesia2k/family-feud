@@ -16,8 +16,8 @@ import { otherTeam, TEAM_SLOT, teamStyle } from "@/components/ui/team-slot.ts";
 import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
 import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import { DURATION, EASE } from "@/lib/motion.ts";
-import type { TeamId } from "@/shared/types.ts";
-import type { PublicTile, TeamView } from "@/shared/views.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
+import type { PublicTile, TeamView } from "@/games/survey-says/views.ts";
 
 type Look = { label: string; state: BuzzerState; status: string; disabled: boolean; pressed?: boolean };
 

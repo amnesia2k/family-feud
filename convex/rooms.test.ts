@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { STARTER_PACK_ID } from "../src/shared/starter-pack.ts";
+import { STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { asHost, newBackend } from "./test.setup";

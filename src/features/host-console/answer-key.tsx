@@ -1,5 +1,5 @@
 import { SiteIcon } from "@/components/site-icon";
-import type { Answer, Question } from "@/shared/types.ts";
+import type { Answer, Question } from "@/games/survey-says/types.ts";
 
 interface AnswerKeyProps {
   q: Question;

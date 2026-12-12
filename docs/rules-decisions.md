@@ -1,6 +1,6 @@
 # Rules decisions
 
-Every ruling the engine encodes is a flag in `src/shared/rules.ts`, and each one has an acceptance test in `src/shared/engine.test.ts`.
+Every ruling the engine encodes is a flag in `src/games/survey-says/rules.ts`, and each one has an acceptance test in `src/games/survey-says/engine.test.ts`.
 
 Rulings marked **PENDING FOOTAGE** follow the public format description. They have not yet been checked against broadcast episodes. Plan item 1 ("Verify TV edge cases") is still open. To close it, watch the reference episodes, fill in the timestamp column, and flip the flag if the footage disagrees. Then update the matching test expectation.
 

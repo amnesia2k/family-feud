@@ -2,7 +2,7 @@
 // new state or a rejection. No I/O, no randomness, no clocks of its own, so
 // every transition is reproducible in tests and after a server restart.
 
-import { isAvatarId } from "./avatars.ts";
+import { isAvatarId } from "../../platform/avatars.ts";
 import { matchAnswer, normalizeAnswer, snapshotPack } from "./pack.ts";
 import type { Actor, Command } from "./protocol.ts";
 import { DEFAULT_RULES, RULES, type GameRules, packFitsRules, potValue } from "./rules.ts";

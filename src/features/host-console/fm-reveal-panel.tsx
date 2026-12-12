@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button.tsx";
-import { gameRules } from "@/shared/engine.ts";
+import { gameRules } from "@/games/survey-says/engine.ts";
 import { ActionBar } from "./action-bar.tsx";
 import { CARD_CLASS, type PanelProps } from "./console-types.ts";
 

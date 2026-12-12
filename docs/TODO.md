@@ -151,7 +151,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 
 ## Playbook alignment
 Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `stacks/`). Fix each one when its code is next touched, in its own commit. Don't sweep unrelated code.
-- [ ] Folder layout: new code goes in `src/features/<domain>/` and `src/games/<game-id>/`; move `src/shared/*` there during M3
+- [x] Folder layout: new code goes in `src/features/<domain>/` and `src/games/<game-id>/`; `src/shared/*` moved to `src/games/survey-says/` and `src/platform/` (M3 step 1)
 - [ ] UI primitives into `src/components/ui/`: `confirm-dialog.tsx` and `select.tsx` done; `state-panels.tsx` for empty/error/loading still to do
 - [ ] Forms (pack editor, auth screens): react-hook-form + zod, schemas in `features/<d>/schemas/`
 - [ ] Tests: `node --test` → Vitest (`*.test.ts` next to the code); CI keeps running them

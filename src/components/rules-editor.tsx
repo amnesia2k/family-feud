@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { notify } from "@/components/toast.tsx";
-import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES, type GameRules, matchingPreset, multiplierList } from "@/shared/rules.ts";
+import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES, type GameRules, matchingPreset, multiplierList } from "@/games/survey-says/rules.ts";
 
 const TOO_MANY_TOAST = "rules-too-many";
 

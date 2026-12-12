@@ -1,6 +1,6 @@
 import { Webhook } from "svix";
 import { beforeAll, describe, expect, test } from "vitest";
-import { STARTER_PACK_ID } from "../src/shared/starter-pack.ts";
+import { STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
 import { api } from "./_generated/api";
 import { asHost, newBackend } from "./test.setup";
 

@@ -1,6 +1,6 @@
-import { isPlayable, validatePack } from "../../src/shared/pack.ts";
-import { STARTER_PACK, STARTER_PACK_ID } from "../../src/shared/starter-pack.ts";
-import type { Pack } from "../../src/shared/types.ts";
+import { isPlayable, validatePack } from "../../src/games/survey-says/pack.ts";
+import { STARTER_PACK, STARTER_PACK_ID } from "../../src/games/survey-says/starter-pack.ts";
+import type { Pack } from "../../src/games/survey-says/types.ts";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { ErrorCode, fail } from "./errors";

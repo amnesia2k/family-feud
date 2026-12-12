@@ -34,8 +34,8 @@ the guide for the stack you are touching.
   - **No Nest/Express API.** Convex is the backend. Map ARCHITECTURE.md's
     layers like this: a Convex `query`/`mutation` is the controller and
     service: it validates `args`, checks who is calling, then calls pure
-    domain code. Game rules live in pure engines (`src/shared/engine.ts` today,
-    `src/games/<game-id>/` later), never inside Convex handlers. Data access
+    domain code. Game rules live in pure engines (`src/games/<game-id>/`, Survey Says'
+    is `src/games/survey-says/engine.ts`), never inside Convex handlers. Data access
     helpers go in `convex/model/*.ts` (the playbook's repositories). Vendors
     called from Convex actions still sit behind an interface (rule 2).
   - **No `{ status, message, data }` envelope or BFF proxy.** The browser talks
@@ -88,7 +88,7 @@ the guide for the stack you are touching.
     tokens in `globals.css` / `src/lib/motion.ts`.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
-  - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)
+  - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches
     it, in its own commit. The gaps are listed under "Playbook alignment" in

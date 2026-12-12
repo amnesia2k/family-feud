@@ -1,4 +1,4 @@
-import type { TeamId } from "@/shared/types.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
 import { TEAM_STYLE, type TeamSlot, type TeamStyle } from "./team-palette.ts";
 
 /**

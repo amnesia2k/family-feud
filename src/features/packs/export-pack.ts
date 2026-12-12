@@ -1,4 +1,4 @@
-import type { Pack } from "@/shared/types.ts";
+import type { Pack } from "@/games/survey-says/types.ts";
 
 /** A file name from the pack's name: "Game Night #2" becomes "game-night-2.json". */
 export function packFileName(name: string): string {

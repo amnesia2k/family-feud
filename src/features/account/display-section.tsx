@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { notify } from "@/components/toast.tsx";
 import { applyLook } from "@/features/theme/look.ts";
 import { setPreference, useMode, type ModePreference } from "@/features/theme/mode.ts";
-import { DEFAULT_LOOK, HEADING_FONTS, PALETTES, TEXT_FONTS, type Look } from "@/shared/look.ts";
+import { DEFAULT_LOOK, HEADING_FONTS, PALETTES, TEXT_FONTS, type Look } from "@/platform/look.ts";
 import { api } from "../../../convex/_generated/api";
 
 const DISPLAY_TOAST = "display-settings";

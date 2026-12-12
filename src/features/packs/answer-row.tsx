@@ -1,9 +1,9 @@
 import { SiteIcon } from "@/components/site-icon";
 import { Button } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
-import type { Section } from "@/shared/pack.ts";
-import { RULES } from "@/shared/rules.ts";
-import type { Answer } from "@/shared/types.ts";
+import type { Section } from "@/games/survey-says/pack.ts";
+import { RULES } from "@/games/survey-says/rules.ts";
+import type { Answer } from "@/games/survey-says/types.ts";
 import { AliasInput } from "./alias-input.tsx";
 
 interface AnswerRowProps {

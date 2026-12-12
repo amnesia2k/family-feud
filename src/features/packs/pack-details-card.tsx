@@ -1,4 +1,4 @@
-import type { Pack } from "@/shared/types.ts";
+import type { Pack } from "@/games/survey-says/types.ts";
 
 interface PackDetailsCardProps {
   pack: Pack;

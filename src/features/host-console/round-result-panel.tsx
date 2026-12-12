@@ -1,5 +1,5 @@
 import { buttonClass } from "@/components/ui/button.tsx";
-import { gameRules, roundCount } from "@/shared/engine.ts";
+import { gameRules, roundCount } from "@/games/survey-says/engine.ts";
 import { ActionBar } from "./action-bar.tsx";
 import { AnswerKey } from "./answer-key.tsx";
 import { teamName, type PanelProps } from "./console-types.ts";

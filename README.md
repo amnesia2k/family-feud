@@ -13,10 +13,10 @@ Next.js 16 serves the pages. [Convex](https://convex.dev) is the backend: game s
 
 | Path | What it is |
 | --- | --- |
-| `src/shared/engine.ts` | Pure rules engine: `(state, actor, command, now) → state \| rejection` |
-| `src/shared/rules.ts` | Every rule constant and ruling flag (see `docs/rules-decisions.md`) |
-| `src/shared/views.ts` | Role-specific snapshots. Public views never include hidden answers or future questions. |
-| `src/shared/pack.ts` | Pack schema, ranking, validation, answer matching |
+| `src/games/survey-says/engine.ts` | Pure rules engine: `(state, actor, command, now) → state \| rejection` |
+| `src/games/survey-says/rules.ts` | Every rule constant and ruling flag (see `docs/rules-decisions.md`) |
+| `src/games/survey-says/views.ts` | Role-specific snapshots. Public views never include hidden answers or future questions. |
+| `src/games/survey-says/pack.ts` | Pack schema, ranking, validation, answer matching |
 | `convex/rooms.ts` | Room creation, host commands (dedupe → engine → save), host and board views, answer-clock and Fast Money timers |
 | `convex/teams.ts` | Team slots, phone tokens (stored hashed), buzzes, the team view |
 | `convex/packs.ts`, `convex/users.ts` | A host's packs; host accounts kept in sync with Clerk (`convex/http.ts`) |

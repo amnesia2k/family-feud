@@ -1,4 +1,4 @@
-import { RULES } from "@/shared/rules.ts";
+import { RULES } from "@/games/survey-says/rules.ts";
 
 /** How many of the surveyed people the board accounts for. Over the survey size is an error. */
 export function SurveyMeter({ total }: { total: number }) {

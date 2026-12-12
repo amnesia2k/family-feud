@@ -5,8 +5,8 @@ import { useConvex, useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
-import { isPlayable } from "@/shared/pack.ts";
-import type { Pack } from "@/shared/types.ts";
+import { isPlayable } from "@/games/survey-says/pack.ts";
+import type { Pack } from "@/games/survey-says/types.ts";
 import { api } from "../../../convex/_generated/api";
 
 export type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { kind: "saved"; playable: boolean } | { kind: "error"; message: string };

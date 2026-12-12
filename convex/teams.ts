@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import type { Ack } from "../src/shared/protocol.ts";
-import type { TeamId } from "../src/shared/types.ts";
-import { teamView } from "../src/shared/views.ts";
+import type { Ack } from "../src/games/survey-says/protocol.ts";
+import type { TeamId } from "../src/games/survey-says/types.ts";
+import { teamView } from "../src/games/survey-says/views.ts";
 import { mutation, query } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
 import { getRoom, getRoomByCode, roomPresence, runCommand, teamForToken, type RoomDoc } from "./model/rooms";
@@ -42,7 +42,7 @@ export const claim = mutation({
     code: v.string(),
     team: v.optional(teamArg),
     name: v.optional(v.string()),
-    /** The team's picked look (shared/avatars.ts); the engine checks it. */
+    /** The team's picked look (platform/avatars.ts); the engine checks it. */
     avatar: v.optional(v.string()),
     token: v.optional(v.string()),
   },

@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { deleteRoomChildren } from "./model/rooms";
-import { DEFAULT_LOOK, normalizeLook } from "../src/shared/look.ts";
+import { DEFAULT_LOOK, normalizeLook } from "../src/platform/look.ts";
 import { lookValidator } from "./model/look";
 import { currentUser, ensureUser, upsertUser, userByClerkId } from "./model/users";
 

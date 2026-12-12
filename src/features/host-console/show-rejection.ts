@@ -1,5 +1,5 @@
 import { notify } from "@/components/toast.tsx";
-import type { Ack } from "@/shared/protocol.ts";
+import type { Ack } from "@/games/survey-says/protocol.ts";
 
 const COMMAND_TOAST = "host-command";
 

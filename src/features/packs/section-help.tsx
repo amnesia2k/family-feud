@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SiteIcon } from "@/components/site-icon";
-import type { Section } from "@/shared/pack.ts";
-import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES } from "@/shared/rules.ts";
+import type { Section } from "@/games/survey-says/pack.ts";
+import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES } from "@/games/survey-says/rules.ts";
 
 /** What each section is for. Every number comes from the rules, so the help can't drift. */
 const HELP: Record<Section, ReactNode> = {

@@ -1,6 +1,6 @@
 import { TeamShape } from "@/components/ui/team-shape.tsx";
 import { TEAM_STYLE, type TeamSlot } from "@/components/ui/team-palette.ts";
-import { DEFAULT_RULES, RULES } from "@/shared/rules.ts";
+import { DEFAULT_RULES, RULES } from "@/games/survey-says/rules.ts";
 
 const [P1_SECONDS, P2_SECONDS] = DEFAULT_RULES.fastMoneySeconds;
 const MULT = DEFAULT_RULES.multipliers;

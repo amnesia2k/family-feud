@@ -1,7 +1,7 @@
 import { SiteIcon } from "@/components/site-icon";
 import { buttonClass } from "@/components/ui/button.tsx";
-import { gameRules } from "@/shared/engine.ts";
-import { faceoffAnswering } from "@/shared/types.ts";
+import { gameRules } from "@/games/survey-says/engine.ts";
+import { faceoffAnswering } from "@/games/survey-says/types.ts";
 import { ActionBar } from "./action-bar.tsx";
 import { AnswerKey } from "./answer-key.tsx";
 import type { PanelProps } from "./console-types.ts";

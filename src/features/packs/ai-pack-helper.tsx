@@ -3,7 +3,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { Button } from "@/components/ui/button.tsx";
-import { buildAiPackPrompt } from "@/shared/ai-prompt.ts";
+import { buildAiPackPrompt } from "@/games/survey-says/ai-prompt.ts";
 import { copyText } from "./copy-text.ts";
 
 /** How long "Copied" stays on the button before it reads "Copy prompt" again. */

@@ -1,7 +1,7 @@
-import { applyCommand } from "../../src/shared/engine.ts";
-import type { Ack, Actor, Command } from "../../src/shared/protocol.ts";
-import type { GameState, TeamId } from "../../src/shared/types.ts";
-import type { Presence } from "../../src/shared/views.ts";
+import { applyCommand } from "../../src/games/survey-says/engine.ts";
+import type { Ack, Actor, Command } from "../../src/games/survey-says/protocol.ts";
+import type { GameState, TeamId } from "../../src/games/survey-says/types.ts";
+import type { Presence } from "../../src/games/survey-says/views.ts";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";

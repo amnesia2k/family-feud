@@ -1,5 +1,5 @@
-import { SECTION_LABEL, type PackIssue, type Section } from "@/shared/pack.ts";
-import type { Pack } from "@/shared/types.ts";
+import { SECTION_LABEL, type PackIssue, type Section } from "@/games/survey-says/pack.ts";
+import type { Pack } from "@/games/survey-says/types.ts";
 
 export const SECTIONS = ["main", "suddenDeath", "fastMoney"] as const satisfies readonly Section[];
 

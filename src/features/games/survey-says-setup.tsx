@@ -12,7 +12,7 @@ import { notify } from "@/components/toast.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
-import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/shared/rules.ts";
+import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/games/survey-says/rules.ts";
 import { api } from "../../../convex/_generated/api";
 
 /** The host's last-used rules, remembered on this device. */

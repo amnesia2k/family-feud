@@ -4,7 +4,7 @@ import Link from "next/link";
 import { SiteIcon } from "@/components/site-icon";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
-import type { HostView } from "@/shared/views.ts";
+import type { HostView } from "@/games/survey-says/views.ts";
 import { TEAM_SLOT, teamName, type Run } from "./console-types.ts";
 import { HeaderMenu } from "./header-menu.tsx";
 import { activeTeam, phaseIcon, phaseLabel, roundLabel } from "./phase-label.ts";

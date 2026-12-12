@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { blankPack, fillImportDefaults, parsePack, validatePack } from "../src/shared/pack.ts";
-import { STARTER_PACK, STARTER_PACK_ID } from "../src/shared/starter-pack.ts";
-import type { Pack } from "../src/shared/types.ts";
+import { blankPack, fillImportDefaults, parsePack, validatePack } from "../src/games/survey-says/pack.ts";
+import { STARTER_PACK, STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
+import type { Pack } from "../src/games/survey-says/types.ts";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireHost } from "./model/auth";

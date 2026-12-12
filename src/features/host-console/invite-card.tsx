@@ -3,7 +3,7 @@
 import { SiteIcon } from "@/components/site-icon";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
-import type { GameState } from "@/shared/types.ts";
+import type { GameState } from "@/games/survey-says/types.ts";
 import { CARD_CLASS } from "./console-types.ts";
 import { useBoardUrl, useCopy } from "./use-copy.ts";
 

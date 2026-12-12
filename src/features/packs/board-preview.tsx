@@ -1,6 +1,6 @@
 import { Board, Stage } from "@/components/board.tsx";
-import { isBlankAnswer } from "@/shared/pack.ts";
-import type { Answer } from "@/shared/types.ts";
+import { isBlankAnswer } from "@/games/survey-says/pack.ts";
+import type { Answer } from "@/games/survey-says/types.ts";
 
 interface BoardPreviewProps {
   prompt: string;

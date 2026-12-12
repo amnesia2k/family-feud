@@ -17,7 +17,7 @@ import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
-import type { TeamId } from "@/shared/types.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { useApplyLook } from "@/features/theme/look.ts";

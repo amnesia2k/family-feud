@@ -3,7 +3,7 @@ import { SiteIcon } from "@/components/site-icon";
 import { Chip, type ChipTone } from "@/components/ui/chip.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
-import type { Stage } from "@/shared/types.ts";
+import type { Stage } from "@/games/survey-says/types.ts";
 
 export interface RoomSummary {
   id: string;

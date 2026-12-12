@@ -2,8 +2,8 @@ import { SiteIcon } from "@/components/site-icon";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
-import { faceoffAnswering } from "@/shared/types.ts";
-import type { FaceoffState, GameState } from "@/shared/types.ts";
+import { faceoffAnswering } from "@/games/survey-says/types.ts";
+import type { FaceoffState, GameState } from "@/games/survey-says/types.ts";
 import { CARD_CLASS, TEAM_SLOT, TEAMS, teamName, type PanelProps } from "./console-types.ts";
 
 /** The face-off in play right now (a round's, or Sudden Death's while undecided), or null. */

@@ -19,12 +19,12 @@ export default defineSchema({
     username: v.optional(v.string()),
     email: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
-    /** Fonts and palette for their pages, TV board and guests' phones (src/shared/look.ts). */
+    /** Fonts and palette for their pages, TV board and guests' phones (src/platform/look.ts). */
     look: v.optional(lookValidator),
   }).index("by_clerk_id", ["clerkId"]),
 
   /**
-   * One live game. `state` is the engine's GameState (src/shared/types.ts):
+   * One live game. `state` is the engine's GameState (src/games/survey-says/types.ts):
    * the pure engine owns its shape and validates every change, so it is
    * stored whole instead of re-describing ~200 nested fields here. The
    * columns beside it are copies for indexes and lists.
@@ -72,7 +72,7 @@ export default defineSchema({
     .index("by_room_and_action", ["roomId", "actionId"])
     .index("by_created", ["createdAt"]),
 
-  /** A host's question packs. `data` is a Pack validated by src/shared/pack.ts. */
+  /** A host's question packs. `data` is a Pack validated by src/games/survey-says/pack.ts. */
   packs: defineTable({
     ownerId: v.id("users"),
     name: v.string(),

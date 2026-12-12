@@ -9,8 +9,8 @@ import { useJoinLink } from "@/features/game/use-join-link.ts";
 import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import { useServerClock } from "@/features/game/clock.ts";
 import { armAudio, audioRunning, playCue, unlockAudio } from "@/lib/sound.ts";
-import type { Cue } from "@/shared/types.ts";
-import type { PublicView } from "@/shared/views.ts";
+import type { Cue } from "@/games/survey-says/types.ts";
+import type { PublicView } from "@/games/survey-says/views.ts";
 
 export default function Display({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);

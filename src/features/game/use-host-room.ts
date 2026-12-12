@@ -3,8 +3,8 @@
 import { useMutation, useQuery } from "convex/react";
 import { useCallback } from "react";
 import { actionId } from "./action-id.ts";
-import type { Ack, HostCommand } from "@/shared/protocol.ts";
-import type { TeamId } from "@/shared/types.ts";
+import type { Ack, HostCommand } from "@/games/survey-says/protocol.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { toAck } from "./to-ack.ts";

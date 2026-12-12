@@ -12,7 +12,7 @@ import { Button, buttonClass } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
 import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
-import { extractJsonObject } from "@/shared/ai-prompt.ts";
+import { extractJsonObject } from "@/games/survey-says/ai-prompt.ts";
 import { api } from "../../../../convex/_generated/api";
 import { AiPackHelper } from "@/features/packs/ai-pack-helper.tsx";
 

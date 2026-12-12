@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 import { z } from "zod";
-import { createGame } from "../src/shared/engine.ts";
-import { isPlayable } from "../src/shared/pack.ts";
-import { hostCommandSchema, type Ack } from "../src/shared/protocol.ts";
-import { DEFAULT_RULES, gameRulesSchema, packFitsRules } from "../src/shared/rules.ts";
-import { hostView, publicView } from "../src/shared/views.ts";
+import { createGame } from "../src/games/survey-says/engine.ts";
+import { isPlayable } from "../src/games/survey-says/pack.ts";
+import { hostCommandSchema, type Ack } from "../src/games/survey-says/protocol.ts";
+import { DEFAULT_RULES, gameRulesSchema, packFitsRules } from "../src/games/survey-says/rules.ts";
+import { hostView, publicView } from "../src/games/survey-says/views.ts";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";

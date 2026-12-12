@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { HEADING_FONTS, normalizeLook, PALETTES, TEXT_FONTS, type Look } from "@/shared/look.ts";
+import { HEADING_FONTS, normalizeLook, PALETTES, TEXT_FONTS, type Look } from "@/platform/look.ts";
 import { paintLook } from "./look.ts";
 import { setPreference, useMode } from "./mode.ts";
 

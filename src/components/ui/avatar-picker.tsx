@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type KeyboardEvent } from "react";
-import { AVATARS } from "@/shared/avatars.ts";
+import { AVATARS } from "@/platform/avatars.ts";
 import { TEAM_STYLE, type TeamSlot } from "./team-palette.ts";
 
 /** Columns in the grid, so arrow keys can move up and down a row. */

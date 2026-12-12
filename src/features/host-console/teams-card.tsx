@@ -5,7 +5,7 @@ import { SiteIcon } from "@/components/site-icon";
 import { Chip } from "@/components/ui/chip.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { notify } from "@/components/toast.tsx";
-import type { HostView } from "@/shared/views.ts";
+import type { HostView } from "@/games/survey-says/views.ts";
 import { CARD_CLASS, TEAM_SLOT, TEAMS, type Release } from "./console-types.ts";
 
 /** Each team's phone: joined or not, live or idle, and a way to free it for another phone. */

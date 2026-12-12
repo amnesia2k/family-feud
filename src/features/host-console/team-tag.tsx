@@ -1,6 +1,6 @@
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
-import type { GameState, TeamId } from "@/shared/types.ts";
+import type { GameState, TeamId } from "@/games/survey-says/types.ts";
 import { TEAM_SLOT, teamName } from "./console-types.ts";
 
 /** A team's name inline in a sentence: its colour and its shape, so colour is never the only cue. */

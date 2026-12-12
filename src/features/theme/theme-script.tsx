@@ -1,4 +1,4 @@
-import { HEADING_FONTS, PALETTES, TEXT_FONTS } from "@/shared/look.ts";
+import { HEADING_FONTS, PALETTES, TEXT_FONTS } from "@/platform/look.ts";
 import { LOOK_STORAGE_KEY, MODE_STORAGE_KEY } from "./storage-keys.ts";
 
 const ids = (options: readonly { id: string }[]) => options.map((o) => o.id);
