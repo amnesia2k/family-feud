@@ -2,7 +2,7 @@
 
 import { useReverification, useSession } from "@clerk/nextjs";
 import { motion } from "motion/react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { notify } from "@/components/toast.tsx";
@@ -34,33 +34,38 @@ function ReverifyDialog({ request, onDone }: { request: ReverifyRequest; onDone:
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Start Clerk's check and pick how to answer it: the password if the host
-  // has one, otherwise a code to their email (Google-only accounts).
+  // Start Clerk's check once and pick how to answer it: the password if the
+  // host has one, otherwise a code to their email (Google-only accounts).
+  // Once only: each Clerk call hands back a new `session` object, so keying
+  // on it restarted the check in a loop until Clerk rate-limited us. The ref
+  // also covers React's dev-mode double effect.
+  const started = useRef(false);
   useEffect(() => {
-    if (!session) return;
-    let live = true;
+    if (!session || started.current) return;
+    started.current = true;
     void (async () => {
       try {
         const verification = await session.startVerification({ level: request.level ?? "first_factor" });
         const factors = verification.supportedFirstFactors ?? [];
         if (factors.some((f) => f.strategy === "password")) {
-          if (live) setFactor({ kind: "password" });
+          setFactor({ kind: "password" });
           return;
         }
         const email = factors.find((f) => f.strategy === "email_code");
         if (email && "emailAddressId" in email) {
           await session.prepareFirstFactorVerification({ strategy: "email_code", emailAddressId: email.emailAddressId });
-          if (live) setFactor({ kind: "email_code", sentTo: email.safeIdentifier ?? "your email" });
+          setFactor({ kind: "email_code", sentTo: email.safeIdentifier ?? "your email" });
           return;
         }
-        if (live) notify.error("Couldn't confirm it's you", { description: "Sign out and back in, then try again." });
+        notify.error("Couldn't confirm it's you", { description: "Sign out and back in, then try again." });
+        close(false);
       } catch (e) {
-        if (live) notify.error(clerkMessage(e, "Couldn't start the check. Try again."));
+        notify.error(clerkMessage(e, "Couldn't start the check. Try again."));
+        close(false);
       }
     })();
-    return () => {
-      live = false;
-    };
+    // close() only reads the request, which is fixed for this dialog's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, request.level]);
 
   function close(confirmed: boolean) {
@@ -115,9 +120,11 @@ function ReverifyDialog({ request, onDone }: { request: ReverifyRequest; onDone:
               Confirm it&apos;s you
             </h2>
             <p className="text-muted">
-              {factor?.kind === "email_code"
-                ? `We sent a code to ${factor.sentTo}. Enter it to continue.`
-                : "Enter your password to make this change."}
+              {!factor
+                ? "Getting things ready…"
+                : factor.kind === "email_code"
+                  ? `We sent a code to ${factor.sentTo}. Enter it to continue.`
+                  : "Enter your password to make this change."}
             </p>
           </div>
           {factor?.kind === "password" && (
