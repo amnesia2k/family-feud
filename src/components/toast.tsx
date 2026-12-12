@@ -131,7 +131,7 @@ function ToastCard({
 export function AppToaster() {
   return (
     <Toaster
-      position="top-center"
+      position="top-right"
       visibleToasts={4}
       gap={10}
       offset={{ top: "max(16px, env(safe-area-inset-top))" }}

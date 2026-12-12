@@ -200,7 +200,7 @@ export function SignUpForm() {
       <div id="clerk-captcha" />
       <p className="text-center text-sm text-muted">
         Already a host?{" "}
-        <Link className="font-semibold text-royal underline" href={`/sign-in?redirect_url=${encodeURIComponent(redirectTo)}`}>
+        <Link className="font-semibold text-brand underline" href={`/sign-in?redirect_url=${encodeURIComponent(redirectTo)}`}>
           Sign in
         </Link>
       </p>

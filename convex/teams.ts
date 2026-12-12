@@ -7,6 +7,7 @@ import { ErrorCode, fail } from "./model/errors";
 import { getRoom, getRoomByCode, roomPresence, runCommand, teamForToken, type RoomDoc } from "./model/rooms";
 import { newToken, sha256Hex } from "./model/tokens";
 import { actionIdArg, isValidActionId, teamArg } from "./model/validators";
+import { roomLook } from "./model/look";
 
 /** Longest team name the join form accepts; the engine allows 30 and says why. */
 const NAME_INPUT_MAX = 60;
@@ -25,6 +26,7 @@ export const joinInfo = query({
       yourTeam: await teamForToken(ctx, room._id, token),
       stage: s.stage,
       teams: { A: team("A"), B: team("B") },
+      look: await roomLook(ctx, room),
     };
   },
 });
@@ -97,7 +99,7 @@ export const view = query({
     if (!room) return { status: "notFound" as const };
     const team = await teamForToken(ctx, roomId, token);
     if (!team) return { status: "revoked" as const };
-    return { status: "ok" as const, view: teamView(room.state, await roomPresence(ctx, roomId), team) };
+    return { status: "ok" as const, view: teamView(room.state, await roomPresence(ctx, roomId), team), look: await roomLook(ctx, room) };
   },
 });
 

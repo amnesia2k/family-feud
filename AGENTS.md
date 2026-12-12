@@ -63,6 +63,16 @@ the guide for the stack you are touching.
     sonner's `toast`: sonner handles stacking and timing, the card is our own
     design (styles under "Toasts" in `globals.css`). Preview every variant in
     `/fixtures`.
+  - **Colours and fonts are theme tokens.** Use `brand`, `accent`, `stage`,
+    `paper`, `ink`, `muted`, `line`, `strike` and the `on-*` text tokens
+    (`text-on-brand` on `bg-brand`, `text-on-accent`, `text-on-stage`), never
+    raw hex or `text-white`. `globals.css` defines them for both palettes
+    (Felt & Coral, Midnight & Mint) in light and dark. The host's look
+    (heading font, text font, palette) is saved on their `users` row
+    (`users.setLook`), returned by every room query as `look`, and applied
+    with `useApplyLook` (`src/features/theme/`), so the TV and guests' phones
+    match. Light/dark is per device (`localStorage`, never the account):
+    put `<ModeToggle />` on every new screen.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
   - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)

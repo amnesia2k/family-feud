@@ -107,7 +107,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
             <li key={address.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line p-3">
               <span className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="truncate font-medium">{address.emailAddress}</span>
-                {primary && <span className="badge-gold">Main</span>}
+                {primary && <span className="badge-accent">Main</span>}
                 {!verified && <span className="text-sm text-strike">Not confirmed</span>}
               </span>
               {!primary && (

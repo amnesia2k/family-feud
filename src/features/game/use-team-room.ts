@@ -10,6 +10,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { toAck } from "./to-ack.ts";
 import { useOnline } from "./use-online.ts";
+import { useApplyLook } from "@/features/theme/look.ts";
 
 /**
  * A team phone's live room: its team view (no hidden answers), the buzz
@@ -18,6 +19,8 @@ import { useOnline } from "./use-online.ts";
 export function useTeamRoom(roomId: string, token: string, team: TeamId) {
   const id = roomId as Id<"rooms">;
   const result = useQuery(api.teams.view, { roomId: id, token });
+  // The room wears its host's look (fonts and palette).
+  useApplyLook(result?.status === "ok" ? result.look : undefined);
   const buzzMutation = useMutation(api.teams.buzz);
   usePresence(api.presence, roomId, team);
 

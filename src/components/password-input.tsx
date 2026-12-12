@@ -15,7 +15,7 @@ export function PasswordInput({ className = "input", ...input }: Omit<ComponentP
       <input {...input} type={visible ? "text" : "password"} className={`${className} pr-12`} />
       <button
         type="button"
-        className="absolute inset-y-0 right-1 my-auto grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+        className="absolute inset-y-0 right-1 my-auto grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
         aria-controls={input.id}

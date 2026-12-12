@@ -94,6 +94,7 @@ is a small change. Domain, handle and trademark checks are still to do.
 | U3 | **Light and dark mode, everywhere** | Every surface (TV, phone, host, public site) is built for both. The default follows the device's setting, and there's a toggle that's remembered. Each mode gets its own contrast checks. |
 | U4 | **Avatars, no mascot** | Avatars built from shapes, colours and emoji: cheap, inclusive and ours. Reconsider a mascot after pilots. |
 | U5 | **Lobby music off by default** | The host switches it on from the lobby. |
+| U6 | **The host picks the look; each device picks light or dark** | Defaults: Baloo 2 headings, Nunito text, Felt & Coral. In Display settings (account page) the host picks a heading font (Bricolage Grotesque, Baloo 2, Lilita One), a text font (DM Sans, Nunito) and a palette (Felt & Coral, Midnight & Mint). It is saved on their account and applies to the whole game: their pages, the TV and guests' phones. Light/dark follows each device's setting, and a toggle on every screen (in-game too) overrides it on that device only. |
 
 ## 4. Design direction: "Game night"
 

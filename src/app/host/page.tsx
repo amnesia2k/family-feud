@@ -86,7 +86,7 @@ export default function HostHome() {
             <Link href="/host/packs" className="pill">
               <SiteIcon name="book" /> Question packs
             </Link>
-            <Link href="/how-to-play" className="pill pill-blue">
+            <Link href="/how-to-play" className="pill pill-brand">
               <SiteIcon name="help" /> How to play
             </Link>
           </>
@@ -144,10 +144,10 @@ export default function HostHome() {
             <Link
               key={r.id}
               href={`/host/${r.id}`}
-              className="flex min-h-14 items-center justify-between gap-3 rounded-[10px] border border-line p-3 transition-colors hover:border-royal hover:bg-sky-tint"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-[10px] border border-line p-3 transition-colors hover:border-brand hover:bg-surface-tint"
             >
               <span className="min-w-0">
-                <span className="badge-gold mr-2 font-mono">{r.code}</span>
+                <span className="badge-accent mr-2 font-mono">{r.code}</span>
                 <span className="font-display font-semibold">
                   {r.teams[0]} vs {r.teams[1]}
                 </span>
@@ -155,7 +155,7 @@ export default function HostHome() {
                   {r.packName} · {r.stage} · {r.scores[0]}–{r.scores[1]}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-1 font-display font-semibold text-royal">
+              <span className="flex shrink-0 items-center gap-1 font-display font-semibold text-brand">
                 Resume <SiteIcon name="arrow" className="h-4 w-4" />
               </span>
             </Link>

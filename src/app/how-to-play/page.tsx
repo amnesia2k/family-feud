@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import type { ReactNode } from "react";
 import { pageMeta } from "@/lib/site";
 import { DEFAULT_RULES, RULE_PRESETS, RULES } from "@/shared/rules.ts";
@@ -27,13 +28,13 @@ export default function HowToPlay() {
       <div className="surface-dark home-hero">
         <nav className="home-nav" aria-label="Main navigation">
           <Link href="/" className="home-brand">Family Feud.</Link>
-          <div className="flex items-center gap-3"><Link href="/join" className="btn-secondary">Join a game</Link><Link href="/host" className="btn-gold">Host a game</Link></div>
+          <div className="flex items-center gap-3"><ModeToggle className="mode-toggle-stage" /><Link href="/join" className="btn-secondary">Join a game</Link><Link href="/host" className="btn-accent">Host a game</Link></div>
         </nav>
         <header className="hero-content rules-hero">
           <span className="hero-badge">The guide to game night</span>
           <h1>Learn the rules.<br /><span>Own the board.</span></h1>
           <p className="hero-description">Two teams. {RULES.surveySize} survey answers. A room full of big guesses. Here is how to take your team from the first buzzer to Fast Money.</p>
-          <a href="#game-guide" className="btn-gold hero-cta">Let&apos;s play</a>
+          <a href="#game-guide" className="btn-accent hero-cta">Let&apos;s play</a>
         </header>
       </div>
 
@@ -281,7 +282,7 @@ export default function HowToPlay() {
         </Section>
 
         <div className="flex flex-wrap gap-4">
-          <Link href="/host" className="btn-gold text-lg">
+          <Link href="/host" className="btn-accent text-lg">
             Host a game
           </Link>
           <Link href="/join" className="btn-secondary text-lg">
@@ -296,25 +297,25 @@ export default function HowToPlay() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rule-section flex flex-col gap-5">
-      <h2 className="font-display text-3xl leading-tight font-bold text-royal">{title}</h2>
+      <h2 className="font-display text-3xl leading-tight font-bold text-brand">{title}</h2>
       {children}
     </section>
   );
 }
 
 function Steps({ children }: { children: ReactNode }) {
-  return <ol className="flex list-decimal flex-col gap-2 pl-5 marker:font-bold marker:text-royal">{children}</ol>;
+  return <ol className="flex list-decimal flex-col gap-2 pl-5 marker:font-bold marker:text-brand">{children}</ol>;
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border-l-4 border-gold bg-sky-tint p-3 text-sm">{children}</p>;
+  return <p className="rounded-xl border-l-4 border-accent bg-surface-tint p-3 text-sm">{children}</p>;
 }
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
       <table className="w-full text-left text-sm">
-        <thead className="bg-sky-tint text-royal">
+        <thead className="bg-surface-tint text-brand">
           <tr>
             {head.map((h) => (
               <th key={h} scope="col" className="px-4 py-4 font-display font-black">

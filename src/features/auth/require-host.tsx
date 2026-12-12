@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { notify } from "@/components/toast.tsx";
 import { api } from "../../../convex/_generated/api";
+import { useApplyLook } from "@/features/theme/look.ts";
 
 /**
  * Host pages need a signed-in host with an account row in Convex.
@@ -31,6 +32,9 @@ export function RequireHost({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (me === null) ensureAccount().catch(() => notify.error("Couldn't set up your account", { description: "Reload the page to try again." }));
   }, [me, ensureAccount]);
+
+  // Host pages wear the host's own look.
+  useApplyLook(me?.look);
 
   if (isAuthenticated && me) return children;
   return <LoadingScreen label={signedOut ? "Taking you to sign in" : "Getting things ready"} />;

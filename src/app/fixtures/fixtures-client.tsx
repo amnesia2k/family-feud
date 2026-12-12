@@ -109,7 +109,7 @@ function Group({ title, items, selected, onPick }: { title: string; items: { id:
       <ul className="flex flex-col gap-1">
         {items.map((f) => (
           <li key={f.id}>
-            <button className={`w-full rounded-lg px-2 py-1.5 text-left ${f.id === selected ? "bg-royal text-white" : "hover:bg-sky-tint"}`} onClick={() => onPick(f.id)}>
+            <button className={`w-full rounded-lg px-2 py-1.5 text-left ${f.id === selected ? "bg-brand text-on-brand" : "hover:bg-surface-tint"}`} onClick={() => onPick(f.id)}>
               {f.label}
             </button>
           </li>
@@ -141,7 +141,7 @@ function ToastDemo() {
       <ul className="flex flex-col gap-1">
         {demos.map((d) => (
           <li key={d.label}>
-            <button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-sky-tint" onClick={d.fire}>
+            <button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-tint" onClick={d.fire}>
               {d.label}
             </button>
           </li>

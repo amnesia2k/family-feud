@@ -38,7 +38,9 @@ export async function ensureUser(ctx: MutationCtx): Promise<UserDoc> {
 /** Create or refresh a host's row from Clerk's copy of their profile. */
 export async function upsertUser(ctx: MutationCtx, clerkId: string, profile: UserProfile): Promise<void> {
   const existing = await userByClerkId(ctx, clerkId);
-  if (existing) await ctx.db.replace(existing._id, { clerkId, ...profile });
+  // Replace, so fields Clerk no longer has are cleared; the look is ours, not
+  // Clerk's, so it carries over.
+  if (existing) await ctx.db.replace(existing._id, { clerkId, ...profile, ...(existing.look ? { look: existing.look } : {}) });
   else await ctx.db.insert("users", { clerkId, ...profile });
 }
 

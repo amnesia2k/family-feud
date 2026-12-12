@@ -5,6 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { DisplayStage } from "@/components/display-stage.tsx";
 import { useDisplayRoom } from "@/features/game/use-display-room.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import { useServerClock } from "@/features/game/clock.ts";
 import { armAudio, audioRunning, playCue, unlockAudio } from "@/lib/sound.ts";
 import type { Cue } from "@/shared/types.ts";
@@ -49,9 +50,10 @@ export default function Display({ params }: { params: Promise<{ room: string }> 
 
 function Message({ title, body }: { title: string; body: string }) {
   return (
-    <main className="surface-dark flex h-dvh flex-col items-center justify-center gap-3 bg-stage p-6 text-center text-white">
+    <main className="surface-dark flex h-dvh flex-col items-center justify-center gap-3 bg-stage p-6 text-center text-on-stage">
       <h1 className="font-display text-5xl font-black">{title}</h1>
       <p className="text-lg">{body}</p>
+      <ModeToggle className="mode-toggle-stage mode-toggle-floating" />
     </main>
   );
 }
@@ -68,7 +70,7 @@ function Toolbar({ soundOn, audioReady, onSound, reconnecting }: { soundOn: bool
   return (
     <div className={`surface-dark absolute top-[5dvh] left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 transition-opacity ${hideIdle ? "opacity-0 focus-within:opacity-100 hover:opacity-100" : ""}`}>
       {reconnecting && <span className="rounded-xl bg-strike px-3 py-2 text-sm font-bold text-white">↻ Reconnecting. Showing the last board</span>}
-      {blocked && <span className="rounded-xl bg-gold px-3 py-2 text-sm font-bold text-ink">Tap anywhere to turn sound on</span>}
+      {blocked && <span className="rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent">Tap anywhere to turn sound on</span>}
       <button className="btn-secondary !min-h-10 !py-1.5 text-sm" onClick={onSound} aria-pressed={!soundOn}>
         {soundOn ? "🔊 Mute" : "🔇 Unmute"}
       </button>
@@ -78,6 +80,7 @@ function Toolbar({ soundOn, audioReady, onSound, reconnecting }: { soundOn: bool
       >
         {full ? "Exit fullscreen" : "⛶ Fullscreen"}
       </button>
+      <ModeToggle className="mode-toggle-stage" />
     </div>
   );
 }

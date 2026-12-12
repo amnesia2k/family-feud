@@ -193,7 +193,7 @@ export function ForgotPasswordForm() {
       </button>
       <p className="text-center text-sm text-muted">
         Remembered it?{" "}
-        <Link className="font-semibold text-royal underline" href="/sign-in">
+        <Link className="font-semibold text-brand underline" href="/sign-in">
           Back to sign in
         </Link>
       </p>

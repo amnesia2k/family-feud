@@ -90,7 +90,7 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
           <span
             aria-hidden="true"
             className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-xl font-black ${
-              danger ? "bg-strike text-white" : "bg-royal text-white"
+              danger ? "bg-strike text-white" : "bg-brand text-on-brand"
             }`}
           >
             {danger ? "!" : "?"}

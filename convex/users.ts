@@ -3,6 +3,8 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { deleteRoomChildren } from "./model/rooms";
+import { DEFAULT_LOOK, normalizeLook } from "../src/shared/look.ts";
+import { lookValidator } from "./model/look";
 import { currentUser, ensureUser, upsertUser, userByClerkId } from "./model/users";
 
 /**
@@ -32,7 +34,17 @@ export const me = query({
       username: user.username ?? null,
       email: user.email ?? null,
       imageUrl: user.imageUrl ?? null,
+      look: user.look ? normalizeLook(user.look) : DEFAULT_LOOK,
     };
+  },
+});
+
+/** Save the host's fonts and palette; their rooms pick it up live. */
+export const setLook = mutation({
+  args: { look: lookValidator },
+  handler: async (ctx, { look }) => {
+    const user = await ensureUser(ctx);
+    await ctx.db.patch(user._id, { look });
   },
 });
 

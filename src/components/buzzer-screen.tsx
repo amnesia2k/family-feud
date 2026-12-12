@@ -6,6 +6,7 @@ import { Confetti, countUp, gsap, MOTION_OK, SplitText, useGSAP } from "@/compon
 import { TEAM_TEXT, TEAM_TINT, teamNumber } from "@/components/board.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
 import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import type { TeamId } from "@/shared/types.ts";
 import type { PublicTile, TeamView } from "@/shared/views.ts";
 
@@ -14,12 +15,12 @@ type Look = { label: string; cap: string; status: string; disabled: boolean; pre
 /** Works out the buzzer's explicit state. "You buzzed first" only appears once the server confirms it. */
 export function buzzerLook(view: TeamView, team: TeamId, online: boolean, pending: boolean): Look {
   const buzzer = view.stage === "faceoff" ? view.round?.buzzer : view.stage === "suddenDeath" ? view.suddenDeath?.buzzer : null;
-  const live = "bg-royal text-white shadow-[0_12px_30px_#0055ff55]";
+  const live = "bg-brand text-on-brand shadow-[0_12px_30px_color-mix(in_srgb,var(--color-brand)_35%,transparent)]";
   const idle = { cap: "bg-line text-muted", disabled: true };
 
   if (!online) return { ...idle, label: "Reconnecting", status: "Reconnecting to the game…" };
   if (pending) return { label: "Buzz sent", cap: live, status: "Waiting for the server to confirm…", disabled: true, pressed: true };
-  if (buzzer?.buzzed === team) return { label: "You buzzed first!", cap: "bg-success text-white shadow-[0_12px_30px_#16664655]", status: "Answer out loud.", disabled: true };
+  if (buzzer?.buzzed === team) return { label: "You buzzed first!", cap: "bg-success text-white shadow-[0_12px_30px_color-mix(in_srgb,var(--color-success)_35%,transparent)]", status: "Answer out loud.", disabled: true };
   if (buzzer?.buzzed) return { ...idle, label: "Too late", status: `${view.teams[buzzer.buzzed].name} buzzed in first!` };
   if (buzzer?.open && view.canBuzz) return { label: "BUZZ IN!", cap: live, status: "Tap as soon as you know it!", disabled: false };
   if (view.stage === "faceoff" || (view.stage === "suddenDeath" && !view.suddenDeath?.winner)) {
@@ -66,7 +67,7 @@ export function BuzzerScreen({
               {tiles.map((t) => (
                 <li
                   key={t.rank}
-                  className={`flex min-h-14 items-center gap-3 rounded-[12px] border-2 px-4 ${t.revealed ? "border-royal bg-royal text-white" : "border-line bg-canvas text-muted"}`}
+                  className={`flex min-h-14 items-center gap-3 rounded-[12px] border-2 px-4 ${t.revealed ? "border-brand bg-brand text-on-brand" : "border-line bg-canvas text-muted"}`}
                 >
                   <span className="font-mono font-bold">{t.rank}</span>
                   <span className={`min-w-0 flex-1 font-semibold break-words ${t.revealed ? "" : "font-mono"}`}>{t.revealed ? t.label : "???"}</span>
@@ -147,26 +148,27 @@ function PhoneHeader({ view, team }: { view: TeamView; team: TeamId }) {
             {round && (
               <>
                 {" "}
-                · <span className="font-semibold text-royal">{round}</span>
+                · <span className="font-semibold text-brand">{round}</span>
               </>
             )}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-center">
           <div>
-            <div className="text-[10px] font-bold text-royal">T1</div>
-            <div className="font-display text-xl leading-none font-bold text-royal tabular">{view.teams.A.score}</div>
+            <div className="text-[10px] font-bold text-brand">T1</div>
+            <div className="font-display text-xl leading-none font-bold text-brand tabular">{view.teams.A.score}</div>
           </div>
           <span className="text-sm text-muted">vs</span>
           <div>
-            <div className="text-[10px] font-bold text-gold-edge">T2</div>
-            <div className="font-display text-xl leading-none font-bold text-gold-edge tabular">{view.teams.B.score}</div>
+            <div className="text-[10px] font-bold text-accent-edge">T2</div>
+            <div className="font-display text-xl leading-none font-bold text-accent-edge tabular">{view.teams.B.score}</div>
           </div>
+          <ModeToggle />
         </div>
       </div>
       <div className="mx-auto mt-2 flex max-w-md items-center justify-center gap-2">
-        <span className={`phase-pill ${phase.tone === "gold" ? "phase-pill-gold" : ""}`}>{phase.label}</span>
-        <span className="max-w-[45%] truncate rounded-full bg-gold px-2.5 py-1 text-xs font-bold text-ink">
+        <span className={`phase-pill ${phase.tone === "accent" ? "phase-pill-accent" : ""}`}>{phase.label}</span>
+        <span className="max-w-[45%] truncate rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">
           {view.teams[team].name} · T{teamNumber(team)}
         </span>
       </div>
@@ -174,10 +176,10 @@ function PhoneHeader({ view, team }: { view: TeamView; team: TeamId }) {
   );
 }
 
-function phaseOf(view: TeamView): { label: string; tone: "blue" | "gold" } {
+function phaseOf(view: TeamView): { label: string; tone: "blue" | "accent" } {
   switch (view.stage) {
     case "lobby":
-      return { label: "Waiting for game to start", tone: "gold" };
+      return { label: "Waiting for game to start", tone: "accent" };
     case "faceoff":
       return { label: "Face-off round", tone: "blue" };
     case "playOrPass":
@@ -185,13 +187,13 @@ function phaseOf(view: TeamView): { label: string; tone: "blue" | "gold" } {
     case "play":
       return { label: `${view.round?.control ? view.teams[view.round.control].name : "Team"} playing`, tone: "blue" };
     case "steal":
-      return { label: "Steal!", tone: "gold" };
+      return { label: "Steal!", tone: "accent" };
     case "roundResult":
-      return { label: "Round complete", tone: "gold" };
+      return { label: "Round complete", tone: "accent" };
     case "suddenDeath":
       return { label: "Sudden Death", tone: "blue" };
     default:
-      return { label: "Fast Money", tone: "gold" };
+      return { label: "Fast Money", tone: "accent" };
   }
 }
 
@@ -223,7 +225,7 @@ function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
             .from(q(".r-cta"), { y: 24, opacity: 0, duration: 0.4 }, "-=0.2")
             // Idle: the trophy keeps bobbing and the headline glints every few seconds.
             .to(q(".r-icon"), { y: -12, rotation: 4, duration: 0.8, ease: "sine.inOut", repeat: -1, yoyo: true }, ">")
-            .to(title.chars, { color: "#ffd84d", stagger: { each: 0.04, yoyo: true, repeat: 1 }, duration: 0.18, repeat: -1, repeatDelay: 2.4 }, "<");
+            .to(title.chars, { color: themeColor("--color-accent"), stagger: { each: 0.04, yoyo: true, repeat: 1 }, duration: 0.18, repeat: -1, repeatDelay: 2.4 }, "<");
         } else if (outcome === "lose") {
           tl.from(root.current, { opacity: 0, duration: 0.6, ease: "power1.out" })
             .from(q(".r-icon"), { y: -60, opacity: 0, duration: 0.9, ease: "power2.out" }, 0.2)
@@ -262,11 +264,11 @@ function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
           <p className="r-pill rounded-full bg-white/15 px-4 py-1 text-sm font-bold tracking-[0.2em] uppercase">Champions</p>
           <h1 className="r-title font-display text-5xl leading-none font-bold">You won the game!</h1>
           <p className="r-sub text-lg text-white/90">
-            Congratulations, <span className="font-bold text-[#ffd84d]">{mine.name}</span>!
+            Congratulations, <span className="font-bold text-accent">{mine.name}</span>!
           </p>
           <FinalScore mine={mine} theirs={theirs} light />
-          {view.fastMoney?.won && <p className="r-extra font-semibold text-[#ffd84d]">And you won Fast Money{view.prize ? `: ${view.prize}` : "!"}</p>}
-          <Link href="/join" className="r-cta btn-gold mt-2 w-full">
+          {view.fastMoney?.won && <p className="r-extra font-semibold text-accent">And you won Fast Money{view.prize ? `: ${view.prize}` : "!"}</p>}
+          <Link href="/join" className="r-cta btn-accent mt-2 w-full">
             Play another game
           </Link>
         </div>
@@ -301,7 +303,7 @@ function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
         <span className="r-icon inline-block text-7xl" aria-hidden>
           🤝
         </span>
-        <h1 className="r-title font-display text-5xl leading-none font-bold text-royal">It&apos;s a tie!</h1>
+        <h1 className="r-title font-display text-5xl leading-none font-bold text-brand">It&apos;s a tie!</h1>
         <p className="r-sub text-lg text-muted">Nobody could pull ahead. What a game!</p>
         <FinalScore mine={mine} theirs={theirs} />
         <Link href="/join" className="r-cta btn-primary mt-2 w-full">
@@ -353,4 +355,9 @@ function stageHint(view: TeamView, team: TeamId): string {
     default:
       return "Waiting…";
   }
+}
+
+/** A theme colour's current value; GSAP tweens real colours, not CSS variables. */
+function themeColor(token: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || "#ffc23d";
 }

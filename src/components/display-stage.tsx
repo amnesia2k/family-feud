@@ -56,7 +56,7 @@ export function DisplayStage({
           )}
         </div>
         {!fmPlaying && view.stage !== "fmSetup" && (
-          <footer className="grid h-[20cqh] shrink-0 grid-cols-2 border-t-[0.2cqh] border-white/10">
+          <footer className="grid h-[20cqh] shrink-0 grid-cols-2 border-t-[0.2cqh] border-on-stage/10">
             {(["A", "B"] as const).map((t) => (
               <TeamPanel key={t} team={t} name={teamLabel(view, t)} score={view.teams[t].score} active={highlight[t].active} tag={highlight[t].tag} />
             ))}
@@ -87,13 +87,13 @@ function TopBar({ view }: { view: PublicView }) {
               ? "Final scores"
               : "";
   return (
-    <header className="flex h-[10cqh] shrink-0 items-center justify-between gap-[3cqw] border-b-[0.2cqh] border-white/10 bg-black/25 px-[2.6cqw]">
+    <header className="flex h-[10cqh] shrink-0 items-center justify-between gap-[3cqw] border-b-[0.2cqh] border-on-stage/10 bg-stage-deep/60 px-[2.6cqw]">
       <span className="line-clamp-1 font-display text-[3.4cqh] font-bold">{view.title}</span>
       <div className="flex shrink-0 items-center gap-[2.4cqw]">
         {r && r.multiplier > 1 && (
-          <span className="rounded-full bg-gold px-[1.6cqh] py-[0.4cqh] text-[2.2cqh] font-bold text-ink">{r.multiplier === 2 ? "Double points" : `Triple points ×${r.multiplier}`}</span>
+          <span className="rounded-full bg-accent px-[1.6cqh] py-[0.4cqh] text-[2.2cqh] font-bold text-on-accent">{r.multiplier === 2 ? "Double points" : `Triple points ×${r.multiplier}`}</span>
         )}
-        <span className="text-[2.8cqh] font-semibold text-white/85">{right}</span>
+        <span className="text-[2.8cqh] font-semibold text-on-stage/85">{right}</span>
         {(r || view.suddenDeath) && <StrikeBoxes count={r?.strikes ?? 0} />}
       </div>
     </header>
@@ -138,20 +138,20 @@ function Lobby({ view, join }: { view: PublicView; join: JoinInfo | null }) {
   return (
     <div className="grid h-full grid-cols-[auto_1fr] items-center gap-[6cqw]">
       {/* Black-on-white QR with its own quiet zone. */}
-      <div className="aspect-square h-[46cqh] rounded-[2cqh] bg-paper p-[2cqh] shadow-[0_0_6cqh_#2f6bff40] [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: join?.qrSvg ?? "" }} />
+      <div className="aspect-square h-[46cqh] rounded-[2cqh] bg-paper p-[2cqh] shadow-[0_0_6cqh_color-mix(in_srgb,var(--color-brand)_25%,transparent)] [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: join?.qrSvg ?? "" }} />
       <div className="flex min-w-0 flex-col gap-[2.4cqh]">
         <h1 className="font-display text-[9cqh] leading-none font-bold">Get Ready!</h1>
-        <p className="text-[3cqh] text-white/75">
-          Scan the code with one phone per team, then name your team. No camera? Go to <span className="font-semibold text-white">{host || "this site"}/join</span> and enter:
+        <p className="text-[3cqh] text-on-stage/75">
+          Scan the code with one phone per team, then name your team. No camera? Go to <span className="font-semibold text-on-stage">{host || "this site"}/join</span> and enter:
         </p>
-        <div className="self-start rounded-[1.6cqh] bg-gold px-[3cqh] py-[1cqh] font-display text-[9cqh] leading-none font-bold tracking-[0.18em] text-ink">{view.code}</div>
-        <p className="text-[2.4cqh] text-white/70">
+        <div className="self-start rounded-[1.6cqh] bg-accent px-[3cqh] py-[1cqh] font-display text-[9cqh] leading-none font-bold tracking-[0.18em] text-on-accent">{view.code}</div>
+        <p className="text-[2.4cqh] text-on-stage/70">
           {view.rules.multipliers.length} rounds ({view.rules.multipliers.map((m) => `${m}×`).join(", ")}) · first to {view.rules.target}
           {view.rules.canPlayOnAfterTarget ? " (the moderator may play on)" : ""}
         </p>
         {view.prize && (
-          <p className="text-[2.6cqh] text-white/75">
-            Fast Money prize: <span className="font-semibold text-white">{view.prize}</span>
+          <p className="text-[2.6cqh] text-on-stage/75">
+            Fast Money prize: <span className="font-semibold text-on-stage">{view.prize}</span>
           </p>
         )}
       </div>
@@ -172,7 +172,7 @@ function MainBoard({ view, now }: { view: PublicView; now: number }) {
   const promptHidden = !awaitingSd && !(r?.promptShown ?? sd?.promptShown ?? true);
 
   let status = "";
-  let statusTone: "plain" | "gold" = "plain";
+  let statusTone: "plain" | "accent" = "plain";
   const faceoffLive = (view.stage === "faceoff" || (view.stage === "suddenDeath" && !sd?.winner && !sd?.exhausted)) && buzzer;
   if (faceoffLive) {
     if (buzzer.open) status = "Buzzers open!";
@@ -184,23 +184,23 @@ function MainBoard({ view, now }: { view: PublicView; now: number }) {
   else if (view.stage === "play" && r?.control) status = `${name(r.control)} playing the board`;
   else if (view.stage === "steal" && r?.control) {
     status = `${name(other(r.control))}: one guess to steal`;
-    statusTone = "gold";
+    statusTone = "accent";
   } else if (view.stage === "roundResult" && r?.awardedTo) {
     status = `${r.steal?.success ? "Stolen! " : r.steal ? "Steal missed. " : ""}${name(r.awardedTo)} win ${r.awardedPoints} points`;
     if (view.winner === r.awardedTo) status += ` and reach ${view.target}!`;
     else if (view.winner) status += `. ${name(view.winner)} lead past ${view.target}!`;
-    statusTone = "gold";
+    statusTone = "accent";
   } else if (sd?.winner) {
     status = `${name(sd.winner)} win Sudden Death!`;
-    statusTone = "gold";
+    statusTone = "accent";
   }
 
   return (
     <div className="flex h-full flex-col gap-[3cqh]">
       <div className="flex flex-col items-center gap-[1.4cqh]">
-        {sd && <span className="rounded-full bg-gold px-[2cqh] py-[0.6cqh] text-[2.4cqh] font-bold text-ink">Sudden Death · find the No. 1 answer</span>}
+        {sd && <span className="rounded-full bg-accent px-[2cqh] py-[0.6cqh] text-[2.4cqh] font-bold text-on-accent">Sudden Death · find the No. 1 answer</span>}
         {promptHidden ? (
-          <h1 className="text-center font-display text-[6.4cqh] leading-tight font-bold text-white/60 italic">Listen to the question…</h1>
+          <h1 className="text-center font-display text-[6.4cqh] leading-tight font-bold text-on-stage/60 italic">Listen to the question…</h1>
         ) : (
           <h1 className="line-clamp-2 text-center font-display text-[6.4cqh] leading-tight font-bold break-words">{awaitingSd ? "Sudden Death continues…" : (r?.prompt ?? sd?.prompt)}</h1>
         )}
@@ -217,15 +217,15 @@ function MainBoard({ view, now }: { view: PublicView; now: number }) {
         {view.clock && <AnswerClockBadge clock={view.clock} now={now} />}
         {status && (
           <p
-            className={`rounded-full px-[3cqh] py-[1cqh] text-center font-display text-[3.2cqh] leading-tight font-bold ${statusTone === "gold" ? "bg-gold text-ink" : "bg-white/10 text-white"}`}
+            className={`rounded-full px-[3cqh] py-[1cqh] text-center font-display text-[3.2cqh] leading-tight font-bold ${statusTone === "accent" ? "bg-accent text-on-accent" : "bg-on-stage/10 text-on-stage"}`}
             aria-live="polite"
           >
             {status}
           </p>
         )}
         {r && r.pot > 0 && (
-          <span className="rounded-full bg-white/10 px-[2.4cqh] py-[1cqh] text-[2.6cqh] font-semibold text-white/85">
-            Pot <span className="font-display font-bold text-white tabular">{r.pot}</span>
+          <span className="rounded-full bg-on-stage/10 px-[2.4cqh] py-[1cqh] text-[2.6cqh] font-semibold text-on-stage/85">
+            Pot <span className="font-display font-bold text-on-stage tabular">{r.pot}</span>
           </span>
         )}
       </div>
@@ -243,7 +243,7 @@ function AnswerClockBadge({ clock, now }: { clock: NonNullable<PublicView["clock
   return (
     <div
       className={`flex h-[9cqh] min-w-[9cqh] items-center justify-center rounded-full border-[0.3cqh] px-[2.4cqh] font-display leading-none font-bold tabular ${
-        urgent ? "border-strike bg-strike text-white shadow-[0_0_3cqh_#dc262690]" : "border-white/25 bg-white/10 text-white"
+        urgent ? "border-strike bg-strike text-white shadow-[0_0_3cqh_color-mix(in_srgb,var(--color-strike)_55%,transparent)]" : "border-on-stage/25 bg-on-stage/10 text-on-stage"
       } ${out ? "text-[4.4cqh]" : "text-[6cqh]"}`}
       role="timer"
       aria-label={out ? "Time is up" : `${left} seconds left`}
@@ -260,8 +260,8 @@ function FastMoneyIntro({ view }: { view: PublicView }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[4cqh] text-center">
       <span className={`rounded-full px-[3cqh] py-[1cqh] font-display text-[4.4cqh] font-bold ${TEAM_FILL[w]}`}>{view.teams[w].name}</span>
-      <h1 className="font-display text-[13cqh] leading-none font-bold text-gold">Fast Money</h1>
-      <p className="max-w-[70cqw] text-[3.4cqh] text-white/80">
+      <h1 className="font-display text-[13cqh] leading-none font-bold text-accent">Fast Money</h1>
+      <p className="max-w-[70cqw] text-[3.4cqh] text-on-stage/80">
         Two players. Five questions. {view.rules.fastMoneyTarget} points or more wins{view.prize ? `: ${view.prize}` : "."}
       </p>
     </div>
@@ -279,16 +279,16 @@ function FastMoney({ view, now }: { view: PublicView; now: number }) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-[3cqh] text-center">
         <p className="font-display text-[4.4cqh] font-bold">
-          {player} <span className="font-semibold text-white/70">· Player {fm.turn + 1}</span>
+          {player} <span className="font-semibold text-on-stage/70">· Player {fm.turn + 1}</span>
         </p>
         <div
-          className={`flex h-[44cqh] min-w-[44cqh] items-center justify-center rounded-[3cqh] border-[0.3cqh] px-[4cqh] ${urgent ? "border-strike bg-strike text-white" : "border-white/15 bg-white/[0.07] text-white"}`}
+          className={`flex h-[44cqh] min-w-[44cqh] items-center justify-center rounded-[3cqh] border-[0.3cqh] px-[4cqh] ${urgent ? "border-strike bg-strike text-white" : "border-on-stage/15 bg-on-stage/[0.07] text-on-stage"}`}
           role="timer"
           aria-label={`${left} seconds left`}
         >
           <span className="font-display text-[34cqh] leading-none font-bold tabular">{left}</span>
         </div>
-        <p className="text-[3cqh] text-white/80">
+        <p className="text-[3cqh] text-on-stage/80">
           {fm.status === "ready" ? `${fm.seconds} seconds. The clock starts after the first question.` : fm.status === "running" ? "seconds left" : "Time!"}
         </p>
       </div>
@@ -302,7 +302,7 @@ function FastMoney({ view, now }: { view: PublicView; now: number }) {
     <div className="grid h-full min-h-0 grid-cols-[1fr_34cqh] gap-[4cqw]">
       <div className="flex min-h-0 flex-col gap-[1.6cqh]">
         <p className="font-display text-[3.6cqh] font-bold">
-          {player}&apos;s answers {view.stage === "fmJudge" && <span className="font-semibold text-white/70">· scoring…</span>}
+          {player}&apos;s answers {view.stage === "fmJudge" && <span className="font-semibold text-on-stage/70">· scoring…</span>}
         </p>
         <div className="grid min-h-0 flex-1 grid-rows-5 gap-[1.6cqh]">
           {rows.map((row, i) => (
@@ -312,12 +312,12 @@ function FastMoney({ view, now }: { view: PublicView; now: number }) {
       </div>
       <div className="flex flex-col justify-center gap-[2.4cqh]">
         {fm.turn === 1 && p1Total !== null && <ValueBox label={fm.players[0]} value={p1Total} />}
-        <div className={`flex flex-col items-center rounded-[2cqh] px-[2cqh] py-[2cqh] ${fm.won ? "bg-gold text-ink" : "border-[0.25cqh] border-white/15 bg-white/[0.08]"}`}>
+        <div className={`flex flex-col items-center rounded-[2cqh] px-[2cqh] py-[2cqh] ${fm.won ? "bg-accent text-on-accent" : "border-[0.25cqh] border-on-stage/15 bg-on-stage/[0.08]"}`}>
           <span className="text-[2.2cqh] font-bold uppercase">Combined</span>
           <span className="font-display text-[12cqh] leading-none font-bold tabular">{fm.combined ?? "—"}</span>
           <span className="text-[2.4cqh] font-bold">of {fm.fmTarget}</span>
         </div>
-        {fm.won && <p className="text-center font-display text-[4cqh] leading-tight font-bold text-gold">{fm.fmTarget} reached!</p>}
+        {fm.won && <p className="text-center font-display text-[4cqh] leading-tight font-bold text-accent">{fm.fmTarget} reached!</p>}
       </div>
     </div>
   );
@@ -327,17 +327,17 @@ function FastMoney({ view, now }: { view: PublicView; now: number }) {
 function FmRow({ row, question }: { row: PublicFmRow; question?: string }) {
   const answer =
     row.revealStep === 0 ? (
-      <div className="min-h-0 rounded-[1.4cqh] border-[0.25cqh] border-white/15 bg-white/[0.07]" />
+      <div className="min-h-0 rounded-[1.4cqh] border-[0.25cqh] border-on-stage/15 bg-on-stage/[0.07]" />
     ) : (
-      <div className="flex min-h-0 items-center gap-[2cqh] rounded-[1.4cqh] border-[0.25cqh] border-[#8fb3ff] bg-royal px-[2.4cqh] shadow-[0_0_3cqh_#2f6bff60]">
+      <div className="flex min-h-0 items-center gap-[2cqh] rounded-[1.4cqh] border-[0.25cqh] border-brand-soft bg-brand px-[2.4cqh] text-on-brand shadow-[0_0_3cqh_color-mix(in_srgb,var(--color-brand)_40%,transparent)]">
         <span className="line-clamp-2 min-w-0 flex-1 font-display text-[3.4cqh] leading-tight font-bold uppercase break-words">{row.text}</span>
-        {row.revealStep === 2 && <span className="rounded-[1cqh] bg-white/20 px-[1.4cqh] py-[0.6cqh] font-display text-[3.8cqh] leading-none font-bold tabular">{row.points}</span>}
+        {row.revealStep === 2 && <span className="rounded-[1cqh] bg-on-brand/20 px-[1.4cqh] py-[0.6cqh] font-display text-[3.8cqh] leading-none font-bold tabular">{row.points}</span>}
       </div>
     );
   if (!question) return answer;
   return (
     <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-stretch gap-[2cqh]">
-      <p className="line-clamp-2 self-center text-[2.6cqh] leading-tight font-semibold text-white/85 break-words">{question}</p>
+      <p className="line-clamp-2 self-center text-[2.6cqh] leading-tight font-semibold text-on-stage/85 break-words">{question}</p>
       {answer}
     </div>
   );
@@ -384,14 +384,14 @@ function Final({ view }: { view: PublicView }) {
       <span className="f-icon relative inline-block text-[6cqh] leading-none" aria-hidden>
         🏆
       </span>
-      <span className="f-label relative text-[2.8cqh] font-bold tracking-[0.2em] text-white/70 uppercase">{w ? "Winners" : "Game over"}</span>
+      <span className="f-label relative text-[2.8cqh] font-bold tracking-[0.2em] text-on-stage/70 uppercase">{w ? "Winners" : "Game over"}</span>
       {w ? (
         <span
           className={`f-name relative max-w-[80cqw] overflow-hidden rounded-[2cqh] px-[4cqh] py-[1.4cqh] font-display text-[9cqh] leading-tight font-bold break-words ${TEAM_FILL[w]}`}
         >
           {view.teams[w].name}
           {/* Light sweep across the winner's name. */}
-          <span className="f-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/40 opacity-0" aria-hidden />
+          <span className="f-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-on-stage/40 opacity-0" aria-hidden />
         </span>
       ) : (
         <span className="f-name relative font-display text-[8cqh] leading-tight font-bold">It&apos;s a tie!</span>
@@ -399,10 +399,10 @@ function Final({ view }: { view: PublicView }) {
       {fm && (
         <div className="f-fm relative flex flex-col items-center gap-[1.2cqh]">
           <p className="font-display text-[4.4cqh] font-bold">
-            Fast Money: <span className="f-num text-gold tabular">{fm.combined ?? 0}</span> of {fm.fmTarget}
+            Fast Money: <span className="f-num text-accent tabular">{fm.combined ?? 0}</span> of {fm.fmTarget}
           </p>
-          <div className="h-[1cqh] w-[50cqw] overflow-hidden rounded-full bg-white/15">{fm.won && <div className="f-bar h-full w-full origin-left bg-gold" />}</div>
-          <p className="f-note text-[3cqh] font-semibold text-white/85">
+          <div className="h-[1cqh] w-[50cqw] overflow-hidden rounded-full bg-on-stage/15">{fm.won && <div className="f-bar h-full w-full origin-left bg-accent" />}</div>
+          <p className="f-note text-[3cqh] font-semibold text-on-stage/85">
             {fm.won ? `Bonus won${view.prize ? `: ${view.prize}` : "!"}` : fmUnfinished ? "Fast Money ended early." : "So close. Great game!"}
           </p>
         </div>
@@ -423,7 +423,7 @@ function CueOverlay({ cue, view }: { cue: Cue | null; view: PublicView }) {
         {Array.from({ length: n }, (_, i) => (
           <motion.span
             key={i}
-            className="flex h-[40cqh] w-[40cqh] items-center justify-center rounded-[4cqh] bg-strike font-display text-[34cqh] leading-none font-bold text-white shadow-[0_0_8cqh_#dc2626a0]"
+            className="flex h-[40cqh] w-[40cqh] items-center justify-center rounded-[4cqh] bg-strike font-display text-[34cqh] leading-none font-bold text-white shadow-[0_0_8cqh_color-mix(in_srgb,var(--color-strike)_60%,transparent)]"
             initial={{ scale: 1.8, rotate: -12 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: "spring", visualDuration: 0.25, bounce: 0.45, delay: i * 0.08 }}

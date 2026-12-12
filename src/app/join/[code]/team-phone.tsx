@@ -13,6 +13,8 @@ import { errorMessage } from "@/features/game/to-ack.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
 import type { TeamId } from "@/shared/types.ts";
 import { api } from "../../../../convex/_generated/api";
+import { useApplyLook } from "@/features/theme/look.ts";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 
 type ClaimBody = { name: string } | { team: TeamId };
 
@@ -21,6 +23,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   const pass = useTeamPass(code);
   // Live: the slot list updates the moment the other team joins or leaves.
   const info = useQuery(api.teams.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
+  useApplyLook(info?.look);
   const claimSlot = useMutation(api.teams.claim);
   const [claiming, setClaiming] = useState<TeamId | "new" | null>(null);
   // A team name typed on /join arrives as ?team=…; join with it straight away.
@@ -166,7 +169,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
             </>
           )}
           {rejoin.map((t) => (
-            <button key={t} disabled={claiming !== null} onClick={() => claim({ team: t })} className={`${t === "A" ? "btn-primary" : "btn-gold"} w-full flex-col !gap-0.5 text-xl`}>
+            <button key={t} disabled={claiming !== null} onClick={() => claim({ team: t })} className={`${t === "A" ? "btn-primary" : "btn-accent"} w-full flex-col !gap-0.5 text-xl`}>
               <span className="line-clamp-2 break-words">{info.teams[t].name}</span>
               <span className="font-sans text-sm font-semibold">{claiming === t ? "Joining…" : "Rejoin as this team"}</span>
             </button>
@@ -180,6 +183,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="auth-page">
+      <ModeToggle className="mode-toggle-floating" />
       <div className="auth-card team-card items-center text-center">{children}</div>
     </main>
   );

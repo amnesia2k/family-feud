@@ -137,7 +137,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
               <SiteIcon name="download" /> Export JSON
             </button>
             {builtIn && (
-              <button className="pill pill-blue" onClick={duplicate}>
+              <button className="pill pill-brand" onClick={duplicate}>
                 <SiteIcon name="copy" /> Duplicate to edit
               </button>
             )}
@@ -167,7 +167,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
             <input id="pdesc" className="input" value={pack.description} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
           </div>
           <label className="flex min-h-12 items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={pack.practice} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, practice: e.target.checked }))} />
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={pack.practice} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, practice: e.target.checked }))} />
             <span className="text-sm">
               <strong>Practice counts.</strong> The numbers were made up for rehearsal, not collected from a survey. The moderator sees this label so nobody mistakes them for real results.
             </span>
@@ -183,7 +183,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
                 key={sec}
                 onClick={() => setSection(sec)}
                 aria-current={active}
-                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[9px] px-2 font-display text-sm font-semibold transition-colors ${active ? "bg-royal text-white" : "text-ink hover:bg-paper"}`}
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[9px] px-2 font-display text-sm font-semibold transition-colors ${active ? "bg-brand text-on-brand" : "text-ink hover:bg-paper"}`}
               >
                 {SECTION_LABEL[sec]}
                 {n > 0 && <span className={`rounded-full px-1.5 text-xs ${active ? "bg-paper text-strike" : "bg-strike text-white"}`}>{n}</span>}
@@ -364,7 +364,7 @@ function QuestionEditor({
               <div className="flex items-center justify-between">
                 <span className="flex items-center text-sm font-bold">
                   <span className="rank-chip">#{r + 1}</span>
-                  {tied && <span className="ml-2 rounded bg-gold px-1.5 py-0.5 text-xs text-ink">Tied count</span>}
+                  {tied && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-xs text-on-accent">Tied count</span>}
                 </span>
                 {!readOnly && (
                   <button
@@ -402,7 +402,7 @@ function QuestionEditor({
                 </div>
               </div>
               {i === 0 && (
-                <p id={`guide-${q.id}`} className="rounded-lg bg-sky-tint p-2 text-sm">
+                <p id={`guide-${q.id}`} className="rounded-lg bg-surface-tint p-2 text-sm">
                   Survey 100 people. Each person who gave an answer adds one point to it. If 38 people said “Rice,” enter 38. Higher counts rank first.
                 </p>
               )}
@@ -428,7 +428,7 @@ function QuestionEditor({
                   </button>
                   {section === "suddenDeath" && topTied && r <= 1 && a.points === ranked[0].points && (
                     <label className="flex min-h-10 items-center gap-2 text-sm font-semibold">
-                      <input type="radio" className="h-5 w-5 accent-royal" name={`top-${q.id}`} checked={q.designatedTopId === a.id} onChange={() => onChange({ ...q, designatedTopId: a.id })} />
+                      <input type="radio" className="h-5 w-5 accent-brand" name={`top-${q.id}`} checked={q.designatedTopId === a.id} onChange={() => onChange({ ...q, designatedTopId: a.id })} />
                       Designate as No. 1
                     </label>
                   )}
@@ -451,7 +451,7 @@ function QuestionEditor({
 
       <div>
         <div className="h-3 overflow-hidden rounded-full border border-line bg-canvas">
-          <div className={`h-full ${over ? "bg-strike" : "bg-royal"}`} style={{ width: `${Math.min(100, total)}%` }} />
+          <div className={`h-full ${over ? "bg-strike" : "bg-brand"}`} style={{ width: `${Math.min(100, total)}%` }} />
         </div>
         <p className={`mt-1 text-sm font-semibold ${over ? "text-strike" : ""}`}>
           {over ? "✕ " : ""}

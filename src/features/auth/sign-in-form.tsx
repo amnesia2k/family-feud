@@ -119,7 +119,7 @@ export function SignInForm() {
           <label className="label" htmlFor="password">
             Password
           </label>
-          <Link className="text-sm font-semibold text-royal underline" href="/forgot-password">
+          <Link className="text-sm font-semibold text-brand underline" href="/forgot-password">
             Forgot password?
           </Link>
         </div>
@@ -130,7 +130,7 @@ export function SignInForm() {
       </button>
       <p className="text-center text-sm text-muted">
         New here?{" "}
-        <Link className="font-semibold text-royal underline" href={`/sign-up?redirect_url=${encodeURIComponent(redirectTo)}`}>
+        <Link className="font-semibold text-brand underline" href={`/sign-up?redirect_url=${encodeURIComponent(redirectTo)}`}>
           Create a host account
         </Link>
       </p>

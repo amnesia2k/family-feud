@@ -64,15 +64,15 @@ export default function PacksPage() {
       <PageTitle title="Question packs" subtitle="Packs are saved to your host account. A game freezes a copy when its room is created, so later edits never change a running game." />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <button className="choice-card choice-card-blue" onClick={() => create({ kind: "blank" })}>
+        <button className="choice-card choice-card-brand" onClick={() => create({ kind: "blank" })}>
           <span className="panel-icon" aria-hidden="true">
             <SiteIcon name="plus" />
           </span>
           <span className="panel-heading">New pack</span>
           <span className="text-muted">Write your own questions, answers, and survey counts.</span>
         </button>
-        <button className="choice-card choice-card-gold" onClick={() => fileRef.current?.click()}>
-          <span className="panel-icon panel-icon-gold" aria-hidden="true">
+        <button className="choice-card choice-card-accent" onClick={() => fileRef.current?.click()}>
+          <span className="panel-icon panel-icon-accent" aria-hidden="true">
             <SiteIcon name="upload" />
           </span>
           <span className="panel-heading">Import JSON</span>
@@ -102,7 +102,7 @@ export default function PacksPage() {
           {packs?.map((p) => (
             <li key={p.id} className="panel flex flex-wrap items-center justify-between gap-3 !p-4">
               <div className="flex min-w-0 items-center gap-3">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${p.builtIn ? "bg-gold-tint text-gold-edge" : "bg-royal-tint text-royal"}`} aria-hidden="true">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${p.builtIn ? "bg-accent-tint text-accent-edge" : "bg-brand-tint text-brand"}`} aria-hidden="true">
                   <SiteIcon name="book" className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
@@ -117,7 +117,7 @@ export default function PacksPage() {
                         <SiteIcon name="alert" className="h-4 w-4" /> {p.errors} issue{p.errors === 1 ? "" : "s"} to fix
                       </span>
                     )}
-                    {p.builtIn && <span className="badge-gold">Built-in</span>}
+                    {p.builtIn && <span className="badge-accent">Built-in</span>}
                     {p.practice && <span className="text-muted">Practice counts</span>}
                   </div>
                 </div>

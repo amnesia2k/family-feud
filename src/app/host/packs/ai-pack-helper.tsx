@@ -36,7 +36,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
   return (
     <details ref={detailsRef} className="panel panel-warm" id="ai-helper">
       <summary className="flex cursor-pointer list-none items-center gap-3">
-        <span className="panel-icon panel-icon-gold !h-11 !w-11" aria-hidden="true">
+        <span className="panel-icon panel-icon-accent !h-11 !w-11" aria-hidden="true">
           <SiteIcon name="sparkle" className="!h-5 !w-5" />
         </span>
         <span className="flex min-w-0 flex-col">
@@ -83,13 +83,13 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
               Optional rounds <span className="font-normal text-muted">(the 4 main rounds are always included)</span>
             </legend>
             <label className="flex min-h-11 items-start gap-3">
-              <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
+              <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
               <span className="text-sm">
                 <strong>Sudden Death.</strong> Tie-breakers if nobody reaches the target. Without them, the moderator writes one on the spot if it&rsquo;s needed.
               </span>
             </label>
             <label className="flex min-h-11 items-start gap-3">
-              <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={withFm} onChange={(e) => setWithFm(e.target.checked)} />
+              <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={withFm} onChange={(e) => setWithFm(e.target.checked)} />
               <span className="text-sm">
                 <strong>Fast Money.</strong> The bonus round for the winning team. Without it, the game ends when a team wins.
               </span>
@@ -142,7 +142,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
 function Step({ n, title }: { n: number; title: string }) {
   return (
     <h3 className="flex items-center gap-3 font-display text-base font-semibold">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-royal text-sm text-white" aria-hidden="true">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-sm text-on-brand" aria-hidden="true">
         {n}
       </span>
       {title}
