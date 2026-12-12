@@ -43,7 +43,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] `bun add @clerk/nextjs` (v7+); add `<ClerkProvider>` above the Convex provider
 - [x] Turn on the Clerk "Convex integration" (session token `aud: "convex"`); set `CLERK_JWT_ISSUER_DOMAIN` on the Convex dev deployment; add `convex/auth.config.ts` and declare the var in `convex/convex.config.ts`
 - [x] Clerk production instance on `party-game.edumatrix.xyz` (cloned from dev: `aud: "convex"`, 8-character minimum); its issuer set on Convex prod
-- [ ] Clerk production DNS records added and verified
+- [x] Clerk production DNS records added and verified (DNS, SSL, mail)
 - [ ] Own Google OAuth credentials on the Clerk production instance
 - [x] Swap to `ConvexProviderWithClerk` with `useAuth`
 - [x] `src/proxy.ts` with `clerkMiddleware` (all routes public for now)
@@ -62,7 +62,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Remove Socket.IO, `server/` custom server and SQLite code; `bun run dev` is `next dev`; Dockerfile and compose file deleted
 - [x] Disable the VPS deploy, then delete its files once Vercel was set up
 - [x] Vercel project `party-game` connected to GitHub; Convex deploy in the build (`vercel.json`); production env vars set
-- [ ] Point `party-game.edumatrix.xyz` at Vercel and confirm the first production deploy
+- [x] `party-game.edumatrix.xyz` points at Vercel; first production deploy serves it with Clerk production keys
 - [ ] Staging deploy; rehearse on real phones over mobile data
 - [ ] Production cut-over; keep the old deployment ready; test rollback
 - [ ] Retire the old stack after a stable period
