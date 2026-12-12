@@ -24,11 +24,18 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   // Next.js keeps this page alive (hidden) after navigating away, which would
-  // leave the panel open on the next visit. Close it when the page is hidden.
+  // bring back the open panel and whatever was typed on the next visit. When
+  // the page is hidden, close the panel and start the form over.
   useLayoutEffect(() => {
     const details = detailsRef.current;
     return () => {
       if (details) details.open = false;
+      setTopics("");
+      setNotes("");
+      setWithSd(true);
+      setWithFm(true);
+      setReply("");
+      setCopied("idle");
     };
   }, []);
   const prompt = buildAiPackPrompt({ topics, notes, suddenDeath: withSd, fastMoney: withFm });
