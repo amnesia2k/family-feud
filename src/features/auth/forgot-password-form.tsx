@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { notify } from "@/components/toast.tsx";
+import { authStep, startAuthToast } from "./auth-toast.ts";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
 import { MIN_PASSWORD_LENGTH } from "./password-rules.ts";
 import { DEFAULT_AFTER_AUTH } from "./redirect-target.ts";
@@ -31,28 +33,47 @@ export function ForgotPasswordForm() {
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
+    const toast = startAuthToast("Finding your account…");
     const { error } = await signIn.create({ identifier: identifier.trim() });
-    if (error) return;
+    if (error) return toast.fail(error, "Couldn't find that account");
     const sent = await signIn.resetPasswordEmailCode.sendCode();
-    if (!sent.error) setCodeSent(true);
+    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
+    toast.inform("Check your email", "We sent you a code to reset your password.");
+    setCodeSent(true);
   }
 
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
-    await signIn.resetPasswordEmailCode.verifyCode({ code: code.trim() });
+    await authStep(() => signIn.resetPasswordEmailCode.verifyCode({ code: code.trim() }), {
+      loading: "Checking your code…",
+      success: "Code accepted",
+      description: "Now choose a new password.",
+      error: "That code didn't work",
+    });
+  }
+
+  function resendCode() {
+    void authStep(() => signIn.resetPasswordEmailCode.sendCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
   }
 
   async function savePassword(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
       setMismatch(true);
+      notify.error("Passwords don't match.");
       return;
     }
+    const toast = startAuthToast("Saving your new password…");
     const { error } = await signIn.resetPasswordEmailCode.submitPassword({ password, signOutOfOtherSessions: signOutOthers });
-    if (error) return;
-    if (signIn.status === "complete") await signIn.finalize({ navigate: finish });
+    if (error) return toast.fail(error, "Couldn't save your password");
+    if (signIn.status === "complete") {
+      toast.succeed("Password changed", "You're signed in.");
+      await signIn.finalize({ navigate: finish });
+      return;
+    }
     // Accounts with an extra sign-in step finish on the sign-in screen.
-    else setNeedsSignIn(true);
+    toast.succeed("Password changed", "Sign in with your new password to finish.");
+    setNeedsSignIn(true);
   }
 
   function startOver() {
@@ -150,7 +171,7 @@ export function ForgotPasswordForm() {
         <button className="btn-primary w-full" disabled={busy || !code.trim()}>
           Continue
         </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={() => signIn.resetPasswordEmailCode.sendCode()}>
+        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
           Send a new code
         </button>
         <button type="button" className="text-sm text-muted underline" onClick={startOver}>

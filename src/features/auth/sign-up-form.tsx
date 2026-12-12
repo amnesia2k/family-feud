@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { notify } from "@/components/toast.tsx";
+import { authStep, startAuthToast } from "./auth-toast.ts";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
 import { MIN_PASSWORD_LENGTH } from "./password-rules.ts";
 import { GoogleButton } from "./google-button.tsx";
@@ -47,7 +49,11 @@ export function SignUpForm() {
     e.preventDefault();
     const differ = password !== confirmPassword;
     setConfirmError(differ ? PASSWORDS_DIFFER : null);
-    if (differ) return;
+    if (differ) {
+      notify.error(PASSWORDS_DIFFER);
+      return;
+    }
+    const toast = startAuthToast("Creating your account…");
     const { error } = await signUp.password({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -55,20 +61,38 @@ export function SignUpForm() {
       emailAddress: email.trim(),
       password,
     });
-    if (!error) await signUp.verifications.sendEmailCode();
+    if (error) return toast.fail(error, "Couldn't create your account");
+    const sent = await signUp.verifications.sendEmailCode();
+    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
+    toast.inform("Check your email", `We sent a code to ${email.trim()}.`);
   }
 
   async function submitCode(e: React.FormEvent) {
     e.preventDefault();
+    const toast = startAuthToast("Checking your code…");
     const { error } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
-    if (!error && signUp.status === "complete") await signUp.finalize({ navigate: finish });
+    if (error) return toast.fail(error, "That code didn't work");
+    await finishSignUp(toast);
+  }
+
+  function resendCode() {
+    void authStep(() => signUp.verifications.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
+  }
+
+  /** Clerk may still want details (a Google sign-up without a username). */
+  async function finishSignUp(toast: ReturnType<typeof startAuthToast>) {
+    if (signUp.status !== "complete") return toast.end();
+    toast.succeed("Account created", "Welcome to the party!");
+    await signUp.finalize({ navigate: finish });
   }
 
   async function submitMissing(e: React.FormEvent) {
     e.preventDefault();
     const name = needsName ? { firstName: firstName.trim(), lastName: lastName.trim() } : {};
+    const toast = startAuthToast("Saving your details…");
     const { error } = await signUp.update({ username: username.trim(), ...name });
-    if (!error && signUp.status === "complete") await signUp.finalize({ navigate: finish });
+    if (error) return toast.fail(error, "Couldn't save your details");
+    await finishSignUp(toast);
   }
 
   if (awaitingCode) {
@@ -93,7 +117,7 @@ export function SignUpForm() {
         <button className="btn-primary w-full" disabled={busy || !code.trim()}>
           Verify and continue
         </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={() => signUp.verifications.sendEmailCode()}>
+        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
           Send a new code
         </button>
         <button type="button" className="text-sm text-muted underline" onClick={() => signUp.reset()}>

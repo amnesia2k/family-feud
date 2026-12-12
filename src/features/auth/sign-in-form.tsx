@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { authStep, startAuthToast } from "./auth-toast.ts";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
 import { GoogleButton } from "./google-button.tsx";
 import { safeRedirect } from "./redirect-target.ts";
@@ -29,21 +30,35 @@ export function SignInForm() {
 
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
+    const toast = startAuthToast("Signing you in…");
     const { error } = await signIn.password({ identifier: identifier.trim(), password });
-    if (error) return;
+    if (error) return toast.fail(error, "Couldn't sign you in");
     if (signIn.status === "complete") {
+      toast.succeed("Welcome back!");
       await signIn.finalize({ navigate: finish });
       return;
     }
     if (signIn.status === "needs_client_trust" || signIn.status === "needs_second_factor") {
-      await signIn.mfa.sendEmailCode();
+      const sent = await signIn.mfa.sendEmailCode();
+      if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
+      toast.inform("Check your email", "We sent a code to confirm it's you.");
+      return;
     }
+    toast.end();
   }
 
   async function submitCode(e: React.FormEvent) {
     e.preventDefault();
+    const toast = startAuthToast("Checking your code…");
     const { error } = await signIn.mfa.verifyEmailCode({ code: code.trim() });
-    if (!error && signIn.status === "complete") await signIn.finalize({ navigate: finish });
+    if (error) return toast.fail(error, "That code didn't work");
+    if (signIn.status !== "complete") return toast.end();
+    toast.succeed("Welcome back!");
+    await signIn.finalize({ navigate: finish });
+  }
+
+  function resendCode() {
+    void authStep(() => signIn.mfa.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
   }
 
   if (needsCode) {
@@ -65,7 +80,7 @@ export function SignInForm() {
         <button className="btn-primary w-full" disabled={busy || !code.trim()}>
           Verify and sign in
         </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={() => signIn.mfa.sendEmailCode()}>
+        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
           Send a new code
         </button>
         <button type="button" className="text-sm text-muted underline" onClick={() => signIn.reset()}>

@@ -4,9 +4,8 @@ import { useReverification } from "@clerk/nextjs";
 import type { EmailAddressResource, UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
-import { clerkMessage, wasCancelled } from "./clerk-error.ts";
-import { SectionStatus, type Status } from "./section-status.tsx";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
+import { withToast } from "./with-toast.ts";
 
 /**
  * The host's email addresses. A new one must be confirmed with a code before
@@ -17,7 +16,6 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [makePrimary, setMakePrimary] = useState(true);
-  const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -27,52 +25,73 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
 
   const pending = user.emailAddresses.find((a) => a.id === pendingId) ?? null;
 
-  /** Run one Clerk call with the section's busy flag and error handling. */
-  async function run(action: () => Promise<void>, failure: string) {
+  /** One Clerk call with the section's busy flag and a toast. */
+  async function run<T>(action: () => Promise<T>, copy: Parameters<typeof withToast<T>>[1]) {
     setBusy(true);
-    setStatus(null);
-    try {
-      await action();
-    } catch (err) {
-      if (!wasCancelled(err)) setStatus({ ok: false, message: clerkMessage(err, failure) });
-    } finally {
-      setBusy(false);
-    }
+    const value = await withToast(action, copy);
+    setBusy(false);
+    return value;
+  }
+
+  async function sendCodeTo(address: EmailAddressResource) {
+    await address.prepareVerification({ strategy: "email_code" });
+    setPendingId(address.id);
+    setCode("");
+    return address;
   }
 
   function startVerifying(address: EmailAddressResource) {
-    return run(async () => {
-      await address.prepareVerification({ strategy: "email_code" });
-      setPendingId(address.id);
-      setCode("");
-    }, "Couldn't send the code. Try again.");
+    return run(() => sendCodeTo(address), {
+      loading: "Sending a code…",
+      success: `Code sent to ${address.emailAddress}`,
+      error: "Couldn't send the code. Try again.",
+    });
   }
 
-  function add(e: React.FormEvent) {
+  async function add(e: React.FormEvent) {
     e.preventDefault();
-    return run(async () => {
-      const address = await addEmail(newEmail.trim());
-      await address.prepareVerification({ strategy: "email_code" });
-      setPendingId(address.id);
-      setNewEmail("");
-      setCode("");
-    }, "Couldn't add that email. Try again.");
+    const sent = await run(async () => sendCodeTo(await addEmail(newEmail.trim())), {
+      loading: "Adding your email…",
+      success: (address) => `Code sent to ${address.emailAddress}`,
+      error: "Couldn't add that email. Try again.",
+    });
+    if (sent) setNewEmail("");
   }
 
-  function verify(e: React.FormEvent) {
+  async function verify(e: React.FormEvent) {
     e.preventDefault();
     if (!pending) return;
-    return run(async () => {
-      const verified = await pending.attemptVerification({ code: code.trim() });
-      if (makePrimary) await setPrimary(verified.id);
-      setPendingId(null);
-      setStatus({ ok: true, message: makePrimary ? `${verified.emailAddress} is now your main email.` : `${verified.emailAddress} is confirmed.` });
-    }, "That code didn't work.");
+    const verified = await run(
+      async () => {
+        const address = await pending.attemptVerification({ code: code.trim() });
+        if (makePrimary) await setPrimary(address.id);
+        return address;
+      },
+      {
+        loading: "Checking the code…",
+        success: (address) => (makePrimary ? `${address.emailAddress} is now your main email` : `${address.emailAddress} is confirmed`),
+        error: "That code didn't work.",
+      },
+    );
+    if (verified) setPendingId(null);
+  }
+
+  function makeMain(address: EmailAddressResource) {
+    return run(() => setPrimary(address.id), {
+      loading: "Changing your main email…",
+      success: `${address.emailAddress} is now your main email`,
+      error: "Couldn't change your main email. Try again.",
+    });
   }
 
   async function remove(address: EmailAddressResource) {
     const ok = await confirm({ title: `Remove ${address.emailAddress}?`, body: "You won't be able to sign in with it.", confirmLabel: "Remove" });
-    if (ok) await run(() => removeEmail(address), "Couldn't remove that email. Try again.");
+    if (!ok) return;
+    await run(() => removeEmail(address), {
+      loading: `Removing ${address.emailAddress}…`,
+      success: `${address.emailAddress} removed`,
+      error: "Couldn't remove that email. Try again.",
+    });
   }
 
   return (
@@ -92,7 +111,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
               {!primary && (
                 <span className="flex gap-2">
                   {verified ? (
-                    <button type="button" className="pill" disabled={busy} onClick={() => run(() => setPrimary(address.id).then(() => {}), "Couldn't change your main email.")}>
+                    <button type="button" className="pill" disabled={busy} onClick={() => makeMain(address)}>
                       Make main
                     </button>
                   ) : (
@@ -145,7 +164,6 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
           </button>
         </form>
       )}
-      <SectionStatus status={status} />
       {confirmDialog}
     </section>
   );

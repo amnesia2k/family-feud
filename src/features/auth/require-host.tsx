@@ -3,6 +3,7 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { notify } from "@/components/toast.tsx";
 import { api } from "../../../convex/_generated/api";
 
 /**
@@ -27,7 +28,7 @@ export function RequireHost({ children }: { children: ReactNode }) {
 
   // `me` is live, so it turns into the new row as soon as this lands.
   useEffect(() => {
-    if (me === null) ensureAccount().catch((err: unknown) => console.error("Couldn't set up the account", err));
+    if (me === null) ensureAccount().catch(() => notify.error("Couldn't set up your account", { description: "Reload the page to try again." }));
   }, [me, ensureAccount]);
 
   if (isAuthenticated && me) return children;

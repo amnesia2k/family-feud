@@ -4,13 +4,13 @@ import { useReverification } from "@clerk/nextjs";
 import type { ExternalAccountResource, UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
-import { clerkMessage, wasCancelled } from "./clerk-error.ts";
-import { SectionStatus, type Status } from "./section-status.tsx";
+import { notify } from "@/components/toast.tsx";
+import { clerkMessage, wasCancelled } from "@/features/auth/clerk-error.ts";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
+import { withToast } from "./with-toast.ts";
 
 /** Link or unlink the host's Google account, for "Continue with Google". */
 export function GoogleSection({ user, onNeedsReverification }: { user: UserResource; onNeedsReverification: OnNeedsReverification }) {
-  const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
   const google = user.externalAccounts.find((a) => a.provider === "google") ?? null;
@@ -25,33 +25,35 @@ export function GoogleSection({ user, onNeedsReverification }: { user: UserResou
 
   async function link() {
     setBusy(true);
-    setStatus(null);
+    // No success toast: on success the page leaves for Google.
+    const id = notify.loading("Opening Google…");
     try {
       // A half-finished earlier attempt blocks a new one.
       if (google && !linked) await disconnect(google);
       const account = await connect();
       const next = account.verification?.externalVerificationRedirectURL;
-      if (next) window.location.href = next.href;
-      else setStatus({ ok: false, message: "Google didn't return a sign-in page. Try again." });
+      if (next) {
+        window.location.href = next.href;
+        return;
+      }
+      notify.error("Google didn't return a sign-in page. Try again.", { id });
     } catch (err) {
-      if (!wasCancelled(err)) setStatus({ ok: false, message: clerkMessage(err, "Couldn't connect Google. Try again.") });
-      setBusy(false);
+      if (wasCancelled(err)) notify.dismiss(id);
+      else notify.error(clerkMessage(err, "Couldn't connect Google. Try again."), { id });
     }
+    setBusy(false);
   }
 
   async function unlink(account: ExternalAccountResource) {
     const ok = await confirm({ title: "Disconnect Google?", body: "You'll sign in with your email or username and password instead.", confirmLabel: "Disconnect" });
     if (!ok) return;
     setBusy(true);
-    setStatus(null);
-    try {
-      await disconnect(account);
-      setStatus({ ok: true, message: "Google disconnected." });
-    } catch (err) {
-      if (!wasCancelled(err)) setStatus({ ok: false, message: clerkMessage(err, "Couldn't disconnect Google. Try again.") });
-    } finally {
-      setBusy(false);
-    }
+    await withToast(() => disconnect(account), {
+      loading: "Disconnecting Google…",
+      success: "Google disconnected",
+      error: "Couldn't disconnect Google. Try again.",
+    });
+    setBusy(false);
   }
 
   return (
@@ -76,7 +78,6 @@ export function GoogleSection({ user, onNeedsReverification }: { user: UserResou
           </button>
         </>
       )}
-      <SectionStatus status={status} />
       {confirmDialog}
     </section>
   );

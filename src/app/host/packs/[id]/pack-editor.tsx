@@ -7,12 +7,14 @@ import { use, useEffect, useMemo, useState } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Board, Stage } from "@/components/board.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import {
   SECTION_LABEL,
   SECTION_REQUIREMENTS,
   blankQuestion,
   isBlankAnswer,
+  isPlayable,
   newId,
   rankAnswers,
   validatePack,
@@ -82,17 +84,30 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
     if (!pack) return;
     setSave({ kind: "saving" });
     try {
-      const r = await savePack({ id: pack.id, pack });
+      const r = await notify.promise(savePack({ id: pack.id, pack }), {
+        loading: "Saving…",
+        success: (res) => (isPlayable(res.pack) ? `${res.pack.name} saved` : `Draft saved. Fix the issues before playing.`),
+        error: (e) => errorMessage(e, "Couldn't save. Check the connection and try again."),
+      });
       setPack(r.pack);
-      setSave({ kind: "saved", playable: validatePack(r.pack).every((i) => i.level !== "error") });
+      setSave({ kind: "saved", playable: isPlayable(r.pack) });
     } catch (e) {
       setSave({ kind: "error", message: errorMessage(e, "Couldn't save. Check the connection and try again.") });
     }
   }
 
   async function duplicate() {
-    const r = await createPack({ from: { kind: "copy", id: pack!.id } });
-    router.push(`/host/packs/${r.pack.id}`);
+    if (!pack) return;
+    try {
+      const r = await notify.promise(createPack({ from: { kind: "copy", id: pack.id } }), {
+        loading: "Duplicating…",
+        success: (res) => `${res.pack.name} created`,
+        error: (e) => errorMessage(e, "Couldn't duplicate the pack. Try again."),
+      });
+      router.push(`/host/packs/${r.pack.id}`);
+    } catch {
+      // The toast already explains it.
+    }
   }
 
   function exportJson() {

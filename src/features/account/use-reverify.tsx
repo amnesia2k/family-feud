@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PasswordInput } from "@/components/password-input.tsx";
-import { clerkMessage } from "./clerk-error.ts";
+import { clerkMessage } from "@/features/auth/clerk-error.ts";
 
 type ReverifyOptions = NonNullable<Parameters<typeof useReverification>[1]>;
 /** What Clerk hands over when a change needs the host to confirm it's them. */

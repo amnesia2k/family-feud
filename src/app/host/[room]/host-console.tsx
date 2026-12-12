@@ -8,12 +8,13 @@ import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
 import { RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { notify } from "@/components/toast.tsx";
 import { secondsLeft, useServerClock } from "@/features/game/clock.ts";
 import { useHostRoom } from "@/features/game/use-host-room.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
 import { gameRules, roundCount } from "@/shared/engine.ts";
 import { matchAnswer } from "@/shared/pack.ts";
-import type { HostCommand } from "@/shared/protocol.ts";
+import type { Ack, HostCommand } from "@/shared/protocol.ts";
 import { RULES } from "@/shared/rules.ts";
 import { faceoffAnswering } from "@/shared/types.ts";
 import type { FaceoffState, GameState, Question, TeamId } from "@/shared/types.ts";
@@ -26,7 +27,6 @@ const noopSubscribe = () => () => {};
 export default function HostConsole({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
   const { result, online, send, release, serverNow } = useHostRoom(room);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (!result) return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">Connecting to room…</main>;
@@ -38,7 +38,7 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
     setBusy(true);
     const ack = await send(cmd, s.stageId);
     setBusy(false);
-    setError(ack.ok ? null : (ack.error ?? "Rejected."));
+    if (!ack.ok) showRejection(ack);
     return ack.ok;
   };
 
@@ -49,18 +49,13 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
         <fieldset disabled={busy || !online} className="contents">
           <div className="flex min-w-0 flex-col gap-4">
             {!online && <p className="alert-error order-[-2]">↻ Reconnecting. Controls are paused.</p>}
-            {error && (
-              <button onClick={() => setError(null)} className="alert-error order-[-2] w-full text-left">
-                ✕ {error} <span className="font-normal text-muted">(tap to dismiss)</span>
-              </button>
-            )}
             <UndoBar s={s} run={run} />
             <StagePanel s={s} run={run} serverNow={serverNow} />
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
             <BuzzCard s={s} run={run} />
             <ClockCard s={s} run={run} serverNow={serverNow} />
-            <TeamsCard view={view} release={release} setError={setError} />
+            <TeamsCard view={view} release={release} />
             <InviteCard s={s} />
             <Tools s={s} run={run} />
           </aside>
@@ -422,7 +417,7 @@ function BuzzCard({ s, run }: { s: GameState; run: Run }) {
   );
 }
 
-function TeamsCard({ view, release, setError }: { view: HostView; release: Release; setError: (e: string | null) => void }) {
+function TeamsCard({ view, release }: { view: HostView; release: Release }) {
   const s = view.state;
   const [confirm, confirmDialog] = useConfirm();
   const joined = (["A", "B"] as const).filter((t) => s.teams[t].claimed).length;
@@ -457,8 +452,10 @@ function TeamsCard({ view, release, setError }: { view: HostView; release: Relea
                       confirmLabel: "Release",
                     });
                     if (!ok) return;
+                    const id = notify.loading(`Releasing ${team.name}'s phone…`);
                     const ack = await release(t);
-                    setError(ack.ok ? null : (ack.error ?? "Could not release."));
+                    if (ack.ok) notify.success(`${team.name}'s phone released`, { id, description: "Another phone can join for this team with the room code." });
+                    else notify.error(ack.error ?? "Couldn't release the phone.", { id });
                   }}
                 >
                   <SiteIcon name="close" className="h-4 w-4" />
@@ -1375,3 +1372,18 @@ function Tools({ s, run }: { s: GameState; run: Run }) {
     </details>
   );
 }
+
+/**
+ * A command that didn't apply. Game-rule rejections (stale screen, buzzers
+ * locked) are normal play, so they warn; lost connections and permission
+ * errors are real failures. Successes get no toast: the board shows them, and
+ * a toast per tap would bury the console mid-round. One shared ID, so quick
+ * taps replace the toast instead of stacking.
+ */
+function showRejection(ack: Ack) {
+  const message = ack.error ?? "That didn't go through.";
+  if (ack.code === "server" || ack.code === "forbidden") notify.error(message, { id: COMMAND_TOAST });
+  else notify.warning(message, { id: COMMAND_TOAST });
+}
+
+const COMMAND_TOAST = "host-command";

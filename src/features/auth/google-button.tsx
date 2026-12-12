@@ -1,6 +1,7 @@
 "use client";
 
 import { useSignIn } from "@clerk/nextjs";
+import { startAuthToast } from "./auth-toast.ts";
 
 /**
  * "Continue with Google" for both new and returning hosts: a Google sign-in
@@ -14,13 +15,16 @@ export function GoogleButton({ redirectTo }: { redirectTo: string }) {
       type="button"
       className="btn-secondary w-full"
       disabled={fetchStatus === "fetching"}
-      onClick={() =>
-        signIn.sso({
+      onClick={async () => {
+        // No success toast: the page leaves for Google.
+        const toast = startAuthToast("Opening Google…");
+        const { error } = await signIn.sso({
           strategy: "oauth_google",
           redirectUrl: redirectTo,
           redirectCallbackUrl: "/sso-callback",
-        })
-      }
+        });
+        if (error) toast.fail(error, "Couldn't open Google");
+      }}
     >
       <GoogleMark />
       Continue with Google

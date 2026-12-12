@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { BuzzerScreen } from "@/components/buzzer-screen.tsx";
 import { TEAM_FILL } from "@/components/board.tsx";
+import { notify } from "@/components/toast.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
@@ -20,40 +21,49 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   // Live: the slot list updates the moment the other team joins or leaves.
   const info = useQuery(api.teams.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
   const claimSlot = useMutation(api.teams.claim);
-  const [error, setError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<TeamId | "new" | null>(null);
   // A team name typed on /join arrives as ?team=…; join with it straight away.
   const preset = (useSearchParams().get("team") ?? "").trim().slice(0, 30);
   const [teamName, setTeamName] = useState(preset);
   const autoJoined = useRef(false);
 
-  /** Join as a new team (with a name) or rejoin an existing named team. */
-  async function claim(body: ClaimBody) {
-    setClaiming("team" in body ? body.team : "new");
-    setError(null);
+  /**
+   * Ask for a team slot, with a toast from "Joining…" to the result. Touches
+   * no React state, so the auto-join effect below can call it too.
+   */
+  async function requestJoin(body: ClaimBody) {
+    const name = "name" in body ? body.name : info?.teams[body.team].name;
+    const id = notify.loading("Joining the game…");
     try {
       const r = await claimSlot({ code, ...body });
-      if (r.ok) saveTeamPass(code, { roomId: r.roomId, token: r.token });
-      else setError(r.error);
+      if (!r.ok) {
+        notify.error(r.error, { id });
+        return;
+      }
+      saveTeamPass(code, { roomId: r.roomId, token: r.token });
+      notify.success("You're in!", { id, description: name ? `This phone is ${name}'s buzzer.` : "This phone is your team's buzzer." });
     } catch (e) {
-      setError(errorMessage(e, "Couldn't join. Check the connection and try again."));
-    } finally {
-      setClaiming(null);
+      notify.error(errorMessage(e, "Couldn't join. Check the connection and try again."), { id });
     }
   }
 
+  /** Join as a new team (with a name) or rejoin an existing named team. */
+  async function claim(body: ClaimBody) {
+    setClaiming("team" in body ? body.team : "new");
+    await requestJoin(body);
+    setClaiming(null);
+  }
+
   // A name typed on /join: join with it once, if a new-team slot is open.
-  // State changes only in the reply, after the mutation settles.
+  // Checked after every render (the slot list is live); the ref makes it fire
+  // once. It sets no React state, only a toast and the saved pass.
   useEffect(() => {
     if (!info || info.yourTeam || pass || !preset || autoJoined.current) return;
     const free = (["A", "B"] as const).filter((t) => !info.teams[t].claimed);
     if (!free.some((t) => !info.teams[t].named) && !(info.stage === "lobby" && free.length > 0)) return;
     autoJoined.current = true;
-    claimSlot({ code, name: preset }).then(
-      (r) => (r.ok ? saveTeamPass(code, { roomId: r.roomId, token: r.token }) : setError(r.error)),
-      (e: unknown) => setError(errorMessage(e, "Couldn't join. Check the connection and try again.")),
-    );
-  }, [info, pass, preset, code, claimSlot]);
+    void requestJoin({ name: preset });
+  });
 
   if (info === null) {
     return (
@@ -143,7 +153,6 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
               Already joined: <strong className="text-ink">{joined.map((t) => info.teams[t].name).join(", ")}</strong>
             </p>
           )}
-          {error && <p className="alert-error">✕ {error}</p>}
           <button className="btn-primary w-full text-lg" disabled={!teamName.trim() || claiming !== null}>
             {claiming === "new" ? "Joining…" : "Join game"}
           </button>
@@ -157,7 +166,6 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
             <>
               <h1 className="font-display text-3xl font-black">Rejoin your team</h1>
               <p className="text-muted">The moderator released this team&apos;s buzzer. Tap your team to take it over.</p>
-              {error && <p className="w-full alert-error">✕ {error}</p>}
             </>
           )}
           {rejoin.map((t) => (
