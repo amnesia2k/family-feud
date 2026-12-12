@@ -73,6 +73,28 @@ describe("lobby", () => {
   });
 });
 
+describe("team avatars", () => {
+  it("a team picks its look when it joins, and can change it", () => {
+    let s = createGame({ roomId: "r1", code: "ABCDE", pack: STARTER_PACK, teamNames: ["Lions", "Tigers"], now: 0 });
+    s = ok(s, SYS, { type: "claimTeam", team: "A", avatar: "lion" });
+    assert.equal(s.teams.A.avatar, "lion");
+    s = ok(s, SYS, { type: "setAvatar", team: "A", avatar: "rocket" });
+    assert.equal(s.teams.A.avatar, "rocket");
+    assert.equal(publicView(s, presence).teams.A.avatar, "rocket");
+  });
+
+  it("rejects a look we don't offer, or the other team's", () => {
+    let s = game();
+    s = ok(s, SYS, { type: "setAvatar", team: "A", avatar: "fox" });
+    assert.equal(rejected(s, SYS, { type: "setAvatar", team: "B", avatar: "fox" }), "avatarTaken");
+    assert.equal(rejected(s, SYS, { type: "setAvatar", team: "B", avatar: "<b>" }), "invalid");
+  });
+
+  it("only the system (a team's own phone, checked by token) may set it", () => {
+    assert.equal(rejected(game(), HOST, { type: "setAvatar", team: "A", avatar: "fox" }), "forbidden");
+  });
+});
+
 describe("buzzer", () => {
   it("locks the first buzz; later and stale buzzes do not change the winner", () => {
     let s = host(host(game(), { type: "start" }), { type: "openBuzzers" });

@@ -14,6 +14,7 @@ import { RoomCode } from "@/components/ui/room-code.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
+import { TeamAvatarGlyph } from "@/components/ui/team-avatar.tsx";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
 import { secondsLeft } from "@/features/game/clock.ts";
 import { DURATION, EASE } from "@/lib/motion.ts";
@@ -77,7 +78,7 @@ export function DisplayStage({
         {showScores && (
           <footer className="grid shrink-0 grid-cols-2 gap-[3cqw]">
             {TEAMS.map((t) => (
-              <TeamPanel key={t} team={t} name={teamLabel(view, t)} score={view.teams[t].score} active={highlight[t].active} tag={highlight[t].tag} />
+              <TeamPanel key={t} team={t} name={teamLabel(view, t)} score={view.teams[t].score} active={highlight[t].active} tag={highlight[t].tag} avatar={view.teams[t].avatar} />
             ))}
           </footer>
         )}
@@ -231,7 +232,10 @@ function TeamJoinCard({ view, team }: { view: PublicView; team: TeamId }) {
         <TeamShape shape={style.shape} className="h-[5cqh] w-[5cqh]" label={`${style.colour} ${style.shape}`} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate font-display text-[3.6cqh] leading-tight font-bold">{teamLabel(view, team)}</span>
+        <span className="truncate font-display text-[3.6cqh] leading-tight font-bold">
+          {t.claimed && <TeamAvatarGlyph avatar={t.avatar} className="mr-[0.3em]" />}
+          {teamLabel(view, team)}
+        </span>
         <span className="text-[2.4cqh] font-semibold opacity-85">{status}</span>
       </span>
     </motion.div>

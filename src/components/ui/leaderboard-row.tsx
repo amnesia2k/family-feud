@@ -1,5 +1,6 @@
 import { ScoreCounter } from "./score-counter.tsx";
 import { TEAM_STYLE, type TeamSlot } from "./team-palette.ts";
+import { TeamAvatarGlyph } from "./team-avatar.tsx";
 import { TeamShape } from "./team-shape.tsx";
 
 export type LeaderboardRowSize = "md" | "tv";
@@ -39,6 +40,8 @@ interface LeaderboardRowProps {
   /** Whose turn it is: the row fills with the team colour and lifts. */
   active?: boolean;
   size?: LeaderboardRowSize;
+  /** The team's picked mascot (shared/avatars.ts), shown before the name. */
+  avatar?: string | null;
 }
 
 /**
@@ -46,7 +49,7 @@ interface LeaderboardRowProps {
  * (ui-revamp-plan §6 › Scoring). The team colour always comes with its
  * shape, and "whose turn" is said in words by the tag too.
  */
-export function LeaderboardRow({ slot, name, score, rank, tag, active = false, size = "md" }: LeaderboardRowProps) {
+export function LeaderboardRow({ slot, name, score, rank, tag, active = false, size = "md", avatar }: LeaderboardRowProps) {
   const team = TEAM_STYLE[slot];
   const s = SIZE[size];
   return (
@@ -64,7 +67,10 @@ export function LeaderboardRow({ slot, name, score, rank, tag, active = false, s
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[0.4cqh]">
         {/* The tag keeps its slot when empty, so two panels side by side line up. */}
         <span className={`rounded-full bg-accent font-display leading-tight font-bold text-on-accent ${s.tag} ${tag ? "" : "invisible"}`}>{tag ?? "–"}</span>
-        <span className={`max-w-full truncate font-display leading-tight font-bold tracking-wide uppercase ${s.name}`}>{name}</span>
+        <span className={`max-w-full truncate font-display leading-tight font-bold tracking-wide uppercase ${s.name}`}>
+          <TeamAvatarGlyph avatar={avatar} className="mr-[0.3em]" />
+          {name}
+        </span>
       </span>
       <ScoreCounter value={score} className={`shrink-0 font-display leading-none font-bold ${s.score}`} />
     </div>

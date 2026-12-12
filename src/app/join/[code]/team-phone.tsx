@@ -12,15 +12,17 @@ import { PhoneShell } from "@/components/ui/phone-shell.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
-import { TEAM_SLOT, teamStyle } from "@/components/ui/team-slot.ts";
+import { TEAM_SLOT, otherTeam, teamStyle } from "@/components/ui/team-slot.ts";
+import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
 import type { TeamId } from "@/shared/types.ts";
 import { api } from "../../../../convex/_generated/api";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import { useApplyLook } from "@/features/theme/look.ts";
 
-type ClaimBody = { name: string } | { team: TeamId };
+type ClaimBody = { name: string; avatar?: string } | { team: TeamId };
 
 /** Matches the claim mutation's name limit. */
 const TEAM_NAME_MAX = 30;
@@ -36,6 +38,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   // A team name typed on /join arrives as ?team=…; join with it straight away.
   const preset = (useSearchParams().get("team") ?? "").trim().slice(0, TEAM_NAME_MAX);
   const [teamName, setTeamName] = useState(preset);
+  const [avatar, setAvatar] = useState<string | null>(null);
   const autoJoined = useRef(false);
 
   /**
@@ -116,6 +119,10 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   const lobby = info.stage === "lobby";
   const canCreate = free.some((t) => !info.teams[t].named) || (lobby && free.length > 0);
   const joined = (["A", "B"] as const).filter((t) => info.teams[t].claimed && info.teams[t].named);
+  // The slot a new team lands in (claim's order), so the picker wears its
+  // colour and crosses out the other team's avatar.
+  const target = lobby ? free[0] : free.find((t) => !info.teams[t].named);
+  const takenAvatar = target ? info.teams[otherTeam(target)].avatar : null;
 
   if (free.length === 0) {
     return (
@@ -124,7 +131,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
           <h1 className="font-display text-3xl leading-tight font-bold">This game is full</h1>
           <div className="flex flex-wrap justify-center gap-2">
             {(["A", "B"] as const).map((t) => (
-              <TeamBadge key={t} slot={TEAM_SLOT[t]} name={info.teams[t].name} size="sm" />
+              <TeamBadge key={t} slot={TEAM_SLOT[t]} name={info.teams[t].name} avatar={info.teams[t].avatar} size="sm" />
             ))}
           </div>
           <p className="text-muted">
@@ -143,7 +150,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
             className="flex w-full flex-col gap-5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (teamName.trim()) void claim({ name: teamName });
+              if (teamName.trim()) void claim({ name: teamName, ...(avatar && avatar !== takenAvatar ? { avatar } : {}) });
             }}
           >
             <div className="text-center">
@@ -166,11 +173,19 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
                 enterKeyHint="go"
               />
             </div>
+            {target && (
+              <div className="flex flex-col gap-2">
+                <p className="label">
+                  Pick a mascot <span className="font-normal text-muted">(optional)</span>
+                </p>
+                <AvatarPicker value={avatar} onChange={setAvatar} slot={TEAM_SLOT[target]} taken={takenAvatar} label="Team mascot" />
+              </div>
+            )}
             {joined.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span>Already playing:</span>
                 {joined.map((t) => (
-                  <TeamBadge key={t} slot={TEAM_SLOT[t]} name={info.teams[t].name} size="sm" />
+                  <TeamBadge key={t} slot={TEAM_SLOT[t]} name={info.teams[t].name} avatar={info.teams[t].avatar} size="sm" />
                 ))}
               </div>
             )}
@@ -238,6 +253,7 @@ function ReleasedNotice({ team, children }: { team?: TeamId; children?: ReactNod
 function TeamBuzzer({ roomId, token, team }: { roomId: string; token: string; team: TeamId }) {
   const { result, online, buzz: sendBuzz } = useTeamRoom(roomId, token, team);
   const [pending, setPending] = useState(false);
+  const saveAvatar = useMutation(api.teams.setAvatar);
 
   if (result?.status === "revoked" || result?.status === "notFound") {
     // The join info query flips to the Rejoin screen a moment later.
@@ -264,5 +280,14 @@ function TeamBuzzer({ roomId, token, team }: { roomId: string; token: string; te
     if (!ack.ok && ack.code !== "locked") notify.warning(ack.error ?? "Buzz not accepted.", { id: "buzz" });
   }
 
-  return <BuzzerScreen view={view} team={team} online={online} pending={pending} onBuzz={buzz} />;
+  async function setAvatar(avatar: string) {
+    try {
+      const ack = await saveAvatar({ roomId: roomId as Id<"rooms">, token, avatar });
+      if (!ack.ok) notify.warning(ack.error ?? "Couldn't change the mascot.", { id: "avatar" });
+    } catch (e) {
+      notify.error(errorMessage(e, "Couldn't change the mascot. Check the connection."), { id: "avatar" });
+    }
+  }
+
+  return <BuzzerScreen view={view} team={team} online={online} pending={pending} onBuzz={buzz} onSetAvatar={setAvatar} />;
 }

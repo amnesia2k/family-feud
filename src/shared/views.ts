@@ -46,7 +46,7 @@ export interface PublicView {
   stage: Stage;
   stageId: number;
   revision: number;
-  teams: Record<TeamId, { id: TeamId; name: string; score: number; claimed: boolean; connected: boolean; named?: boolean }>;
+  teams: Record<TeamId, { id: TeamId; name: string; score: number; claimed: boolean; connected: boolean; named?: boolean; avatar?: string }>;
   prize: string;
   /** This game's rules (public: they are announced to the room anyway). */
   rules: GameRules;

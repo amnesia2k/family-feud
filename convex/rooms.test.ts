@@ -96,6 +96,20 @@ describe("teams", () => {
     expect(retry).toMatchObject({ ok: true, revision: first.revision, duplicateAction: true });
   });
 
+  test("a team picks a mascot on joining, changes it, and can't take the other team's", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+    const a = await t.mutation(api.teams.claim, { code, name: "Lions", avatar: "lion" });
+    if (!a.ok) throw new Error("claim failed");
+    expect(await t.mutation(api.teams.claim, { code, name: "Copycats", avatar: "lion" })).toMatchObject({ ok: false, code: "avatarTaken" });
+
+    expect(await t.mutation(api.teams.setAvatar, { roomId, token: a.token, avatar: "rocket" })).toMatchObject({ ok: true });
+    const info = await t.query(api.teams.joinInfo, { code });
+    expect(info?.teams.A.avatar).toBe("rocket");
+    expect(await t.mutation(api.teams.setAvatar, { roomId, token: "not-a-real-token", avatar: "fox" })).toMatchObject({ ok: false, code: "forbidden" });
+  });
+
   test("a stolen-looking token can't buzz", async () => {
     const { t, roomId } = await roomWithTwoTeams();
     const ack = await t.mutation(api.teams.buzz, { roomId, token: "not-a-real-token", actionId: ACTION(9), windowId: "w" });

@@ -21,7 +21,7 @@ export function TeamsCard({ view, release, bare = false }: { view: HostView; rel
         return (
           <li key={t} className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border-2 border-line bg-paper py-2 pr-2 pl-3">
             <span className="flex min-w-0 flex-col items-start gap-1">
-              <TeamBadge slot={TEAM_SLOT[t]} name={team.named === false ? "Not joined yet" : team.name} size="sm" />
+              <TeamBadge slot={TEAM_SLOT[t]} name={team.named === false ? "Not joined yet" : team.name} avatar={team.avatar} size="sm" />
               <span className="text-xs text-muted">Team {TEAM_SLOT[t]}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1">

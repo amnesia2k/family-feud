@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { Buzzer, type BuzzerState } from "@/components/ui/buzzer.tsx";
 import { CodeTilesInput } from "@/components/ui/code-tiles-input.tsx";
+import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TEAM_SLOT } from "@/components/ui/team-slot.ts";
 import { GallerySection, Specimen } from "./gallery-layout.tsx";
 
@@ -15,10 +17,11 @@ const BUZZER_STATES: { state: BuzzerState; label: string; caption: string }[] = 
   { state: "offline", label: "Offline", caption: "Offline: reconnecting" },
 ];
 
-/** The phone controller's pieces: the buzzer in every state and the room-code tiles. */
+/** The phone controller's pieces: the buzzer in every state, the room-code tiles and the mascot picker. */
 export function PhoneSections() {
   const [code, setCode] = useState("K7Q");
   const [presses, setPresses] = useState(0);
+  const [avatar, setAvatar] = useState<string | null>("rocket");
 
   return (
     <GallerySection
@@ -55,6 +58,20 @@ export function PhoneSections() {
         <Specimen label="Team B, won the buzz">
           <div className="w-full max-w-[16rem]">
             <Buzzer slot={TEAM_SLOT.B} state="won" label="First!" />
+          </div>
+        </Specimen>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Specimen label="Mascot picker, Team A (Team B has the lion, so it's crossed out). Arrow keys move.">
+          <div className="w-full max-w-[18rem]">
+            <AvatarPicker value={avatar} onChange={setAvatar} slot={TEAM_SLOT.A} taken="lion" label="Gallery team mascot" />
+          </div>
+        </Specimen>
+        <Specimen label="The mascot on a team badge">
+          <div className="flex flex-col items-start gap-2">
+            <TeamBadge slot={TEAM_SLOT.A} name="The Smiths" avatar={avatar} />
+            <TeamBadge slot={TEAM_SLOT.B} name="The Joneses" avatar="lion" size="sm" />
           </div>
         </Specimen>
       </div>

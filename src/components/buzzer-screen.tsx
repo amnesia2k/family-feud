@@ -10,6 +10,8 @@ import { Buzzer, type BuzzerState } from "@/components/ui/buzzer.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
+import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
+import { TeamAvatarGlyph } from "@/components/ui/team-avatar.tsx";
 import { otherTeam, TEAM_SLOT, teamStyle } from "@/components/ui/team-slot.ts";
 import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
 import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
@@ -62,12 +64,15 @@ export function BuzzerScreen({
   online,
   pending,
   onBuzz,
+  onSetAvatar,
 }: {
   view: TeamView;
   team: TeamId;
   online: boolean;
   pending: boolean;
   onBuzz?: () => void;
+  /** Lets the team change its mascot while the game is in the lobby. */
+  onSetAvatar?: (avatar: string) => void;
 }) {
   useConnectionToast(online, "Reconnecting to the game…");
   const moment = phoneMoment(view, team, online, pending);
@@ -88,7 +93,7 @@ export function BuzzerScreen({
 
           {/* The main action sits low on the screen, in the thumb zone. */}
           <div className="flex flex-1 flex-col justify-center gap-3">
-            {showBuzzer ? <Buzzer slot={TEAM_SLOT[team]} state={look.state} label={look.label} onPress={onBuzz} /> : <StageBody view={view} team={team} />}
+            {showBuzzer ? <Buzzer slot={TEAM_SLOT[team]} state={look.state} label={look.label} onPress={onBuzz} /> : <StageBody view={view} team={team} onSetAvatar={onSetAvatar} />}
           </div>
 
           <ScoreStrip view={view} team={team} />
@@ -121,7 +126,10 @@ function TeamBar({ view, team }: { view: TeamView; team: TeamId }) {
       <div className="mx-auto flex max-w-md items-center gap-3">
         <TeamShape shape={style.shape} className="h-9 w-9 shrink-0" label={`${style.colour} ${style.shape}`} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-xl leading-tight font-bold">{teamName(view, team)}</p>
+          <p className="truncate font-display text-xl leading-tight font-bold">
+            <TeamAvatarGlyph avatar={view.teams[team].avatar} className="mr-1.5" />
+            {teamName(view, team)}
+          </p>
           <p className="truncate text-sm font-semibold opacity-90">
             Room {view.code} · {where}
           </p>
@@ -156,8 +164,8 @@ function Headline({ moment }: { moment: Moment }) {
 }
 
 /** What fills the middle when the phone isn't a buzzer: the lobby, the board, or Fast Money. */
-function StageBody({ view, team }: { view: TeamView; team: TeamId }) {
-  if (view.stage === "lobby") return <LobbyCard view={view} team={team} />;
+function StageBody({ view, team, onSetAvatar }: { view: TeamView; team: TeamId; onSetAvatar?: (avatar: string) => void }) {
+  if (view.stage === "lobby") return <LobbyCard view={view} team={team} onSetAvatar={onSetAvatar} />;
   if (view.stage.startsWith("fm")) return <FastMoneyCard view={view} />;
 
   const r = view.round;
@@ -168,17 +176,24 @@ function StageBody({ view, team }: { view: TeamView; team: TeamId }) {
   return <BoardCard prompt={prompt} tiles={tiles} strikes={view.stage === "play" || view.stage === "steal" ? (r?.strikes ?? 0) : null} pot={r && view.stage !== "roundResult" ? r.pot : null} />;
 }
 
-function LobbyCard({ view, team }: { view: TeamView; team: TeamId }) {
+function LobbyCard({ view, team, onSetAvatar }: { view: TeamView; team: TeamId; onSetAvatar?: (avatar: string) => void }) {
   const style = teamStyle(team);
+  const avatar = view.teams[team].avatar ?? null;
   return (
     <section className="flex flex-col items-center gap-4 rounded-[var(--radius-sheet)] border-2 border-line bg-paper px-5 py-6 text-center" style={{ boxShadow: "0 var(--piece-edge) 0 var(--color-line)" }}>
       <span className={`grid h-24 w-24 place-items-center rounded-full ${style.fill}`} style={{ boxShadow: `0 6px 0 ${style.edge}` }}>
-        <TeamShape shape={style.shape} className="lobby-bob h-12 w-12" />
+        {avatar ? <TeamAvatarGlyph avatar={avatar} className="lobby-bob text-5xl" /> : <TeamShape shape={style.shape} className="lobby-bob h-12 w-12" />}
       </span>
       <p className="text-muted">
         Questions show on the TV. When a face-off starts, this screen turns into your <strong className="text-ink">buzzer</strong>.
       </p>
       <p className="font-display text-lg font-bold">{view.title}</p>
+      {onSetAvatar && (
+        <div className="flex w-full flex-col gap-2 border-t-2 border-dashed border-line pt-4 text-left">
+          <p className="label">{avatar ? "Change your mascot" : "Pick a mascot"}</p>
+          <AvatarPicker value={avatar} onChange={onSetAvatar} slot={TEAM_SLOT[team]} taken={view.teams[otherTeam(team)].avatar ?? null} label="Team mascot" />
+        </div>
+      )}
     </section>
   );
 }

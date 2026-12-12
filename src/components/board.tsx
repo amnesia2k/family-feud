@@ -93,8 +93,8 @@ export function StrikeBoxes({ count, max = 3 }: { count: number; max?: number })
 }
 
 /** A team's score panel along the bottom of the board. */
-export function TeamPanel({ team, name, score, active, tag }: { team: TeamId; name: string; score: number; active?: boolean; tag?: string | null }) {
-  return <LeaderboardRow slot={TEAM_SLOT[team]} name={name} score={score} active={active} tag={tag} size="tv" />;
+export function TeamPanel({ team, name, score, active, tag, avatar }: { team: TeamId; name: string; score: number; active?: boolean; tag?: string | null; avatar?: string | null }) {
+  return <LeaderboardRow slot={TEAM_SLOT[team]} name={name} score={score} active={active} tag={tag} avatar={avatar} size="tv" />;
 }
 
 /** Small labelled number box: round pot, combined total, etc. */
