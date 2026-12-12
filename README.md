@@ -54,7 +54,7 @@ Open the moderator page and the board **through the tunnel URL**. The QR code th
 
 ## Deploying
 
-Production is Vercel + Convex + Clerk at https://party-game.edumatrix.xyz. Vercel is connected to this GitHub repo: merging to `master` deploys. The build (`vercel.json`) runs `bunx convex deploy --cmd 'bun run build'`, which pushes the Convex functions to the prod deployment and sets `NEXT_PUBLIC_CONVEX_URL` for the Next.js build.
+Production is Vercel + Convex + Clerk at https://party-game.edumatrix.xyz. Every setup step, with dashboard links, is in [docs/production-setup.md](docs/production-setup.md). Vercel is connected to this GitHub repo: merging to `master` deploys. The build (`vercel.json`) runs `bunx convex deploy --cmd 'bun run build'`, which pushes the Convex functions to the prod deployment and sets `NEXT_PUBLIC_CONVEX_URL` for the Next.js build.
 
 | Where | Key | Notes |
 |---|---|---|
