@@ -17,7 +17,7 @@ const BUZZER_STATES: { state: BuzzerState; label: string; caption: string }[] = 
   { state: "offline", label: "Offline", caption: "Offline: reconnecting" },
 ];
 
-/** The phone controller's pieces: the buzzer in every state, the room-code tiles and the mascot picker. */
+/** The phone controller's pieces: the buzzer in every state, the room-code tiles and the avatar picker. */
 export function PhoneSections() {
   const [code, setCode] = useState("K7Q");
   const [presses, setPresses] = useState(0);
@@ -63,12 +63,12 @@ export function PhoneSections() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Specimen label="Mascot picker, Team A (Team B has the lion, so it's crossed out). Arrow keys move.">
+        <Specimen label="Avatar picker, Team A (Team B has the lion, so it's crossed out). Arrow keys move.">
           <div className="w-full max-w-[18rem]">
-            <AvatarPicker value={avatar} onChange={setAvatar} slot={TEAM_SLOT.A} taken="lion" label="Gallery team mascot" />
+            <AvatarPicker value={avatar} onChange={setAvatar} slot={TEAM_SLOT.A} taken="lion" label="Gallery team avatar" />
           </div>
         </Specimen>
-        <Specimen label="The mascot on a team badge">
+        <Specimen label="The avatar on a team badge">
           <div className="flex flex-col items-start gap-2">
             <TeamBadge slot={TEAM_SLOT.A} name="The Smiths" avatar={avatar} />
             <TeamBadge slot={TEAM_SLOT.B} name="The Joneses" avatar="lion" size="sm" />

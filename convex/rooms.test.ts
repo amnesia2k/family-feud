@@ -96,7 +96,7 @@ describe("teams", () => {
     expect(retry).toMatchObject({ ok: true, revision: first.revision, duplicateAction: true });
   });
 
-  test("a team picks a mascot on joining, changes it, and can't take the other team's", async () => {
+  test("a team picks an avatar on joining, changes it, and can't take the other team's", async () => {
     const t = newBackend();
     const host = asHost(t);
     const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });

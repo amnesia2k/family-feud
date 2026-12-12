@@ -20,7 +20,7 @@ interface AvatarPickerProps {
 }
 
 /**
- * A team's mascot, picked from a grid of 16. It works as a radio group: one
+ * A team's avatar, picked from a grid of 16. It works as a radio group: one
  * tab stop, arrow keys to move, and the other team's pick is crossed out so
  * two teams never share a face on the TV.
  */

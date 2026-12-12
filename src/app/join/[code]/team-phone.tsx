@@ -176,9 +176,9 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
             {target && (
               <div className="flex flex-col gap-2">
                 <p className="label">
-                  Pick a mascot <span className="font-normal text-muted">(optional)</span>
+                  Pick your avatar <span className="font-normal text-muted">(optional)</span>
                 </p>
-                <AvatarPicker value={avatar} onChange={setAvatar} slot={TEAM_SLOT[target]} taken={takenAvatar} label="Team mascot" />
+                <AvatarPicker value={avatar} onChange={setAvatar} slot={TEAM_SLOT[target]} taken={takenAvatar} label="Team avatar" />
               </div>
             )}
             {joined.length > 0 && (
@@ -283,9 +283,9 @@ function TeamBuzzer({ roomId, token, team }: { roomId: string; token: string; te
   async function setAvatar(avatar: string) {
     try {
       const ack = await saveAvatar({ roomId: roomId as Id<"rooms">, token, avatar });
-      if (!ack.ok) notify.warning(ack.error ?? "Couldn't change the mascot.", { id: "avatar" });
+      if (!ack.ok) notify.warning(ack.error ?? "Couldn't change the avatar.", { id: "avatar" });
     } catch (e) {
-      notify.error(errorMessage(e, "Couldn't change the mascot. Check the connection."), { id: "avatar" });
+      notify.error(errorMessage(e, "Couldn't change the avatar. Check the connection."), { id: "avatar" });
     }
   }
 

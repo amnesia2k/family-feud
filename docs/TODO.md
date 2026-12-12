@@ -76,7 +76,8 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 1: tokens (radius, piece edge, motion, 8-team palette with shapes), brand kit (selection, scrollbars, form accent), buttons as pieces
 - [x] Phase 1: `src/components/ui/` first set (button, chip, team badge + shapes, avatar, room code, score counter, timer ring, field, empty state) and the dev-only `/dev/components` gallery
 - [x] Phase 1: stage and phone `ui/` pieces (QR card, reveal tile, leaderboard row, podium, phase transition, celebration, buzzer, code tiles, phone shell), on `/dev/components`
-- [ ] Phase 1: dialog and select moved into `ui/`; avatar picker (needs an avatar field first)
+- [x] Phase 1: dialog and select moved into `ui/`; avatar picker (16 emoji avatars, `teams[].avatar` in the engine; picked on the join form, changeable in the phone lobby, shown on the TV, console and badges)
+- [x] New favicon, app icons and share card in the PartyDeck mark and Midnight & Mint colours
 - [x] Phase 1: screens moved onto `ui/` components and the team palette (Team A slot 1, Team B slot 2 everywhere)
 - [x] Phase 2: TV stage (lobby with QR, flip board, phase cards, Fast Money, podium) and phone controller (join with code tiles, big buzzer, every state)
 - [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), packs list and settings restyled; sidebar says "Packs" (profile card, section sub-nav)
@@ -149,7 +150,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 ## Playbook alignment
 Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `stacks/`). Fix each one when its code is next touched, in its own commit. Don't sweep unrelated code.
 - [ ] Folder layout: new code goes in `src/features/<domain>/` and `src/games/<game-id>/`; move `src/shared/*` there during M3
-- [ ] UI primitives into `src/components/ui/` (`confirm-dialog.tsx`, `select.tsx`), plus `state-panels.tsx` for empty/error/loading
+- [ ] UI primitives into `src/components/ui/`: `confirm-dialog.tsx` and `select.tsx` done; `state-panels.tsx` for empty/error/loading still to do
 - [ ] Forms (pack editor, auth screens): react-hook-form + zod, schemas in `features/<d>/schemas/`
 - [ ] Tests: `node --test` → Vitest (`*.test.ts` next to the code); CI keeps running them
 - [ ] Scripts: add `format`; keep `type-check` (done), `dev`, `build`, `start`, `lint`, `test`

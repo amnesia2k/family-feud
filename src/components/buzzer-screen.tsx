@@ -71,7 +71,7 @@ export function BuzzerScreen({
   online: boolean;
   pending: boolean;
   onBuzz?: () => void;
-  /** Lets the team change its mascot while the game is in the lobby. */
+  /** Lets the team change its avatar while the game is in the lobby. */
   onSetAvatar?: (avatar: string) => void;
 }) {
   useConnectionToast(online, "Reconnecting to the game…");
@@ -190,8 +190,8 @@ function LobbyCard({ view, team, onSetAvatar }: { view: TeamView; team: TeamId; 
       <p className="font-display text-lg font-bold">{view.title}</p>
       {onSetAvatar && (
         <div className="flex w-full flex-col gap-2 border-t-2 border-dashed border-line pt-4 text-left">
-          <p className="label">{avatar ? "Change your mascot" : "Pick a mascot"}</p>
-          <AvatarPicker value={avatar} onChange={onSetAvatar} slot={TEAM_SLOT[team]} taken={view.teams[otherTeam(team)].avatar ?? null} label="Team mascot" />
+          <p className="label">{avatar ? "Change your avatar" : "Pick your avatar"}</p>
+          <AvatarPicker value={avatar} onChange={onSetAvatar} slot={TEAM_SLOT[team]} taken={view.teams[otherTeam(team)].avatar ?? null} label="Team avatar" />
         </div>
       )}
     </section>

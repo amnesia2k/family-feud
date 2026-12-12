@@ -80,7 +80,8 @@ the guide for the stack you are touching.
     match. Light/dark is per device (`localStorage`, never the account):
     put `<ModeToggle />` on every new screen.
   - **UI pieces come from `src/components/ui/`** (button, chip, team badge,
-    avatar, room code, score counter, timer ring, field, empty state): typed
+    avatar, avatar picker, room code, score counter, timer ring, field, empty state,
+    confirm dialog, select): typed
     variant maps, no cva. Teams use the 8-slot palette with a shape each
     (`team-palette.ts`), never colour alone. Every new component goes on the
     dev-only `/dev/components` gallery in the same change. Motion uses the
