@@ -200,6 +200,8 @@ describe("AI-written pack import", () => {
     assert.equal(AI_PACK_SIZES.main, 10);
     assert.match(p, /"main" \(required\) has exactly 10 questions/);
     assert.match(p, /add up to exactly 100/);
+    assert.match(p, /RESPONSE FORMAT: Always reply in JSON/);
+    assert.match(p, /Your response is always JSON/);
     const example = JSON.parse(p.slice(p.indexOf("\n{"))) as typeof AI_PACK_EXAMPLE;
     for (const q of [...example.main, ...example.suddenDeath, ...example.fastMoney]) {
       assert.equal(q.answers.reduce((sum, a) => sum + a.points, 0), 100, q.prompt);

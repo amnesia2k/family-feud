@@ -123,6 +123,8 @@ export function buildAiPackPrompt(opts: AiPromptOptions = {}): string {
 
   return `Create a question pack for Survey Says, a team survey game in the style of TV's Family Feud ("We surveyed 100 people...").
 
+RESPONSE FORMAT: Always reply in JSON, and only JSON. Your whole reply must be one valid JSON object in the shape shown at the end. No text, headings, notes or code fences around it.
+
 TOPICS: ${topics}
 ${notes ? `AUDIENCE AND NOTES: ${notes}\n` : ""}
 Write survey questions about these topics, each with the most popular answers 100 people would give. Use real published survey results where you know them. Otherwise, estimate realistically how ${RULES.surveySize} ordinary people would answer. Questions should be fun, clear, and easy to understand when read aloud.
@@ -139,7 +141,7 @@ Follow these rules exactly. The game app checks them, and the pack can't be play
 8. "aliases" lists 0 to 4 other ways a player might say the same answer, such as synonyms, brand names, or slang. You can skip plurals, capital letters, and words like "a" or "the" because the app already ignores them. Within one question, an alias must not repeat another answer's label or alias.
 9. Every question is different. Don't reuse a question in another section.
 10. "name" is a short, catchy pack name (80 characters at most). "description" is one sentence. "practice" stays true because these are estimated counts, not a survey you ran.
-11. Reply with only the JSON, with no explanation before or after it and no comments inside it.
+11. Your response is always JSON: one valid JSON object and nothing else. No explanation before or after it, no comments inside it, no trailing commas. Use straight double quotes (") for every key and text value. If you need to ask or say something, don't: make your best choice and still reply with the JSON.
 
 Use exactly this JSON shape. ${shapeNote}
 
