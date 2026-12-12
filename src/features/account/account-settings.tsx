@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useUser } from "@clerk/nextjs";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { EmailSection } from "./email-section.tsx";
@@ -24,7 +25,7 @@ export function AccountSettings() {
           <GoogleSection user={user} onNeedsReverification={onNeedsReverification} />
         </div>
       ) : (
-        <p className="text-muted">Loading…</p>
+        <LoadingScreen variant="inline" label="Loading your account" />
       )}
       {dialog}
     </AppShell>

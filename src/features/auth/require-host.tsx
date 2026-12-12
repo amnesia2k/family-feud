@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -32,5 +33,5 @@ export function RequireHost({ children }: { children: ReactNode }) {
   }, [me, ensureAccount]);
 
   if (isAuthenticated && me) return children;
-  return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">{signedOut ? "Taking you to sign in…" : "Loading…"}</main>;
+  return <LoadingScreen label={signedOut ? "Taking you to sign in" : "Getting things ready"} />;
 }

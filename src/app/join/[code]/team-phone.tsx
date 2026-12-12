@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -77,11 +78,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
     );
   }
   if (!info) {
-    return (
-      <Shell>
-        <p className="text-muted">Looking up game {code}…</p>
-      </Shell>
-    );
+    return <LoadingScreen label={`Looking up game ${code}`} />;
   }
 
   if (pass && info.yourTeam) return <Buzzer roomId={pass.roomId} token={pass.token} team={info.yourTeam} />;
@@ -203,11 +200,7 @@ function Buzzer({ roomId, token, team }: { roomId: string; token: string; team: 
     );
   }
   if (!result) {
-    return (
-      <Shell>
-        <p className="text-muted">Connecting buzzer…</p>
-      </Shell>
-    );
+    return <LoadingScreen label="Connecting your buzzer" />;
   }
 
   const view = result.view;

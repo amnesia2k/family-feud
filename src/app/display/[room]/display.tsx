@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { use, useEffect, useRef, useState } from "react";
 import { DisplayStage } from "@/components/display-stage.tsx";
 import { useDisplayRoom } from "@/features/game/use-display-room.ts";
@@ -27,7 +28,7 @@ export default function Display({ params }: { params: Promise<{ room: string }> 
   if (result?.status === "notFound") {
     return <Message title="Board link not found" body="Copy the board link again from the moderator's phone." />;
   }
-  if (!view) return <Message title="Connecting…" body="Opening the board." />;
+  if (!view) return <LoadingScreen label="Setting up the board" tone="dark" />;
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-stage select-none">

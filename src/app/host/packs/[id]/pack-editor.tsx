@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useConvex, useMutation } from "convex/react";
@@ -72,7 +73,7 @@ export default function PackEditor({ params }: { params: Promise<{ id: string }>
       </main>
     );
   }
-  if (!pack) return <main className="flex min-h-dvh items-center justify-center text-muted">Loading pack…</main>;
+  if (!pack) return <LoadingScreen label="Opening the pack" />;
 
   const update = (fn: (p: Pack) => Pack) => {
     if (builtIn) return;

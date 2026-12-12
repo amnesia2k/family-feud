@@ -432,3 +432,31 @@ body {
 @keyframes app-toast-spin { to { transform: rotate(360deg); } }
 @keyframes app-toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .app-toast-icon { animation: none; } .app-toast-timer { display: none; } }
+
+/* ─── Loader (src/components/loading-screen.tsx) ─────────────────────────────
+   Four board tiles flip in a wave to show their points, then flip back.
+   One 2.4s loop, staggered per tile through --i. */
+.loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: var(--color-muted); }
+.loader[data-variant="screen"] { min-height: 100dvh; background: var(--color-page-tint); }
+.loader[data-variant="inline"] { padding: 56px 0; }
+.loader[data-tone="dark"] { background: var(--color-stage); color: #c9d6f5; }
+.loader-board { display: flex; gap: 10px; perspective: 700px; }
+.loader-tile { position: relative; width: 46px; height: 58px; transform-style: preserve-3d; animation: loader-flip 2.4s cubic-bezier(.65, 0, .35, 1) infinite; animation-delay: calc(var(--i) * 180ms); }
+.loader-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; backface-visibility: hidden; font-family: var(--font-display); font-weight: 700; }
+.loader-front { background: var(--color-royal); box-shadow: inset 0 -4px 0 var(--color-royal-edge), 0 6px 14px -6px rgb(0 85 255 / .55); }
+.loader-front span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--color-gold); color: var(--color-gold-ink); font-size: 14px; box-shadow: inset 0 -2px 0 var(--color-gold-edge); }
+.loader-back { transform: rotateX(180deg); background: var(--color-gold); color: var(--color-gold-ink); font-size: 20px; box-shadow: inset 0 -4px 0 var(--color-gold-edge), 0 6px 14px -6px rgb(217 162 0 / .6); }
+.loader-label { font-family: var(--font-display); font-size: 17px; font-weight: 500; letter-spacing: .2px; }
+.loader-label::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: loader-dots 1.2s steps(4, end) infinite; }
+@keyframes loader-flip {
+  0%, 12% { transform: rotateX(0); }
+  32%, 62% { transform: rotateX(180deg); }
+  82%, 100% { transform: rotateX(360deg); }
+}
+@keyframes loader-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+/* No flipping for people who asked for less motion: the tiles breathe instead. */
+@media (prefers-reduced-motion: reduce) {
+  .loader-tile { animation: loader-breathe 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 200ms); }
+  .loader-label::after { animation: none; content: "…"; }
+}
+@keyframes loader-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }

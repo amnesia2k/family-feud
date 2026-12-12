@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { pageMeta } from "@/lib/site";
 import { Suspense } from "react";
 import HostConsole from "./host-console.tsx";
@@ -7,7 +8,7 @@ export const metadata: Metadata = pageMeta({ title: "Moderator", description: "M
 
 export default function Page({ params }: PageProps<"/host/[room]">) {
   return (
-    <Suspense fallback={<main className="flex min-h-dvh items-center justify-center text-muted">Loading…</main>}>
+    <Suspense fallback={<LoadingScreen label="Opening your room" />}>
       <HostConsole params={params} />
     </Suspense>
   );

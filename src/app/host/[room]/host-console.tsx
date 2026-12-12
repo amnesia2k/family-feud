@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { use, useEffect, useState, useSyncExternalStore } from "react";
@@ -29,7 +30,7 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
   const { result, online, send, release, serverNow } = useHostRoom(room);
   const [busy, setBusy] = useState(false);
 
-  if (!result) return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">Connecting to room…</main>;
+  if (!result) return <LoadingScreen label="Connecting to your room" />;
   if (result.status !== "ok") return <NoAccess status={result.status} room={room} />;
 
   const view = result.view;

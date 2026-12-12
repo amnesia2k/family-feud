@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
@@ -96,7 +97,7 @@ export default function PacksPage() {
         <h2 id="packs-heading" className="font-display text-2xl font-bold">
           Your packs
         </h2>
-        {!packs && <p className="text-muted">Loading packs…</p>}
+        {!packs && <LoadingScreen variant="inline" label="Loading your packs" />}
         <ul className="flex flex-col gap-3">
           {packs?.map((p) => (
             <li key={p.id} className="panel flex flex-wrap items-center justify-between gap-3 !p-4">
