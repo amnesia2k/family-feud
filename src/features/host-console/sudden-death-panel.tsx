@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { buttonClass } from "@/components/ui/button.tsx";
-import { faceoffAnswering } from "@/shared/types.ts";
-import type { Question } from "@/shared/types.ts";
+import { faceoffAnswering } from "@/games/survey-says/types.ts";
+import type { Question } from "@/games/survey-says/types.ts";
 import { ActionBar } from "./action-bar.tsx";
 import type { PanelProps } from "./console-types.ts";
 import { PromptToggle, QuestionCard, promptBadge, type QuestionBadge } from "./question-card.tsx";

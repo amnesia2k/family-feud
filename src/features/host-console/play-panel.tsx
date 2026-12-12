@@ -1,5 +1,5 @@
 import { buttonClass } from "@/components/ui/button.tsx";
-import type { TeamId } from "@/shared/types.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
 import { ActionBar } from "./action-bar.tsx";
 import { AnswerKey } from "./answer-key.tsx";
 import type { PanelProps } from "./console-types.ts";

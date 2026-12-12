@@ -1,4 +1,4 @@
-import { avatarFor } from "@/shared/avatars.ts";
+import { avatarFor } from "@/platform/avatars.ts";
 
 /**
  * A team's picked avatar as a glyph, or nothing when there isn't one. Sizing

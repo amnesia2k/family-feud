@@ -5,9 +5,10 @@ import { useConvex, useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
-import { isPlayable } from "@/shared/pack.ts";
-import type { Pack } from "@/shared/types.ts";
+import { isPlayable } from "@/games/survey-says/pack.ts";
+import type { Pack } from "@/games/survey-says/types.ts";
 import { api } from "../../../convex/_generated/api";
+import { asPack, SURVEY_SAYS_ID } from "./survey-says-packs.ts";
 
 export type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { kind: "saved"; playable: boolean } | { kind: "error"; message: string };
 
@@ -30,9 +31,9 @@ export function usePackDraft(id: string) {
   // Loaded once, not subscribed: the editor holds a local draft, and a live
   // update must never overwrite edits the host hasn't saved yet.
   useEffect(() => {
-    convex.query(api.packs.get, { id }).then(
+    convex.query(api.packs.get, { id, gameId: SURVEY_SAYS_ID }).then(
       (r) => {
-        setPack(r.pack);
+        setPack(asPack(r.pack));
         setBuiltIn(r.builtIn);
       },
       (e: unknown) => setLoadError(errorMessage(e, "Couldn't load this pack.")),
@@ -62,11 +63,12 @@ export function usePackDraft(id: string) {
     try {
       const r = await notify.promise(savePack({ id: pack.id, pack }), {
         loading: "Saving…",
-        success: (res) => (isPlayable(res.pack) ? `${res.pack.name} saved` : `Draft saved. Fix the issues before playing.`),
+        success: (res) => (isPlayable(asPack(res.pack)) ? `${asPack(res.pack).name} saved` : `Draft saved. Fix the issues before playing.`),
         error: (e) => errorMessage(e, SAVE_FAILED),
       });
-      setPack(r.pack);
-      setSave({ kind: "saved", playable: isPlayable(r.pack) });
+      const saved = asPack(r.pack);
+      setPack(saved);
+      setSave({ kind: "saved", playable: isPlayable(saved) });
     } catch (e) {
       setSave({ kind: "error", message: errorMessage(e, SAVE_FAILED) });
     }
@@ -75,12 +77,12 @@ export function usePackDraft(id: string) {
   async function duplicate() {
     if (!pack) return;
     try {
-      const r = await notify.promise(createPack({ from: { kind: "copy", id: pack.id } }), {
+      const r = await notify.promise(createPack({ gameId: SURVEY_SAYS_ID, from: { kind: "copy", id: pack.id } }), {
         loading: "Duplicating…",
-        success: (res) => `${res.pack.name} created`,
+        success: (res) => `${asPack(res.pack).name} created`,
         error: (e) => errorMessage(e, "Couldn't duplicate the pack. Try again."),
       });
-      router.push(`/host/packs/${r.pack.id}`);
+      router.push(`/host/packs/${asPack(r.pack).id}`);
     } catch {
       // The toast already explains it.
     }

@@ -4,8 +4,8 @@ import { LeaderboardRow } from "@/components/ui/leaderboard-row.tsx";
 import { RevealTile } from "@/components/ui/reveal-tile.tsx";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
 import { TEAM_SLOT } from "@/components/ui/team-slot.ts";
-import type { TeamId } from "@/shared/types.ts";
-import type { PublicTile } from "@/shared/views.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
+import type { PublicTile } from "@/games/survey-says/views.ts";
 
 // Public board pieces. Sizes use container-query units (cqh) so the same
 // components scale with whatever stage box contains them: the full-screen

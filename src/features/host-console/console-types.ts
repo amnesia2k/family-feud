@@ -1,6 +1,6 @@
 import type { TeamSlot } from "@/components/ui/team-palette.ts";
-import type { HostCommand } from "@/shared/protocol.ts";
-import type { GameState, TeamId } from "@/shared/types.ts";
+import type { HostCommand } from "@/games/survey-says/protocol.ts";
+import type { GameState, TeamId } from "@/games/survey-says/types.ts";
 
 /** Sends a host command; resolves true when the engine accepted it. */
 export type Run = (cmd: HostCommand) => Promise<boolean>;

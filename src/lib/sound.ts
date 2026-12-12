@@ -1,6 +1,6 @@
 "use client";
 
-import type { CueKind } from "@/shared/types.ts";
+import type { CueKind } from "@/games/survey-says/types.ts";
 
 // Synthesized cues so the app ships no audio assets.
 

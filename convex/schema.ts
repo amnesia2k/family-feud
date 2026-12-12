@@ -19,30 +19,68 @@ export default defineSchema({
     username: v.optional(v.string()),
     email: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
-    /** Fonts and palette for their pages, TV board and guests' phones (src/shared/look.ts). */
+    /** Fonts and palette for their pages, TV board and guests' phones (src/platform/look.ts). */
     look: v.optional(lookValidator),
   }).index("by_clerk_id", ["clerkId"]),
 
   /**
-   * One live game. `state` is the engine's GameState (src/shared/types.ts):
-   * the pure engine owns its shape and validates every change, so it is
-   * stored whole instead of re-describing ~200 nested fields here. The
-   * columns beside it are copies for indexes and lists.
+   * One live game. `state` is the game plugin's state (each game's engine
+   * owns its shape and validates every change), so it is stored whole
+   * instead of re-describing ~200 nested fields here. The columns beside it
+   * are copies for indexes and lists.
    */
   rooms: defineTable({
     code: v.string(),
+    /** Which game (src/games/registry.ts). Missing on rooms made before M3: those are Survey Says. */
+    gameId: v.optional(v.string()),
     /** The host who created the room. */
     ownerId: v.id("users"),
+    /** The event this game is part of. Missing on rooms made before events existed. */
+    eventId: v.optional(v.id("events")),
     state: v.any(),
     revision: v.number(),
     updatedAt: v.number(),
   })
     .index("by_code", ["code"])
-    .index("by_owner_and_updated", ["ownerId", "updatedAt"]),
+    .index("by_owner_and_updated", ["ownerId", "updatedAt"])
+    .index("by_event", ["eventId"]),
 
   /**
-   * Which phone holds a team slot. Only the SHA-256 of the phone's random
-   * token is stored, so a database read cannot be replayed as a phone.
+   * An occasion a host runs games at (a wedding, a birthday, Friday's office
+   * party). Every new room belongs to one; a room started on its own gets an
+   * event of its own. Event screens arrive in M6.
+   */
+  events: defineTable({
+    ownerId: v.id("users"),
+    name: v.string(),
+    createdAt: v.number(),
+    /** Last time a game was added, for "recent events" lists. */
+    updatedAt: v.number(),
+  }).index("by_owner_and_updated", ["ownerId", "updatedAt"]),
+
+  /**
+   * A phone in a room: a guest who joined with the room code. Only the
+   * SHA-256 of the phone's random token is stored, so a database read cannot
+   * be replayed as a phone. In seat-based games (Survey Says) `seat` is the
+   * team seat it holds; in player games it is unset and the participant is
+   * the player.
+   */
+  participants: defineTable({
+    roomId: v.id("rooms"),
+    tokenHash: v.string(),
+    name: v.string(),
+    avatar: v.optional(v.string()),
+    seat: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_room_and_token", ["roomId", "tokenHash"])
+    .index("by_room_and_seat", ["roomId", "seat"]),
+
+  /**
+   * Before M3: which phone held a Survey Says team slot. Read-only now, as a
+   * fallback so phones that joined before the move keep working. Drop it
+   * once those rooms have aged out (docs/m3-plan.md, step 3). Tokens are
+   * stored hashed, as in `participants`.
    */
   teamSessions: defineTable({
     roomId: v.id("rooms"),
@@ -72,11 +110,16 @@ export default defineSchema({
     .index("by_room_and_action", ["roomId", "actionId"])
     .index("by_created", ["createdAt"]),
 
-  /** A host's question packs. `data` is a Pack validated by src/shared/pack.ts. */
+  /** A host's question packs. `data` is validated by its game's pack format. */
   packs: defineTable({
     ownerId: v.id("users"),
+    /** Which game the pack is for. Missing on packs made before M3: those are Survey Says. */
+    gameId: v.optional(v.string()),
     name: v.string(),
     data: v.any(),
     updatedAt: v.number(),
-  }).index("by_owner_and_updated", ["ownerId", "updatedAt"]),
+  })
+    .index("by_owner_and_updated", ["ownerId", "updatedAt"])
+    // A game's pack list. Rows without a gameId (pre-M3) match `gameId: undefined`.
+    .index("by_owner_game_and_updated", ["ownerId", "gameId", "updatedAt"]),
 });

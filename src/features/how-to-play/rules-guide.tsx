@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, RULE_PRESETS, RULES } from "@/shared/rules.ts";
+import { DEFAULT_RULES, RULE_PRESETS, RULES } from "@/games/survey-says/rules.ts";
 import { Bullets, Note, RuleSection, RuleTable, Steps } from "./rule-blocks.tsx";
 
 // Every number on this page comes from RULES, so the guide cannot drift from

@@ -2,9 +2,8 @@
 
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useMutation, useQuery } from "convex/react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { use, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BuzzerScreen } from "@/components/buzzer-screen.tsx";
 import { notify } from "@/components/toast.tsx";
 import { buttonClass } from "@/components/ui/button.tsx";
@@ -16,24 +15,28 @@ import { TEAM_SLOT, otherTeam, teamStyle } from "@/components/ui/team-slot.ts";
 import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
+import { teamJoinInfo } from "@/features/game/team-join-info.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
-import type { TeamId } from "@/shared/types.ts";
+import type { PlayerScreenProps } from "@/platform/shells/screens.ts";
+import type { TeamId } from "../types.ts";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import { useApplyLook } from "@/features/theme/look.ts";
 
 type ClaimBody = { name: string; avatar?: string } | { team: TeamId };
 
 /** Matches the claim mutation's name limit. */
 const TEAM_NAME_MAX = 30;
 
-export default function TeamPhone({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = use(params);
+/**
+ * Survey Says on a phone: name or rejoin a team, then the team's buzzer. The
+ * player shell has already found the room and applied the host's look.
+ */
+export default function SurveySaysPlayer({ code }: PlayerScreenProps) {
   const pass = useTeamPass(code);
   // Live: the slot list updates the moment the other team joins or leaves.
-  const info = useQuery(api.teams.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
-  useApplyLook(info?.look);
-  const claimSlot = useMutation(api.teams.claim);
+  const raw = useQuery(api.participants.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
+  const info = raw ? teamJoinInfo(raw) : raw;
+  const joinRoom = useMutation(api.participants.join);
   const [claiming, setClaiming] = useState<TeamId | "new" | null>(null);
   // A team name typed on /join arrives as ?team=…; join with it straight away.
   const preset = (useSearchParams().get("team") ?? "").trim().slice(0, TEAM_NAME_MAX);
@@ -49,7 +52,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
     const name = "name" in body ? body.name : info?.teams[body.team].name;
     const id = notify.loading("Joining the game…");
     try {
-      const r = await claimSlot({ code, ...body });
+      const r = await joinRoom({ code, ...("team" in body ? { seat: body.team } : body) });
       if (!r.ok) {
         notify.error(r.error, { id });
         return;
@@ -74,28 +77,13 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   useEffect(() => {
     if (!info || info.yourTeam || pass || !preset || autoJoined.current) return;
     const free = (["A", "B"] as const).filter((t) => !info.teams[t].claimed);
-    if (!free.some((t) => !info.teams[t].named) && !(info.stage === "lobby" && free.length > 0)) return;
+    if (!free.some((t) => !info.teams[t].named) && !(info.lobby && free.length > 0)) return;
     autoJoined.current = true;
     void requestJoin({ name: preset });
   });
 
-  if (info === null) {
-    return (
-      <PhoneShell>
-        <div className="flex flex-col items-center gap-4 text-center">
-          <RoomCode code={code.slice(0, 8)} size="sm" />
-          <h1 className="font-display text-3xl leading-tight font-bold">Can&apos;t find that game</h1>
-          <p className="text-muted">No game uses the code {code.toUpperCase()}. Check the letters on the TV and try again.</p>
-          <Link href="/join" className={buttonClass("primary", "lg", "w-full")}>
-            Try another code
-          </Link>
-        </div>
-      </PhoneShell>
-    );
-  }
-  if (!info) {
-    return <LoadingScreen label={`Looking up game ${code}`} />;
-  }
+  // The shell handles loading and an unknown code; this covers a stale pass.
+  if (!info) return <LoadingScreen label={`Looking up game ${code}`} />;
 
   if (pass && info.yourTeam) return <TeamBuzzer roomId={pass.roomId} token={pass.token} team={info.yourTeam} />;
 
@@ -116,7 +104,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
 
   const free = (["A", "B"] as const).filter((t) => !info.teams[t].claimed);
   const rejoin = free.filter((t) => info.teams[t].named);
-  const lobby = info.stage === "lobby";
+  const lobby = info.lobby;
   const canCreate = free.some((t) => !info.teams[t].named) || (lobby && free.length > 0);
   const joined = (["A", "B"] as const).filter((t) => info.teams[t].claimed && info.teams[t].named);
   // The slot a new team lands in (claim's order), so the picker wears its
@@ -253,7 +241,7 @@ function ReleasedNotice({ team, children }: { team?: TeamId; children?: ReactNod
 function TeamBuzzer({ roomId, token, team }: { roomId: string; token: string; team: TeamId }) {
   const { result, online, buzz: sendBuzz } = useTeamRoom(roomId, token, team);
   const [pending, setPending] = useState(false);
-  const saveAvatar = useMutation(api.teams.setAvatar);
+  const saveAvatar = useMutation(api.participants.setAvatar);
 
   if (result?.status === "revoked" || result?.status === "notFound") {
     // The join info query flips to the Rejoin screen a moment later.

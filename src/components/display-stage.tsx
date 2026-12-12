@@ -18,8 +18,8 @@ import { TeamAvatarGlyph } from "@/components/ui/team-avatar.tsx";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
 import { secondsLeft } from "@/features/game/clock.ts";
 import { DURATION, EASE } from "@/lib/motion.ts";
-import type { Cue, TeamId } from "@/shared/types.ts";
-import type { PublicFmRow, PublicView } from "@/shared/views.ts";
+import type { Cue, TeamId } from "@/games/survey-says/types.ts";
+import type { PublicFmRow, PublicView } from "@/games/survey-says/views.ts";
 
 export interface JoinInfo {
   joinUrl: string;

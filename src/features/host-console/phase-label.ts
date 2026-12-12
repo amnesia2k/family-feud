@@ -1,4 +1,4 @@
-import type { GameState, TeamId } from "@/shared/types.ts";
+import type { GameState, TeamId } from "@/games/survey-says/types.ts";
 import { teamName } from "./console-types.ts";
 
 /** Where the show is, in a few words, for the console header. */

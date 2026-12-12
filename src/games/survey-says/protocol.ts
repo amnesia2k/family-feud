@@ -95,12 +95,3 @@ export const envelopeSchema = z.object({
 });
 
 export const teamCommandSchema = z.object({ type: z.literal("buzz"), windowId: z.string().min(1).max(64) });
-
-export interface Ack {
-  ok: boolean;
-  error?: string;
-  /** Machine-readable rejection reason (stale, locked, duplicate, ...). */
-  code?: string;
-  revision?: number;
-  duplicateAction?: boolean;
-}

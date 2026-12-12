@@ -1,5 +1,5 @@
 import { SiteIcon } from "@/components/site-icon";
-import type { PackIssue } from "@/shared/pack.ts";
+import type { PackIssue } from "@/games/survey-says/pack.ts";
 
 interface IssueListProps {
   issues: PackIssue[];

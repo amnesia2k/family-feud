@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useSurveySaysPacks } from "@/features/packs/survey-says-packs.ts";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/app-shell";
 import { rulesSummary, RulesEditor } from "@/components/rules-editor.tsx";
@@ -12,7 +13,8 @@ import { notify } from "@/components/toast.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
-import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/shared/rules.ts";
+import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/games/survey-says/rules.ts";
+import { SURVEY_SAYS_ID } from "@/games/survey-says/plugin.ts";
 import { api } from "../../../convex/_generated/api";
 
 /** The host's last-used rules, remembered on this device. */
@@ -41,7 +43,7 @@ function savedRules(raw: string | null): GameRules | null {
 /** Survey Says setup: choose a pack, name a prize, pick the rules, open the room. */
 export function SurveySaysSetup() {
   const router = useRouter();
-  const packs = useQuery(api.packs.list);
+  const packs = useSurveySaysPacks();
   const createRoom = useMutation(api.rooms.create);
   const [chosenPack, setChosenPack] = useState("");
   const [prize, setPrize] = useState("");
@@ -53,13 +55,13 @@ export function SurveySaysSetup() {
   // Until the host picks one, preselect the first pack that can start a game.
   const packId = chosenPack || packs?.find((p) => p.playable)?.id || "";
   const selected = packs?.find((p) => p.id === packId);
-  const misfit = selected ? packFitsRules(selected.mainQuestions, rules) : null;
+  const misfit = selected ? packFitsRules(selected.detail.mainQuestions, rules) : null;
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ packId, prize, rules }), {
+      const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
@@ -126,9 +128,9 @@ export function SurveySaysSetup() {
                         </span>
                       </span>
                       <span className="flex flex-wrap gap-1.5">
-                        <Chip>{p.mainQuestions} questions</Chip>
+                        <Chip>{p.detail.mainQuestions} questions</Chip>
                         {p.builtIn && <Chip tone="brand">Built-in</Chip>}
-                        {p.practice && <Chip tone="accent">Practice counts</Chip>}
+                        {p.detail.practice && <Chip tone="accent">Practice counts</Chip>}
                         {!p.playable && (
                           <Chip tone="strike">
                             {p.errors} issue{p.errors === 1 ? "" : "s"} to fix
@@ -146,7 +148,7 @@ export function SurveySaysSetup() {
                 </Link>
               </div>
             )}
-            {selected?.practice && <p className="text-sm text-muted">Practice counts are written for rehearsal, not taken from a real survey.</p>}
+            {selected?.detail.practice && <p className="text-sm text-muted">Practice counts are written for rehearsal, not taken from a real survey.</p>}
           </Step>
 
           <Step number={2} title="Name the Fast Money prize" hint="Optional. It shows on the TV before the final round.">
@@ -157,7 +159,7 @@ export function SurveySaysSetup() {
           </Step>
 
           <Step number={3} title="Pick the rules" hint="Start from a preset. You can still change them in the lobby.">
-            <RulesEditor value={rules} onChange={setRules} packQuestions={selected?.mainQuestions} />
+            <RulesEditor value={rules} onChange={setRules} packQuestions={selected?.detail.mainQuestions} />
           </Step>
         </div>
 

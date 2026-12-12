@@ -5,10 +5,14 @@ import { SECTION_REQUIREMENTS } from "./pack.ts";
 // chat assistant. Every rule it states mirrors a check in validatePack, so a
 // reply that follows it imports as a playable pack.
 
+/** Main questions the prompt asks for (a host decision: a full pack is ten). */
+const AI_MAIN_QUESTIONS = 10;
+
 /** Section sizes the prompt asks for. Main and Fast Money are fixed by the rules. */
 export const AI_PACK_SIZES = {
-  // Enough for every preset (the longest plays 5 rounds); extras go unused.
-  main: Math.max(...RULE_PRESETS.map((p) => p.rules.multipliers.length)),
+  // Ten, so one pack covers every preset (the longest plays 5 rounds) with
+  // spares to swap in or play again; extras go unused. Never below the longest preset.
+  main: Math.max(AI_MAIN_QUESTIONS, ...RULE_PRESETS.map((p) => p.rules.multipliers.length)),
   suddenDeath: 3,
   fastMoney: SECTION_REQUIREMENTS.fastMoney.min,
 } as const;
@@ -22,7 +26,7 @@ export const AI_PACK_EXAMPLE = {
     {
       prompt: "Name something people put on toast.",
       answers: [
-        { label: "Butter", points: 34, aliases: ["margarine"] },
+        { label: "Butter", points: 37, aliases: ["margarine"] },
         { label: "Jam", points: 22, aliases: ["jelly", "preserves"] },
         { label: "Peanut butter", points: 13, aliases: ["pb"] },
         { label: "Avocado", points: 9, aliases: ["guacamole"] },
@@ -37,7 +41,7 @@ export const AI_PACK_EXAMPLE = {
     {
       prompt: "Name a breakfast drink.",
       answers: [
-        { label: "Coffee", points: 46, aliases: ["espresso", "latte"] },
+        { label: "Coffee", points: 48, aliases: ["espresso", "latte"] },
         { label: "Orange juice", points: 22, aliases: ["oj", "juice"] },
         { label: "Tea", points: 12, aliases: [] },
         { label: "Milk", points: 7, aliases: [] },
@@ -52,7 +56,7 @@ export const AI_PACK_EXAMPLE = {
     {
       prompt: "Name a breakfast cereal.",
       answers: [
-        { label: "Corn flakes", points: 28, aliases: ["cornflakes"] },
+        { label: "Corn flakes", points: 36, aliases: ["cornflakes"] },
         { label: "Cheerios", points: 19, aliases: [] },
         { label: "Granola", points: 13, aliases: ["muesli"] },
         { label: "Frosted flakes", points: 11, aliases: ["frosties"] },
@@ -119,6 +123,8 @@ export function buildAiPackPrompt(opts: AiPromptOptions = {}): string {
 
   return `Create a question pack for Survey Says, a team survey game in the style of TV's Family Feud ("We surveyed 100 people...").
 
+RESPONSE FORMAT: Always reply in JSON, and only JSON. Your whole reply must be one valid JSON object in the shape shown at the end. No text, headings, notes or code fences around it.
+
 TOPICS: ${topics}
 ${notes ? `AUDIENCE AND NOTES: ${notes}\n` : ""}
 Write survey questions about these topics, each with the most popular answers 100 people would give. Use real published survey results where you know them. Otherwise, estimate realistically how ${RULES.surveySize} ordinary people would answer. Questions should be fun, clear, and easy to understand when read aloud.
@@ -129,13 +135,13 @@ Follow these rules exactly. The game app checks them, and the pack can't be play
 2. "main" (required) has exactly ${main} questions.
 3. ${sdRule}
 4. ${fmRule}
-5. "points" is a whole number: how many of the ${RULES.surveySize} people gave that answer. Every answer gets at least 1 point. A question's answers add up to ${RULES.surveySize} or less (usually 90 to ${RULES.surveySize}).
+5. "points" is a whole number: how many of the ${RULES.surveySize} people gave that answer. Every answer gets at least 1 point. In every question, the answers' points add up to exactly ${RULES.surveySize}: not ${RULES.surveySize - 1}, not ${RULES.surveySize + 1}. Check the sum for each question before you reply.
 6. List answers from most to least popular. In every question, the top answer has more points than the second, with no tie for first place.
 7. Answer labels are short (1 to 3 words), the way they'd appear on a game board.
 8. "aliases" lists 0 to 4 other ways a player might say the same answer, such as synonyms, brand names, or slang. You can skip plurals, capital letters, and words like "a" or "the" because the app already ignores them. Within one question, an alias must not repeat another answer's label or alias.
 9. Every question is different. Don't reuse a question in another section.
 10. "name" is a short, catchy pack name (80 characters at most). "description" is one sentence. "practice" stays true because these are estimated counts, not a survey you ran.
-11. Reply with only the JSON, with no explanation before or after it and no comments inside it.
+11. Your response is always JSON: one valid JSON object and nothing else. No explanation before or after it, no comments inside it, no trailing commas. Use straight double quotes (") for every key and text value. If you need to ask or say something, don't: make your best choice and still reply with the JSON.
 
 Use exactly this JSON shape. ${shapeNote}
 

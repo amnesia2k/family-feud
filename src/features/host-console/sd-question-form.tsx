@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button.tsx";
-import { RULES } from "@/shared/rules.ts";
+import { RULES } from "@/games/survey-says/rules.ts";
 import { CARD_CLASS, EYEBROW_CLASS, type Run } from "./console-types.ts";
 
 /** Writes a Sudden Death question on the spot when the prepared ones run out. */

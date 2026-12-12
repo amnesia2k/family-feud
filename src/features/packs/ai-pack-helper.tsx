@@ -3,7 +3,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { Button } from "@/components/ui/button.tsx";
-import { buildAiPackPrompt } from "@/shared/ai-prompt.ts";
+import { buildAiPackPrompt } from "@/games/survey-says/ai-prompt.ts";
 import { copyText } from "./copy-text.ts";
 
 /** How long "Copied" stays on the button before it reads "Copy prompt" again. */
@@ -24,11 +24,18 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   // Next.js keeps this page alive (hidden) after navigating away, which would
-  // leave the panel open on the next visit. Close it when the page is hidden.
+  // bring back the open panel and whatever was typed on the next visit. When
+  // the page is hidden, close the panel and start the form over.
   useLayoutEffect(() => {
     const details = detailsRef.current;
     return () => {
       if (details) details.open = false;
+      setTopics("");
+      setNotes("");
+      setWithSd(true);
+      setWithFm(true);
+      setReply("");
+      setCopied("idle");
     };
   }, []);
   const prompt = buildAiPackPrompt({ topics, notes, suddenDeath: withSd, fastMoney: withFm });
@@ -94,7 +101,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
           </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="label">
-              Optional rounds <span className="font-normal text-muted">(the 4 main rounds are always included)</span>
+              Optional rounds <span className="font-normal text-muted">(10 main questions are always included)</span>
             </legend>
             <label className="flex min-h-11 items-start gap-3">
               <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />

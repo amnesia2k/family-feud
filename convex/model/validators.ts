@@ -1,7 +1,5 @@
 import { v } from "convex/values";
 
-export const teamArg = v.union(v.literal("A"), v.literal("B"));
-
 /**
  * A client-made random ID sent with each command so a retried command runs
  * once. Its length is checked in the handler (validators can't).

@@ -1,5 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import { DEFAULT_LOOK } from "@/shared/look.ts";
+import { DEFAULT_LOOK } from "@/platform/look.ts";
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Bricolage_Grotesque, DM_Sans, Lilita_One, Nunito } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
@@ -10,7 +10,7 @@ import { ThemeScript } from "@/features/theme/theme-script.tsx";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-// The host picks a heading face and a text face (src/shared/look.ts). Only the
+// The host picks a heading face and a text face (src/platform/look.ts). Only the
 // defaults (Baloo 2 + Nunito) are preloaded; the others download only when a
 // host's look uses them, because browsers fetch a font face only once
 // something on the page needs it.

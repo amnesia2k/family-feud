@@ -17,7 +17,7 @@ interface TeamBadgeProps {
   size?: TeamBadgeSize;
   /** Highlights the team whose turn it is. */
   active?: boolean;
-  /** The team's picked avatar (shared/avatars.ts), shown before the name. */
+  /** The team's picked avatar (platform/avatars.ts), shown before the name. */
   avatar?: string | null;
 }
 

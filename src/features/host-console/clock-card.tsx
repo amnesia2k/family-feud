@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
 import { secondsLeft, useServerClock } from "@/features/game/clock.ts";
-import { gameRules } from "@/shared/engine.ts";
-import { RULES } from "@/shared/rules.ts";
-import type { GameState } from "@/shared/types.ts";
+import { gameRules } from "@/games/survey-says/engine.ts";
+import { RULES } from "@/games/survey-says/rules.ts";
+import type { GameState } from "@/games/survey-says/types.ts";
 import { CARD_CLASS, type Run } from "./console-types.ts";
 
 /** How often the running clock redraws, in ms. */

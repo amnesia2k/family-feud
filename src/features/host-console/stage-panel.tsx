@@ -1,5 +1,5 @@
-import type { GameState } from "@/shared/types.ts";
-import type { HostView } from "@/shared/views.ts";
+import type { GameState } from "@/games/survey-says/types.ts";
+import type { HostView } from "@/games/survey-says/views.ts";
 import type { Release, Run } from "./console-types.ts";
 import { FaceoffPanel } from "./faceoff-panel.tsx";
 import { FinalPanel } from "./final-panel.tsx";

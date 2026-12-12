@@ -4,8 +4,8 @@ import { useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
-import { gameRules } from "@/shared/engine.ts";
-import type { TeamId } from "@/shared/types.ts";
+import { gameRules } from "@/games/survey-says/engine.ts";
+import type { TeamId } from "@/games/survey-says/types.ts";
 import { TEAM_SLOT, TEAMS, teamName, type PanelProps } from "./console-types.ts";
 
 /** Rarely needed fixes, folded away: rename a team, correct a score, read the log. */

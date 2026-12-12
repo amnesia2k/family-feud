@@ -1,11 +1,11 @@
 // Presentation fixtures: real game states produced by the rules engine, so
 // every screen can be reviewed without running a live game.
 
-import { applyCommand, createGame } from "@/shared/engine.ts";
-import type { Actor, Command } from "@/shared/protocol.ts";
-import { STARTER_PACK } from "@/shared/starter-pack.ts";
-import type { GameState, Pack, TeamId } from "@/shared/types.ts";
-import { publicView, teamView, type PublicView, type TeamView } from "@/shared/views.ts";
+import { applyCommand, createGame } from "@/games/survey-says/engine.ts";
+import type { Actor, Command } from "@/games/survey-says/protocol.ts";
+import { STARTER_PACK } from "@/games/survey-says/starter-pack.ts";
+import type { GameState, Pack, TeamId } from "@/games/survey-says/types.ts";
+import { publicView, teamView, type PublicView, type TeamView } from "@/games/survey-says/views.ts";
 
 const HOST: Actor = { role: "host" };
 const SYS: Actor = { role: "system" };

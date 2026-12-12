@@ -1,6 +1,6 @@
 import { Webhook } from "svix";
 import { beforeAll, describe, expect, test } from "vitest";
-import { STARTER_PACK_ID } from "../src/shared/starter-pack.ts";
+import { STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
 import { api } from "./_generated/api";
 import { asHost, newBackend } from "./test.setup";
 
@@ -47,6 +47,8 @@ const allRows = (t: Backend) =>
     users: await ctx.db.query("users").collect(),
     packs: await ctx.db.query("packs").collect(),
     rooms: await ctx.db.query("rooms").collect(),
+    events: await ctx.db.query("events").collect(),
+    participants: await ctx.db.query("participants").collect(),
     teamSessions: await ctx.db.query("teamSessions").collect(),
     actions: await ctx.db.query("actions").collect(),
   }));
@@ -91,13 +93,13 @@ describe("Clerk webhook", () => {
     const other = asHost(t, "host-2");
 
     await host.mutation(api.packs.create, { from: { kind: "blank" } });
-    const { roomId, code } = await host.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
-    const phone = await t.mutation(api.teams.claim, { code, name: "Lions" });
+    const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
+    const phone = await t.mutation(api.participants.join, { code, name: "Lions" });
     if (!phone.ok) throw new Error("claim failed");
     // A recorded command, as a retried buzz or host action leaves behind.
     await t.run((ctx) => ctx.db.insert("actions", { roomId, actionId: "h:action-0001", result: { ok: true }, createdAt: Date.now() }));
     await other.mutation(api.packs.create, { from: { kind: "blank" } });
-    await other.mutation(api.rooms.create, { packId: STARTER_PACK_ID });
+    await other.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
 
     expect((await sendClerkEvent(t, { type: "user.deleted", data: { id: "host-1", deleted: true } })).status).toBe(200);
     await t.finishAllScheduledFunctions(() => {});
@@ -106,6 +108,8 @@ describe("Clerk webhook", () => {
     expect(rows.users.map((u) => u.clerkId)).toEqual(["host-2"]);
     expect(rows.packs).toHaveLength(1);
     expect(rows.rooms).toHaveLength(1);
+    expect(rows.events).toHaveLength(1);
+    expect(rows.participants).toHaveLength(0);
     expect(rows.teamSessions).toHaveLength(0);
     expect(rows.actions).toHaveLength(0);
     expect(await t.query(api.rooms.displayRoom, { roomId })).toEqual({ status: "notFound" });

@@ -34,8 +34,8 @@ the guide for the stack you are touching.
   - **No Nest/Express API.** Convex is the backend. Map ARCHITECTURE.md's
     layers like this: a Convex `query`/`mutation` is the controller and
     service: it validates `args`, checks who is calling, then calls pure
-    domain code. Game rules live in pure engines (`src/shared/engine.ts` today,
-    `src/games/<game-id>/` later), never inside Convex handlers. Data access
+    domain code. Game rules live in pure engines (`src/games/<game-id>/`, Survey Says'
+    is `src/games/survey-says/engine.ts`), never inside Convex handlers. Data access
     helpers go in `convex/model/*.ts` (the playbook's repositories). Vendors
     called from Convex actions still sit behind an interface (rule 2).
   - **No `{ status, message, data }` envelope or BFF proxy.** The browser talks
@@ -57,7 +57,7 @@ the guide for the stack you are touching.
     roles and private submissions never reach a client that may not see them.
   - **Timers are deadlines + `ctx.scheduler.runAt`**, never a write per second.
   - **Game commands return an Ack, not an error.** `rooms.command` and
-    `teams.buzz` return `{ ok, error, code }` with the engine's string code
+    `participants.command` return `{ ok, error, code }` with the engine's string code
     (stale, locked, ...) because rejections are normal play. Auth and bad
     input still throw `ConvexError` with a numeric code.
   - **Toasts are ours.** Call `notify` from `src/components/toast.tsx`
@@ -88,7 +88,19 @@ the guide for the stack you are touching.
     tokens in `globals.css` / `src/lib/motion.ts`.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
-  - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)
+  - **Games are plugins.** Each game implements `GamePlugin`
+    (`src/platform/game-plugin.ts`): settings, packs, commands, how phones
+    join (team seats or players), timers, and a view per screen. It is listed
+    in `src/games/registry.ts` (server) and `src/games/client-registry.tsx`
+    (its Host, Display and Player screens in `src/games/<id>/screens/`, drawn
+    inside `src/platform/shells/`). No Convex function, route page or shell
+    imports a game except through those two registries: rooms, joins
+    (`convex/participants.ts`), packs and timers dispatch by the room's
+    `gameId`. Every new room belongs to an event (`events`). Quick Poll
+    (`src/games/quick-poll/`) is a dev-only test game (`devOnly`): rooms need
+    `PARTYDECK_DEV_GAMES=1` on the Convex deployment (set on dev only) and its
+    setup page 404s in production. Plan and status: [docs/m3-plan.md](docs/m3-plan.md).
+  - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches
     it, in its own commit. The gaps are listed under "Playbook alignment" in

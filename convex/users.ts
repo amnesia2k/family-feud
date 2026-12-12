@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { deleteRoomChildren } from "./model/rooms";
-import { DEFAULT_LOOK, normalizeLook } from "../src/shared/look.ts";
+import { DEFAULT_LOOK, normalizeLook } from "../src/platform/look.ts";
 import { lookValidator } from "./model/look";
 import { currentUser, ensureUser, upsertUser, userByClerkId } from "./model/users";
 
@@ -83,7 +83,7 @@ export const removeFromClerk = internalMutation({
   },
 });
 
-/** Delete a removed host's packs and games, a batch at a time. */
+/** Delete a removed host's packs, games and events, a batch at a time. */
 export const purgeOwnerData = internalMutation({
   args: { ownerId: v.id("users") },
   handler: async (ctx, { ownerId }): Promise<void> => {
@@ -106,7 +106,7 @@ async function purgeBatch(ctx: MutationCtx, ownerId: Id<"users">, budget: number
       .query("rooms")
       .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", ownerId))
       .first();
-    if (room === null) return true;
+    if (room === null) return await purgeEvents(ctx, ownerId, budget);
     const children = await deleteRoomChildren(ctx, room._id, budget);
     budget -= children.deleted;
     if (!children.finished) return false;
@@ -114,4 +114,14 @@ async function purgeBatch(ctx: MutationCtx, ownerId: Id<"users">, budget: number
     budget -= 1;
   }
   return false;
+}
+
+/** Events go last, once their rooms are gone. True when none are left. */
+async function purgeEvents(ctx: MutationCtx, ownerId: Id<"users">, budget: number): Promise<boolean> {
+  const events = await ctx.db
+    .query("events")
+    .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", ownerId))
+    .take(budget + 1);
+  for (const event of events.slice(0, budget)) await ctx.db.delete(event._id);
+  return events.length <= budget;
 }

@@ -40,7 +40,7 @@ interface LeaderboardRowProps {
   /** Whose turn it is: the row fills with the team colour and lifts. */
   active?: boolean;
   size?: LeaderboardRowSize;
-  /** The team's picked avatar (shared/avatars.ts), shown before the name. */
+  /** The team's picked avatar (platform/avatars.ts), shown before the name. */
   avatar?: string | null;
 }
 

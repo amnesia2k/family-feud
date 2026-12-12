@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import type { Look } from "@/shared/look.ts";
+import type { Look } from "@/platform/look.ts";
 import { LOOK_STORAGE_KEY } from "./storage-keys.ts";
 
 /**
