@@ -4,6 +4,7 @@ import { useSignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
 import { GoogleButton } from "./google-button.tsx";
@@ -109,7 +110,7 @@ export function SignInForm() {
             Forgot password?
           </Link>
         </div>
-        <input id="password" type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        <PasswordInput id="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         <FieldError error={errors.fields.password} />
       </div>
       <button className="btn-primary w-full" disabled={busy}>

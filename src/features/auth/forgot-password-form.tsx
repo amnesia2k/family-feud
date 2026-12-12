@@ -3,6 +3,7 @@
 import { useSignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { useState } from "react";
+import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
 import { MIN_PASSWORD_LENGTH } from "./password-rules.ts";
@@ -88,9 +89,8 @@ export function ForgotPasswordForm() {
           <label className="label" htmlFor="password">
             New password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             className="input"
             value={password}
             onChange={(e) => {
@@ -107,9 +107,8 @@ export function ForgotPasswordForm() {
           <label className="label" htmlFor="confirm">
             Confirm new password
           </label>
-          <input
+          <PasswordInput
             id="confirm"
-            type="password"
             className="input"
             value={confirm}
             onChange={(e) => {

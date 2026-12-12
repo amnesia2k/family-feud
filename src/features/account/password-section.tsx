@@ -3,6 +3,7 @@
 import { useReverification } from "@clerk/nextjs";
 import type { UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
+import { PasswordInput } from "@/components/password-input.tsx";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/password-rules.ts";
 import { clerkMessage, wasCancelled } from "./clerk-error.ts";
 import { SectionStatus, type Status } from "./section-status.tsx";
@@ -54,7 +55,7 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
           <label className="label" htmlFor="current-password">
             Current password
           </label>
-          <input id="current-password" type="password" className="input" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
+          <PasswordInput id="current-password" className="input" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
         </div>
       )}
       <div className="auth-field-row">
@@ -62,9 +63,8 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
           <label className="label" htmlFor="new-password">
             New password
           </label>
-          <input
+          <PasswordInput
             id="new-password"
-            type="password"
             className="input"
             value={next}
             onChange={(e) => setNext(e.target.value)}
@@ -77,7 +77,7 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
           <label className="label" htmlFor="confirm-new-password">
             Confirm new password
           </label>
-          <input id="confirm-new-password" type="password" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+          <PasswordInput id="confirm-new-password" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
         </div>
       </div>
       <p className="-mt-2 text-sm text-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>

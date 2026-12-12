@@ -4,6 +4,7 @@ import { useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
+import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { FieldError, GlobalErrors } from "./field-error.tsx";
 import { MIN_PASSWORD_LENGTH } from "./password-rules.ts";
@@ -204,13 +205,17 @@ type FieldProps = Omit<ComponentProps<"input">, "id" | "value" | "onChange"> & {
 };
 
 /** A labelled, required input with its error underneath. */
-function Field({ id, label, value, onValue, error, className = "input", ...input }: FieldProps) {
+function Field({ id, label, value, onValue, error, className = "input", type, ...input }: FieldProps) {
   return (
     <div>
       <label className="label" htmlFor={id}>
         {label}
       </label>
-      <input id={id} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
+      {type === "password" ? (
+        <PasswordInput id={id} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
+      ) : (
+        <input id={id} type={type} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
+      )}
       <FieldError error={error} />
     </div>
   );

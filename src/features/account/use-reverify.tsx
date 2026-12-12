@@ -4,6 +4,7 @@ import { useReverification, useSession } from "@clerk/nextjs";
 import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { PasswordInput } from "@/components/password-input.tsx";
 import { clerkMessage } from "./clerk-error.ts";
 
 type ReverifyOptions = NonNullable<Parameters<typeof useReverification>[1]>;
@@ -122,15 +123,17 @@ function ReverifyDialog({ request, onDone }: { request: ReverifyRequest; onDone:
             {error}
           </p>
         )}
-        {factor && (
+        {factor?.kind === "password" && (
+          <PasswordInput aria-label="Password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="current-password" autoFocus required />
+        )}
+        {factor?.kind === "email_code" && (
           <input
-            className={factor.kind === "email_code" ? "input tracking-[0.3em]" : "input"}
-            type={factor.kind === "password" ? "password" : "text"}
-            aria-label={factor.kind === "password" ? "Password" : "Code"}
+            className="input tracking-[0.3em]"
+            aria-label="Code"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            autoComplete={factor.kind === "password" ? "current-password" : "one-time-code"}
-            inputMode={factor.kind === "email_code" ? "numeric" : undefined}
+            autoComplete="one-time-code"
+            inputMode="numeric"
             autoFocus
             required
           />
