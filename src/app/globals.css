@@ -47,6 +47,8 @@
   /* Status. */
   --color-strike: #d93025;
   --color-strike-edge: #a8221a;
+  /* The TV and phone strike: one red in every mode, so white on it always reads (5.6:1). */
+  --color-strike-solid: #c8281e;
   --color-strike-tint: #fde4e2;
   --color-success: #1e7a4c;
   --color-success-tint: #dcf5e7;
@@ -167,12 +169,12 @@
 :root[data-palette="midnight"] {
   --color-scene: #221a40;
   --color-scene-screen: #120e22;
-  --color-brand: #0c9a6f;
-  --color-brand-edge: #0b7a59;
+  --color-brand: #077a57;  /* Deep enough for white text (5.3:1) and to read as text on the canvas. */
+  --color-brand-edge: #055c42;
   --color-brand-tint: #cff3e6;
   --color-brand-soft: #86ddbf;
   --color-brand-wash: #eefbf6;
-  --color-on-brand: #06231a;
+  --color-on-brand: #ffffff;
   --color-accent: #ff8a3d;
   --color-accent-edge: #d9661c;
   --color-accent-ink: #8a3a00;
@@ -590,9 +592,9 @@ body {
 .loader-board { display: flex; gap: 10px; perspective: 700px; }
 .loader-tile { position: relative; width: 46px; height: 58px; transform-style: preserve-3d; animation: loader-flip 2.4s cubic-bezier(.65, 0, .35, 1) infinite; animation-delay: calc(var(--i) * 180ms); }
 .loader-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; backface-visibility: hidden; font-family: var(--font-display); font-weight: 700; }
-.loader-front { background: var(--color-brand); box-shadow: inset 0 -4px 0 var(--color-brand-edge), 0 6px 14px -6px rgb(0 85 255 / .55); }
-.loader-front span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-ink); font-size: 14px; box-shadow: inset 0 -2px 0 var(--color-accent-edge); }
-.loader-back { transform: rotateX(180deg); background: var(--color-accent); color: var(--color-accent-ink); font-size: 20px; box-shadow: inset 0 -4px 0 var(--color-accent-edge), 0 6px 14px -6px rgb(217 162 0 / .6); }
+.loader-front { background: var(--color-brand); box-shadow: inset 0 -4px 0 var(--color-brand-edge), 0 6px 14px -6px color-mix(in srgb, var(--color-brand) 55%, transparent); }
+.loader-front span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); font-size: 14px; box-shadow: inset 0 -2px 0 var(--color-accent-edge); }
+.loader-back { transform: rotateX(180deg); background: var(--color-accent); color: var(--color-on-accent); font-size: 20px; box-shadow: inset 0 -4px 0 var(--color-accent-edge), 0 6px 14px -6px color-mix(in srgb, var(--color-accent) 60%, transparent); }
 .loader-label { font-family: var(--font-display); font-size: 17px; font-weight: 500; letter-spacing: .2px; }
 .loader-label::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: loader-dots 1.2s steps(4, end) infinite; }
 @keyframes loader-flip {

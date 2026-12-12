@@ -93,7 +93,7 @@ function Toolbar({ soundOn, audioReady, onSound, reconnecting }: { soundOn: bool
       className={`surface-dark absolute top-[5dvh] left-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-scene/85 p-1.5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.6)] transition-opacity duration-[var(--duration-slide)] ${hideIdle ? "opacity-0 focus-within:opacity-100 hover:opacity-100" : ""}`}
     >
       {reconnecting && (
-        <span className="flex items-center gap-1.5 rounded-full bg-strike px-3 py-2 font-display text-sm font-bold text-on-scene" role="status">
+        <span className="flex items-center gap-1.5 rounded-full bg-strike-solid px-3 py-2 font-display text-sm font-bold text-on-scene" role="status">
           <ToolIcon name="reconnect" /> Reconnecting. Showing the last board
         </span>
       )}

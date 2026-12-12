@@ -292,7 +292,7 @@ function MainBoard({ view, now }: { view: PublicView; now: number }) {
     <div className="flex h-full flex-col gap-[2.2cqh]">
       <div className="flex flex-col items-center gap-[1.2cqh]">
         {sd && (
-          <span className="rounded-full bg-strike px-[2.4cqh] py-[0.6cqh] font-display text-[2.8cqh] font-bold text-on-scene" style={pieceEdge("var(--color-strike-edge)")}>
+          <span className="rounded-full bg-strike-solid px-[2.4cqh] py-[0.6cqh] font-display text-[2.8cqh] font-bold text-on-scene" style={pieceEdge("var(--color-strike-edge)")}>
             Sudden Death · find the No. 1 answer
           </span>
         )}
@@ -355,7 +355,7 @@ function StatusPill({ text, tone, team }: { text: string; tone: "plain" | "accen
 function TimeUp({ className }: { className: string }) {
   return (
     <div
-      className={`grid place-items-center rounded-full bg-strike font-display leading-none font-bold text-on-scene ${className}`}
+      className={`grid place-items-center rounded-full bg-strike-solid font-display leading-none font-bold text-on-scene ${className}`}
       style={{ boxShadow: "0 0.8cqh 0 var(--color-strike-edge), 0 0 5cqh color-mix(in srgb, var(--color-strike) 55%, transparent)" }}
       role="timer"
       aria-label="Time is up"
@@ -558,7 +558,7 @@ function CueOverlay({ cue, view }: { cue: Cue | null; view: PublicView }) {
         {Array.from({ length: n }, (_, i) => (
           <motion.span
             key={i}
-            className="grid h-[40cqh] w-[40cqh] place-items-center rounded-[5cqh] bg-strike text-on-scene"
+            className="grid h-[40cqh] w-[40cqh] place-items-center rounded-[5cqh] bg-strike-solid text-on-scene"
             style={{ boxShadow: "0 1.6cqh 0 var(--color-strike-edge), 0 0 10cqh color-mix(in srgb, var(--color-strike) 60%, transparent)" }}
             initial={{ scale: 1.8, rotate: -12 }}
             animate={{ scale: 1, rotate: 0 }}
@@ -579,13 +579,13 @@ function CueOverlay({ cue, view }: { cue: Cue | null; view: PublicView }) {
     );
   } else if (cue.kind === "duplicate") {
     content = (
-      <span className={`bg-strike text-[8cqh] text-on-scene ${banner}`} style={{ boxShadow: "0 1.4cqh 0 var(--color-strike-edge)" }}>
+      <span className={`bg-strike-solid text-[8cqh] text-on-scene ${banner}`} style={{ boxShadow: "0 1.4cqh 0 var(--color-strike-edge)" }}>
         Duplicate. Try again
       </span>
     );
   } else if (cue.kind === "timeout") {
     content = (
-      <span className={`bg-strike text-[12cqh] text-on-scene ${banner}`} style={{ boxShadow: "0 1.4cqh 0 var(--color-strike-edge)" }}>
+      <span className={`bg-strike-solid text-[12cqh] text-on-scene ${banner}`} style={{ boxShadow: "0 1.4cqh 0 var(--color-strike-edge)" }}>
         Time!
       </span>
     );
