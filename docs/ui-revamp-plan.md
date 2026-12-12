@@ -10,13 +10,19 @@ redesign per game.
 
 ---
 
+> **Rule (decided 2026-12-12): these platforms are context only.** We don't
+> copy or imitate any of them: not their art, characters, colours, fonts,
+> layouts, wording, sounds, logos or signature mechanics. The table records
+> general ideas that are common across the genre. Every screen we ship is
+> designed from scratch for our own "game night" direction (§4).
+
 ## 1. What we studied
 
-We looked at the platforms people compare us to. We are borrowing
-**patterns**, never their art, characters, logos or layouts. Our look stays
-our own (see §8).
+We looked at the platforms people compare us to, to understand the genre.
+The right-hand column is the general idea we take away, in our own words,
+not a feature to clone.
 
-| Platform | What they do well | What we take |
+| Platform | What they do well | General idea for us |
 |---|---|---|
 | **Kahoot!** | Phones become big answer buttons; every answer has a **colour and a shape**, so colour-blind players can still play. One bold brand colour, few others. Lobby, questions and leaderboards can carry the host's logo and images. | Colour **+** shape for every team and answer. A strict palette. Event branding slots in the lobby and podium (already in the platform plan). |
 | **Blooket** | Every player picks a character (a "Blook") in the lobby, so joining feels personal. The lobby has full-screen and music buttons and three ways in: code, QR and link. The host's screen shows the live leaderboard. | Player avatars chosen while joining. A lobby with full-screen and music toggles. Code, QR and link always shown together. |
@@ -249,9 +255,11 @@ the next game (Quiz Race) starts on the new look for free.
 
 ## 8. Guardrails
 
-- **Our own look.** We copy no platform's characters, art, layouts, sounds
-  or logos, and no TV show's set. Patterns (one task per screen, colour plus
-  shape, QR in the lobby) are fair game; their visual identity isn't.
+- **Original work only.** No platform or TV show is copied or imitated:
+  not characters, art, colours, fonts, layouts, wording, sounds, logos or
+  signature mechanics. Only genre-wide ideas (one task per phone screen,
+  colour plus shape, a QR code in the lobby) shape our own designs. If a
+  screen starts to resemble a specific product, redesign it.
 - **Accessible by default.** Colour is never the only cue. Contrast is
   checked for every text colour. Focus rings show on dark and light. Reduced
   motion and forced-colours modes are handled. Captions or text for every
