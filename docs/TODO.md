@@ -66,7 +66,8 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 
 ## UI revamp (before production)
 Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
-- [ ] Phase 0: decide the platform name, Feud's public name, light/dark split and avatars; write `docs/creative-plan.md`
+- [x] Phase 0 decisions: PartyDeck (working name), Survey Says, light + dark mode everywhere, avatars not a mascot, lobby music off by default
+- [ ] Phase 0: pick a font pairing and palette from the mood board; write `docs/creative-plan.md`
 - [ ] Phase 1: tokens, fonts, team palette with shapes, `ui/` components, `/dev/components`
 - [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
 - [ ] Phase 3: host console and planning area

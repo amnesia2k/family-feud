@@ -81,20 +81,26 @@ What holds us back:
 8. **Sound and celebration are one-offs.** There is confetti on the result
    screen, but no shared library of sound cues or "big moment" effects.
 
-## 3. Decide first (blocks the brand layer, not the system)
+## 3. Decisions
 
-| # | Decision | Why it matters | Recommendation |
-|---|---|---|---|
-| U1 | **Platform name** (shortlist in the direction doc: GatherPlay, Playtide, OyaPlay, …) | The logo, wordmark, colours and copy follow from it. | Pick it before Phase 4. Phases 1 to 3 use a placeholder name with every brand value kept in tokens, so changing the name later is a one-file change. |
-| U2 | **Feud's public name** ("Survey Says" or similar) | Its board must stop looking like the TV show. | Decide before Phase 2 changes the TV board. |
-| U3 | **Colour scheme:** light or dark | Parties happen in dim rooms on TVs. | Dark for the TV and phones, light for the host's planning screens (packs, account, home). |
-| U4 | **Mascot or not** | Blooket's characters do a lot of emotional work. A mascot is costly to do well. | No mascot for launch. Use **avatars** built from shapes, colours and emoji, which are cheap, inclusive and ours. Reconsider after pilots. |
+Decided 2026-12-12. The names are **working names**: we may still workshop
+them, so every brand value lives in tokens and one site config, and a rename
+is a small change. Domain, handle and trademark checks are still to do.
+
+| # | Decision | Detail |
+|---|---|---|
+| U1 | **Platform name: PartyDeck** | Descriptive (a deck of party games) and distinct. The "deck" also gives the visual idea: games as cards you deal. Corporate events are covered by the tagline, e.g. "games for every gathering". |
+| U2 | **Feud's public name: Survey Says** | Its board and copy drop the TV show's look and name. "Family Feud" stays only as an internal working name. |
+| U3 | **Light and dark mode, everywhere** | Every surface (TV, phone, host, public site) is built for both. The default follows the device's setting, and there's a toggle that's remembered. Each mode gets its own contrast checks. |
+| U4 | **Avatars, no mascot** | Avatars built from shapes, colours and emoji: cheap, inclusive and ours. Reconsider a mascot after pilots. |
+| U5 | **Lobby music off by default** | The host switches it on from the lobby. |
 
 ## 4. Design direction: "Game night"
 
-One idea drives every choice (playbook: personalization §1). The platform
-is **a game-night table**: chunky game pieces, cards flipping, chips
-stacking, a scoreboard lighting up. It is tactile, warm and a little loud,
+One idea drives every choice (playbook: personalization §1). PartyDeck is
+**a deck of games dealt onto a game-night table**: each game is a card you
+deal, and the room is the table. Think chunky game pieces, cards flipping,
+chips stacking, a scoreboard lighting up. It is tactile, warm and a little loud,
 never corporate.
 
 - **Pieces, not panels.** Buttons, cards and team chips look like physical
@@ -112,12 +118,12 @@ never corporate.
 ## 5. Surface rules
 
 ### Stage (TV / projector)
-- Dark background, readable at about 4 m (13 ft): body text at least
+- Readable at about 4 m (13 ft) in both modes (dark suits dim rooms, light suits bright venues and projectors in daylight): body text at least
   **3.5vh**, headings 7vh or more, the room code 10vh or more. Keep content
   inside a **5% safe area** (TVs crop the edges).
 - The lobby always shows the **room code, QR code and join URL** together,
   plus who has joined (avatars appearing with a pop), full-screen and
-  music toggles, and the event's title and logo when set.
+  music toggles (music off by default), and the event's title and logo when set.
 - Leaderboards show the **top 5 at most**; players see their own rank on
   their phone.
 - One focal point per moment: the question, the reveal or the leaderboard,
@@ -167,11 +173,13 @@ side in Phase 1, all free (SIL Open Font License) through `next/font`:
 Use tabular numbers for scores and timers. Fluid sizes with `clamp()`, plus
 a separate TV scale in `vh`.
 
-**Colour.**
+**Colour.** Every colour token has a light-mode and a dark-mode value
+(`light-dark()` or a `[data-theme]` switch); components only ever use the
+tokens, so both modes come for free.
 - Wipe Tailwind's default palette so only our tokens exist.
 - Neutrals: ink, stage navy or plum for dark surfaces, paper, line.
 - One **brand** colour and one **accent** colour, which arrive with the name
-  (U1).
+  (PartyDeck's colours, U1).
 - A **team palette of 8**. Each team has a fill, an edge, a tint and a
   contrast-safe text colour, and is paired with a **shape**
   (circle, triangle, square, diamond, star, hexagon, heart, bolt). Checked
@@ -208,7 +216,7 @@ on the first tap).
 Each phase ends with the build, lint and tests green. Each also gets a
 check on a real TV and a cheap Android phone before it counts as done.
 
-**Phase 0: decisions (U1 to U4)** and a one-page creative plan
+**Phase 0: decisions (done, see §3)** and a one-page creative plan
 (`docs/creative-plan.md`, per the playbook), with a mood board of the
 picked fonts and colours.
 
@@ -224,7 +232,7 @@ colours disappear.
 
 **Phase 2: stage and controller.** This is where guests notice.
 - The lobby: code, QR, link, avatars, toggles, branding.
-- The Feud board in its new generic identity (U2).
+- The Survey Says board and copy (U2), with nothing left from the TV show.
 - Phase transitions, the reveal moment, the leaderboard and podium.
 - The phone join flow with the avatar picker, the buzzer and reaction
   screens.
@@ -237,7 +245,7 @@ colours disappear.
 - The admin sidebar replaced with the top bar and game shelf.
 
 **Phase 4: public site and brand.**
-- The name, logo and wordmark (U1).
+- The PartyDeck logo, wordmark and colours (U1).
 - The home page with the game shelf.
 - How to play, auth screens, the social share image and favicon.
 
@@ -274,9 +282,5 @@ the next game (Quiz Race) starts on the new look for free.
 
 ## 9. Open questions
 
-1. Which platform name (U1)? Should we check domains and handles for the
-   shortlist first?
-2. Is "Survey Says" the public name for Feud (U2)?
-3. Is a dark TV and phone with a light planning area right (U3)?
-4. Avatars (shapes, colours and emoji) instead of a mascot for launch (U4)?
-5. Is music in the lobby welcome at your events, or should it be off by default?
+1. Domain, handle and trademark checks for PartyDeck (and Survey Says)
+   before anything is registered or launched.
