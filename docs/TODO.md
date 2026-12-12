@@ -64,6 +64,15 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [ ] Production cut-over; keep the old deployment ready; test rollback
 - [ ] Retire the old stack after a stable period
 
+## UI revamp (before production)
+Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
+- [ ] Phase 0: decide the platform name, Feud's public name, light/dark split and avatars; write `docs/creative-plan.md`
+- [ ] Phase 1: tokens, fonts, team palette with shapes, `ui/` components, `/dev/components`
+- [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
+- [ ] Phase 3: host console and planning area
+- [ ] Phase 4: public site and brand (name, logo, home, auth)
+- [ ] Phase 5: polish and audit (axe, contrast, reduced motion, Lighthouse, real-party playtest)
+
 ## M3. Platform layer
 - [ ] `events` table; a room belongs to an event
 - [ ] Generic `participants` and `teams` (any number of teams, solo play)

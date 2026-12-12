@@ -83,6 +83,7 @@ the guide for the stack you are touching.
 | Product direction and the game catalogue | [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md) |
 | What to build next and how | [docs/platform-plan.md](docs/platform-plan.md) and [docs/TODO.md](docs/TODO.md) |
 | Family Feud rulings | [docs/rules-decisions.md](docs/rules-decisions.md) |
+| The UI makeover (direction, surface rules, design system, phases) | [docs/ui-revamp-plan.md](docs/ui-revamp-plan.md) |
 
 ## The ten rules
 
