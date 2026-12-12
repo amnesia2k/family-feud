@@ -101,9 +101,14 @@ export function SignInForm() {
         <FieldError error={errors.fields.identifier} />
       </div>
       <div>
-        <label className="label" htmlFor="password">
-          Password
-        </label>
+        <div className="flex items-baseline justify-between gap-3">
+          <label className="label" htmlFor="password">
+            Password
+          </label>
+          <Link className="text-sm font-semibold text-royal underline" href="/forgot-password">
+            Forgot password?
+          </Link>
+        </div>
         <input id="password" type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         <FieldError error={errors.fields.password} />
       </div>
