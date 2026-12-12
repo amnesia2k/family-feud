@@ -197,7 +197,7 @@ function HeaderMenu({ s, run }: { s: GameState; run: Run }) {
               <SiteIcon name="edit" /> Moderator tools
             </a>
             <Link role="menuitem" href="/host" className="menu-item">
-              <SiteIcon name="home" /> Moderator home
+              <SiteIcon name="home" /> Your games
             </Link>
             {s.stage !== "final" && (
               <button
@@ -1220,7 +1220,7 @@ function FinalPanel() {
       <button type="button" className="btn-secondary" onClick={() => window.dispatchEvent(new Event(dialogEvent))}>
         <SiteIcon name="trophy" className="h-5 w-5" /> View final results
       </button>
-      <Link href="/host" className="btn-primary text-lg">
+      <Link href="/host/games/survey-says" className="btn-primary text-lg">
         <SiteIcon name="plus" className="h-5 w-5" /> Create new game
       </Link>
     </ActionBar>

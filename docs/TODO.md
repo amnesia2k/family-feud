@@ -73,10 +73,16 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 0: font pairing and palette picked (U6): theme tokens for both palettes in light and dark, host Display settings, per-device light/dark toggle on every screen
 - [x] Phase 0: [creative-plan.md](creative-plan.md) written; `/fixtures` has a Theme switcher (palette, mode, fonts)
 - [x] Password policy: Clerk enforces the 8-character minimum; upper, lower, number and special are enforced by our screens (Clerk charges for them in production)
-- [ ] Phase 1: tokens, fonts, team palette with shapes, `ui/` components, `/dev/components`
+- [x] Phase 1: tokens (radius, piece edge, motion, 8-team palette with shapes), brand kit (selection, scrollbars, form accent), buttons as pieces
+- [x] Phase 1: `src/components/ui/` first set (button, chip, team badge + shapes, avatar, room code, score counter, timer ring, field, empty state) and the dev-only `/dev/components` gallery
+- [ ] Phase 1: remaining `ui/` pieces (dialog and select moved into `ui/`, avatar picker, QR card, leaderboard row, podium, reveal tile, buzzer, game card, phase transition, celebration)
+- [ ] Phase 1: move existing screens onto `ui/` components (buttons, chips, team colours)
 - [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
-- [ ] Phase 3: host console and planning area
-- [ ] Phase 4: public site and brand (name, logo, home, auth)
+- [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), packs list and settings restyled; sidebar says "Packs" (profile card, section sub-nav)
+- [ ] Phase 3: host console, pack editor
+- [x] Phase 4 (part): new home page (illustrated TV + phones hero, join-code box, games deck, how it works, FAQ), PartyDeck logo and site name
+- [x] Phase 4 (part): split-screen auth pages (illustration left, form right)
+- [ ] Phase 4: how-to-play on the new public layout; rename the remaining "Family Feud" copy to Survey Says
 - [ ] Phase 5: polish and audit (axe, contrast, reduced motion, Lighthouse, real-party playtest)
 
 ## M3. Platform layer
@@ -87,6 +93,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [ ] Game registry + typed plugin contract (`src/games/<id>`, `convex/games/<id>`)
 - [ ] Move Family Feud into `src/games/family-feud` as the first plugin
 - [ ] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId`
+- [ ] Packs page for every game (decided): one sidebar item "Packs" with a game tab row (`/host/packs?game=<id>`), shown only once a second game has packs; New/Import/AI helper act on the selected game; each game's pack schema and validator live with its engine; existing packs become `survey-says`. Build with Quiz Race
 - [ ] Stub second game proves no Feud code is copied
 
 ## M4. Release 1 games
@@ -149,8 +156,8 @@ Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `st
 - [ ] Remove `console.*` from app code (4 calls in `src/` and `server/`), or move them to scripts
 - [ ] Env: validate at startup and fail fast (zod), one typed config module instead of scattered `process.env` reads
 - [ ] JSDoc one-liner on every exported function, constant and schema field in new code
-- [ ] Brand kit: brand fonts via `next/font`, `::selection`, focus ring, themed scrollbars, form `accent-color` (personalization §8)
-- [ ] Dev-only `/dev/components` gallery gated by `showDevRoutes` (personalization §9); fold the current `/fixtures` page into it or link it
+- [x] Brand kit: brand fonts via `next/font`, `::selection`, focus ring, themed scrollbars, form `accent-color` (personalization §8)
+- [x] Dev-only `/dev/components` gallery gated by `showDevRoutes` (personalization §9); it links `/fixtures`, which shares its theme switcher
 - [ ] `README.md` env table and setup that match `.env.example`; a function list for Convex (the playbook's `ENDPOINTS.md` equivalent)
 - [ ] Git: branches `olatilewa/dev`, `feat/<topic>`, `fix/<topic>` through PRs; commit scopes as plain topics (`feat(convex): …`)
 

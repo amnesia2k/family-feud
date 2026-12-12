@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 
 // One source for everything search engines and link previews read.
 
-export const SITE_NAME = "Family Feud";
+// PartyDeck is the working platform name and Survey Says the survey game (decisions U1, U2).
+export const SITE_NAME = "PartyDeck";
 
 export const SITE_DESCRIPTION =
-  "Host a Family Feud game night for free. Two teams buzz in from their phones, a moderator runs the rounds, and the survey board plays on your TV or projector. Write your own questions or use a ready-made pack.";
+  "Party games for weddings, birthdays and office parties. Put the board on the TV, every team buzzes in from their phone, and you run the show. Start with Survey Says, the survey showdown with Fast Money. Free, no app needed.";
 
 export const SITE_KEYWORDS = [
+  "PartyDeck",
+  "party games",
+  "wedding games",
+  "office party games",
   "Family Feud",
   "Family Feud game",
   "Family Feud online",
@@ -38,7 +43,10 @@ export const PUBLIC_ROUTES = [
 ] as const;
 
 /** Per-room and tooling routes that should never show up in search results. */
-export const PRIVATE_PREFIXES = ["/host/", "/join/", "/display/", "/fixtures", "/api/"];
+export const PRIVATE_PREFIXES = ["/host/", "/join/", "/display/", "/fixtures", "/dev/", "/api/"];
+
+/** Dev-only routes (/dev/*, /fixtures). Never served in production unless SHOW_DEV_ROUTES=1 on a preview deploy. */
+export const showDevRoutes = process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_ROUTES === "1";
 
 /** The generated share card (src/app/opengraph-image.tsx). */
 export const SHARE_IMAGE = {

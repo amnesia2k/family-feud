@@ -1,0 +1,185 @@
+"use client";
+
+import { useState } from "react";
+import { SiteIcon } from "@/components/site-icon";
+import { Avatar } from "@/components/ui/avatar.tsx";
+import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button.tsx";
+import { Chip } from "@/components/ui/chip.tsx";
+import { EmptyState } from "@/components/ui/empty-state.tsx";
+import { Field, fieldDescribedBy } from "@/components/ui/field.tsx";
+import { RoomCode } from "@/components/ui/room-code.tsx";
+import { ScoreCounter } from "@/components/ui/score-counter.tsx";
+import { TeamBadge } from "@/components/ui/team-badge.tsx";
+import { TEAM_SLOTS } from "@/components/ui/team-palette.ts";
+import { TimerRing } from "@/components/ui/timer-ring.tsx";
+import { GallerySection, Specimen } from "./gallery-layout.tsx";
+
+const VARIANTS: ButtonVariant[] = ["primary", "accent", "secondary", "danger", "ghost"];
+const SIZES: ButtonSize[] = ["sm", "md", "lg"];
+const TEAM_NAMES = ["The Jollof Squad", "Aunties United", "Groomsmen", "Bridesmaids", "Uncle Tunde's Table", "Office Legends", "Cousins", "The Late Arrivals"];
+
+export function ButtonsSection() {
+  return (
+    <GallerySection id="buttons" title="Buttons and chips" intro="Buttons are game pieces: a solid lower edge that presses down. The biggest button on a screen is always the next step of the show.">
+      <Specimen label="Variants">
+        {VARIANTS.map((v) => (
+          <Button key={v} variant={v}>
+            {v[0].toUpperCase() + v.slice(1)}
+          </Button>
+        ))}
+      </Specimen>
+      <Specimen label="Sizes">
+        {SIZES.map((s) => (
+          <Button key={s} size={s} icon={<SiteIcon name="play" className="h-5 w-5" />}>
+            Start round ({s})
+          </Button>
+        ))}
+      </Specimen>
+      <Specimen label="States">
+        <Button loading loadingLabel="Creating room…">Create room</Button>
+        <Button variant="accent" loading>Reveal</Button>
+        <Button disabled>Disabled</Button>
+        <Button variant="secondary" disabled>Disabled</Button>
+      </Specimen>
+      <Specimen label="On the stage" tone="stage">
+        <Button>Next round</Button>
+        <Button variant="accent">Reveal answer</Button>
+        <Button variant="secondary">Mute</Button>
+      </Specimen>
+      <Specimen label="Chips">
+        <Chip>Draft</Chip>
+        <Chip tone="brand">Round 2</Chip>
+        <Chip tone="accent">Built-in</Chip>
+        <Chip tone="success" icon={<span aria-hidden="true">●</span>}>
+          Live
+        </Chip>
+        <Chip tone="strike">Offline</Chip>
+      </Specimen>
+    </GallerySection>
+  );
+}
+
+export function TeamsSection() {
+  return (
+    <GallerySection id="teams" title="Teams" intro="Up to 8 teams, each with a colour and a shape so no team is told apart by colour alone. Long names truncate.">
+      <Specimen label="All 8 slots">
+        {TEAM_SLOTS.map((slot) => (
+          <TeamBadge key={slot} slot={slot} name={TEAM_NAMES[slot - 1]} />
+        ))}
+      </Specimen>
+      <Specimen label="Sizes, scores and the active team">
+        <TeamBadge slot={1} name="Aunties United" score={120} size="sm" />
+        <TeamBadge slot={2} name="Groomsmen" score={85} active />
+        <TeamBadge slot={5} name="Office Legends" score={240} size="lg" />
+      </Specimen>
+    </GallerySection>
+  );
+}
+
+export function IdentitySection() {
+  return (
+    <GallerySection id="identity" title="Identity" intro="Initials on a colour picked from the name, the same on every screen. Illustrated avatars arrive with the join flow in Phase 2.">
+      <Specimen label="Avatars">
+        <Avatar name="Olatilewa Olatoye" size="lg" />
+        <Avatar name="Chiamaka" />
+        <Avatar name="Uncle Tunde" />
+        <Avatar name="Bisi" size="sm" />
+        <Avatar name="Kemi Adeyemi" size="sm" />
+      </Specimen>
+    </GallerySection>
+  );
+}
+
+export function GamePiecesSection() {
+  const [score, setScore] = useState(85);
+  return (
+    <GallerySection id="game" title="Game pieces" intro="The shared pieces every game uses: room code, scores and the countdown.">
+      <Specimen label="Room code (sm, md)">
+        <RoomCode code="K7QPM" size="sm" />
+        <RoomCode code="K7QPM" />
+      </Specimen>
+      <Specimen label="Room code on the TV" tone="stage">
+        <RoomCode code="K7QPM" size="tv" />
+      </Specimen>
+      <Specimen label="Score counter (rolls up; reduced motion jumps)">
+        <ScoreCounter value={score} className="font-display text-6xl font-bold" />
+        <Button variant="secondary" size="sm" onClick={() => setScore((s) => s + 35)}>
+          +35 points
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setScore(0)}>
+          Reset
+        </Button>
+      </Specimen>
+      <Specimen label="Timer ring (warning at 5 seconds)">
+        <TimerRing secondsLeft={20} totalSeconds={20} />
+        <TimerRing secondsLeft={12} totalSeconds={20} />
+        <TimerRing secondsLeft={5} totalSeconds={20} />
+        <TimerRing secondsLeft={0} totalSeconds={20} />
+        <TimerRing secondsLeft={14} totalSeconds={25} size="7rem" />
+      </Specimen>
+    </GallerySection>
+  );
+}
+
+export function FormsSection() {
+  return (
+    <GallerySection id="forms" title="Forms and empty states" intro="Every input has a label. Form problems go to a toast; an inline error is for a field that must stay marked.">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Specimen label="Field with a hint">
+          <div className="w-full">
+            <Field id="dk-pack" label="Pack name" hint="Guests see this on the board.">
+              <input id="dk-pack" className="input" defaultValue="Wedding Night Classics" aria-describedby={fieldDescribedBy("dk-pack", { hint: "x" })} />
+            </Field>
+          </div>
+        </Specimen>
+        <Specimen label="Field with an error">
+          <div className="w-full">
+            <Field id="dk-code" label="Room code" error="That code isn't open. Check the TV and try again.">
+              <input id="dk-code" className="input" defaultValue="K7QPN" aria-invalid="true" aria-describedby={fieldDescribedBy("dk-code", { error: "x" })} />
+            </Field>
+          </div>
+        </Specimen>
+      </div>
+      <Specimen label="Empty state">
+        <div className="w-full">
+          <EmptyState icon="book" title="No packs yet" body="Make your own questions, or start from the built-in House Party Starter." action={<Button icon={<SiteIcon name="plus" className="h-5 w-5" />}>Create a pack</Button>} />
+        </div>
+      </Specimen>
+    </GallerySection>
+  );
+}
+
+const MOTION_TOKENS = [
+  ["pop", "var(--ease-pop)", "var(--duration-pop)", "Joins, chips, badges arriving"],
+  ["slide", "var(--ease-slide)", "var(--duration-slide)", "Cuts between game phases"],
+  ["flip", "var(--ease-flip)", "var(--duration-flip)", "Board tiles turning over"],
+] as const;
+
+export function MotionSection() {
+  const [moved, setMoved] = useState(false);
+  return (
+    <GallerySection id="motion" title="Motion" intro="Big moments are earned. Only transform and opacity animate, and reduced motion turns these off.">
+      <Specimen label="Eases and durations (click to play)">
+        <div className="flex w-full flex-col gap-3">
+          {MOTION_TOKENS.map(([name, ease, duration, use]) => (
+            <div key={name} className="flex items-center gap-4">
+              <code className="w-14 shrink-0 font-bold">{name}</code>
+              <div className="relative h-10 flex-1 rounded-[var(--radius-control)] bg-surface-tint">
+                <span
+                  className="absolute top-1 left-1 h-8 w-8 rounded-[var(--radius-control)] bg-brand"
+                  style={{ transform: moved ? "translateX(calc(min(60vw, 32rem)))" : "none", transition: `transform ${duration} ${ease}` }}
+                />
+              </div>
+              <span className="hidden w-56 shrink-0 text-sm text-muted md:block">{use}</span>
+            </div>
+          ))}
+          <div>
+            <Button variant="secondary" size="sm" onClick={() => setMoved((m) => !m)}>
+              Play
+            </Button>
+          </div>
+        </div>
+      </Specimen>
+    </GallerySection>
+  );
+}

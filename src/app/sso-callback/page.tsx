@@ -1,6 +1,6 @@
 import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
+import { AuthLayout } from "@/features/auth/auth-layout.tsx";
 
 export const metadata: Metadata = { title: "Signing you in", robots: { index: false } };
 
@@ -11,13 +11,12 @@ export const metadata: Metadata = { title: "Signing you in", robots: { index: fa
  */
 export default function SsoCallbackPage() {
   return (
-    <main className="auth-page">
-      <ModeToggle className="mode-toggle-floating" />
+    <AuthLayout headline="Almost there." tagline="Finishing your Google sign-in.">
       <p className="text-muted">Signing you in…</p>
       {/* A Google sign-up still needs a username: /sign-up shows that step. */}
       <AuthenticateWithRedirectCallback signInUrl="/sign-in" signUpUrl="/sign-up" continueSignUpUrl="/sign-up" />
       {/* Bot protection can run during an OAuth sign-up. */}
       <div id="clerk-captcha" />
-    </main>
+    </AuthLayout>
   );
 }
