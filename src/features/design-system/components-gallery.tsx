@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ThemePreviewControls, usePreviewLook } from "@/features/theme/theme-preview.tsx";
 import { BrandKitSection, ColourSection, TypeSection } from "./token-sections.tsx";
+import { PhoneSections } from "./phone-sections.tsx";
+import { StageSections } from "./stage-sections.tsx";
 import { ButtonsSection, FormsSection, GamePiecesSection, IdentitySection, MotionSection, TeamsSection } from "./component-sections.tsx";
 
 const SECTIONS = [
@@ -16,6 +18,8 @@ const SECTIONS = [
   ["game", "Game pieces"],
   ["forms", "Forms and empty states"],
   ["motion", "Motion"],
+  ["stage", "Stage (TV)"],
+  ["phone", "Phone"],
 ] as const;
 
 /**
@@ -64,6 +68,8 @@ export function ComponentsGallery() {
         <GamePiecesSection />
         <FormsSection />
         <MotionSection />
+        <StageSections />
+        <PhoneSections />
       </div>
     </main>
   );

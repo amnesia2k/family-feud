@@ -35,9 +35,9 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] `/host/*` requires sign-in (redirect in `src/proxy.ts`)
 - [x] ~~Migration script: SQLite → Convex~~ Not needed (D2): the SQLite data was test games, owned by device cookies no account can claim
 - [x] Tests: duplicate `actionId`, timer expiry and reset, slot race (third phone), revoke, owner checks
-- [ ] Tests: two teams buzzing in the same instant, stale stage ID from a second host tab
+- [ ] Tests: two teams buzzing in the same instant, stale stage ID from a second host tab (Olatilewa tests by hand; not a blocker)
 - [x] Test: display and team views never contain unrevealed answers
-- [ ] Full game rehearsal in dev, including Fast Money and Sudden Death
+- [x] Full game rehearsal in dev, including Fast Money and Sudden Death
 
 ## M2. Clerk host auth and cut-over
 - [x] `bun add @clerk/nextjs` (v7+); add `<ClerkProvider>` above the Convex provider
@@ -63,9 +63,9 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Disable the VPS deploy, then delete its files once Vercel was set up
 - [x] Vercel project `party-game` connected to GitHub; Convex deploy in the build (`vercel.json`); production env vars set
 - [x] `party-game.edumatrix.xyz` points at Vercel; first production deploy serves it with Clerk production keys
-- [ ] Staging deploy; rehearse on real phones over mobile data
-- [ ] Production cut-over; keep the old deployment ready; test rollback
-- [ ] Retire the old stack after a stable period
+- [ ] Rehearse on real phones over mobile data (Olatilewa; not a blocker)
+- [x] Production cut-over to Vercel + Convex prod (party-game.edumatrix.xyz)
+- [ ] Retire the old VPS after a stable period (Olatilewa)
 
 ## UI revamp (before production)
 Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
@@ -75,15 +75,17 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Password policy: Clerk enforces the 8-character minimum; upper, lower, number and special are enforced by our screens (Clerk charges for them in production)
 - [x] Phase 1: tokens (radius, piece edge, motion, 8-team palette with shapes), brand kit (selection, scrollbars, form accent), buttons as pieces
 - [x] Phase 1: `src/components/ui/` first set (button, chip, team badge + shapes, avatar, room code, score counter, timer ring, field, empty state) and the dev-only `/dev/components` gallery
-- [ ] Phase 1: remaining `ui/` pieces (dialog and select moved into `ui/`, avatar picker, QR card, leaderboard row, podium, reveal tile, buzzer, game card, phase transition, celebration)
-- [ ] Phase 1: move existing screens onto `ui/` components (buttons, chips, team colours)
-- [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
+- [x] Phase 1: stage and phone `ui/` pieces (QR card, reveal tile, leaderboard row, podium, phase transition, celebration, buzzer, code tiles, phone shell), on `/dev/components`
+- [ ] Phase 1: dialog and select moved into `ui/`; avatar picker (needs an avatar field first)
+- [x] Phase 1: screens moved onto `ui/` components and the team palette (Team A slot 1, Team B slot 2 everywhere)
+- [x] Phase 2: TV stage (lobby with QR, flip board, phase cards, Fast Money, podium) and phone controller (join with code tiles, big buzzer, every state)
 - [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), packs list and settings restyled; sidebar says "Packs" (profile card, section sub-nav)
-- [ ] Phase 3: host console, pack editor
+- [x] Phase 3: host console (split into `src/features/host-console/`, sticky action bar, tappable answer rows) and pack editor (`src/features/packs/`)
 - [x] Phase 4 (part): new home page (illustrated TV + phones hero, join-code box, games deck, how it works, FAQ), PartyDeck logo and site name
 - [x] Phase 4 (part): split-screen auth pages (illustration left, form right)
-- [ ] Phase 4: how-to-play on the new public layout; rename the remaining "Family Feud" copy to Survey Says
-- [ ] Phase 5: polish and audit (axe, contrast, reduced motion, Lighthouse, real-party playtest)
+- [x] Phase 4: how-to-play on the new public layout; "Family Feud" copy renamed to Survey Says
+- [x] Phase 5 (part): contrast audit of every token pair in both palettes, light and dark (brand shades adjusted to pass AA); reduced-motion hydration fixes; Midnight & Mint is the default look
+- [ ] Phase 5: axe and Lighthouse runs, real-party playtest
 
 ## M3. Platform layer
 - [ ] `events` table; a room belongs to an event
@@ -151,8 +153,8 @@ Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `st
 - [ ] Forms (pack editor, auth screens): react-hook-form + zod, schemas in `features/<d>/schemas/`
 - [ ] Tests: `node --test` → Vitest (`*.test.ts` next to the code); CI keeps running them
 - [ ] Scripts: add `format`; keep `type-check` (done), `dev`, `build`, `start`, `lint`, `test`
-- [ ] `next.config.ts`: `output: "standalone"` when the custom server goes (M2)
-- [ ] Docker: build on `oven/bun` pinned by digest, run standalone on pinned Node as non-root `USER node` (M2)
+- [x] ~~`output: "standalone"`~~ not needed: hosting is Vercel
+- [x] ~~Docker image~~ not needed: hosting is Vercel
 - [ ] Remove `console.*` from app code (4 calls in `src/` and `server/`), or move them to scripts
 - [ ] Env: validate at startup and fail fast (zod), one typed config module instead of scattered `process.env` reads
 - [ ] JSDoc one-liner on every exported function, constant and schema field in new code

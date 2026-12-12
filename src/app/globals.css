@@ -16,7 +16,7 @@
  */
 @theme {
   /* Brand: the "deal" colour. on-brand is the text that sits on it. */
-  --color-brand: #e8502a;
+  --color-brand: #d4421c;  /* Contrast: white on it is 4.57:1 (WCAG AA). */
   --color-brand-edge: #b83a17;
   --color-brand-tint: #fcdcd1;
   --color-brand-soft: #f6a98f;
@@ -136,7 +136,7 @@
   --color-brand-tint: #4a2318;
   --color-brand-soft: #8c3a22;
   --color-brand-wash: #2a1b15;
-  --color-on-brand: #ffffff;
+  --color-on-brand: #2a0f06;
   --color-accent: #ffc23d;
   --color-accent-edge: #c99212;
   --color-accent-ink: #ffd77a;
@@ -167,12 +167,12 @@
 :root[data-palette="midnight"] {
   --color-scene: #221a40;
   --color-scene-screen: #120e22;
-  --color-brand: #0fa97a;
+  --color-brand: #0c9a6f;
   --color-brand-edge: #0b7a59;
   --color-brand-tint: #cff3e6;
   --color-brand-soft: #86ddbf;
   --color-brand-wash: #eefbf6;
-  --color-on-brand: #ffffff;
+  --color-on-brand: #06231a;
   --color-accent: #ff8a3d;
   --color-accent-edge: #d9661c;
   --color-accent-ink: #8a3a00;
@@ -458,89 +458,6 @@ body {
 }
 
 
-/* Reference-inspired public pages and shared application surfaces. */
-.landing { background: var(--color-paper); }
-.home-hero { background-color: var(--color-brand); background-image: var(--hero-gradient); color: #fff; }
-.home-nav { max-width: 1440px; margin: auto; padding: 24px 4%; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.home-brand { font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -.6px; }
-.home-brand span { color: var(--color-accent); }
-.hero-content { max-width: 1100px; margin: auto; text-align: center; padding: 36px 24px 92px; }
-.hero-badge { display: inline-block; border: 1px solid #ffffff65; border-radius: 100px; padding: 6px 16px; font-size: 14px; font-weight: 600; background: #ffffff12; }
-.hero-content h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(48px, 6.5vw, 90px); line-height: 1.08; letter-spacing: -2px; margin: 28px 0 20px; }
-.hero-content h1 span { color: var(--hero-accent); }
-.hero-content h1 { text-shadow: 0 4px 14px #0b1a5c33; }
-.hero-cta { box-shadow: 0 10px 30px #0b1a5c33; }
-.hero-subtitle { font-size: clamp(20px, 2.4vw, 30px); }
-.hero-description { max-width: 880px; margin: 28px auto 36px; font-size: clamp(18px, 2vw, 25px); line-height: 1.55; color: #f3f2ff; }
-.hero-cta { min-height: 72px; padding: 18px 42px; font-size: 28px; gap: 16px; }
-.hero-footnote { margin-top: 28px; color: #eceaff; }
-.hero-footnote a { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
-.home-section { max-width: 1400px; padding: 88px 40px; margin: auto; text-align: center; }
-.home-section h2 { font: 700 clamp(30px, 3.6vw, 54px)/1.15 var(--font-display); color: var(--color-brand); letter-spacing: -.8px; }
-.section-intro { color: var(--color-muted); margin: 20px auto 0; font-size: 20px; }
-.steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; margin-top: 64px; }
-.step { position: relative; }
-.step-icon { width: 88px; height: 88px; margin: 0 auto 28px; border-radius: 50%; display: grid; place-items: center; color: white; font-size: 46px; }
-.accent-0 { background: var(--color-brand); }
-.accent-1 { background: var(--color-accent); }
-.accent-2 { background: var(--color-success); }
-.accent-3 { background: var(--color-brand-edge); }
-.step-number { position: absolute; right: 10px; top: 0; background: var(--color-accent-tint); color: var(--color-accent-ink); border-radius: 100px; padding: 4px 10px; font-weight: 700; }
-.home-section h3 { font: 700 25px/1.25 var(--font-display); margin-bottom: 18px; }
-.step p, .device-card p { font-size: 19px; line-height: 1.6; color: var(--color-muted); }
-.section-cta { margin-top: 48px; font-size: 21px; padding: 16px 30px; }
-.device-section { max-width: none; background: var(--color-canvas); }
-.devices-grid { max-width: 1240px; margin: 56px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
-.device-card { padding: 36px 28px; background: var(--color-paper); border: 1px solid var(--color-accent-soft); border-radius: 16px; box-shadow: 0 2px 3px #172b4d05; }
-.device-icon { display: block; font-size: 48px; color: var(--color-brand); margin-bottom: 16px; }
-.device-label { display: block; color: var(--color-muted); font-size: 14px; margin-bottom: 12px; }
-.home-guide { max-width: 1040px; }
-.home-guide p { text-align: left; font-size: 21px; line-height: 1.8; margin: 30px 0; }
-.home-faq { max-width: 940px; padding-top: 30px; }
-.home-faq h2 { margin-bottom: 42px; }
-.home-faq details { border: 1px solid var(--color-line); border-radius: 14px; margin: 14px 0; text-align: left; }
-.home-faq summary { display: flex; justify-content: space-between; gap: 20px; padding: 22px; font: 600 20px var(--font-display); list-style: none; }
-.home-faq summary::-webkit-details-marker { display: none; }
-.home-faq details[open] summary span { transform: rotate(45deg); }
-.home-faq details p { padding: 0 22px 24px; color: var(--color-muted); line-height: 1.7; }
-.home-footer { border-top: 1px solid var(--color-line); padding: 32px 5%; display: flex; align-items: center; gap: 32px; color: var(--color-muted); }
-.home-footer .home-brand { margin-right: auto; color: var(--color-brand); }
-@media (max-width: 760px) {
-  .home-nav { padding: 20px; flex-wrap: wrap; }
-  .home-brand { font-size: 25px; }
-  .hero-content { padding-bottom: 60px; }
-  .hero-content h1 { letter-spacing: -1px; }
-  .home-section { padding: 56px 24px; }
-  .steps-grid, .devices-grid { grid-template-columns: repeat(2, 1fr); gap: 32px 20px; margin-top: 40px; }
-  .devices-grid article:last-child { grid-column: 1 / -1; }
-  .home-footer { flex-wrap: wrap; gap: 20px; }
-  .home-footer .home-brand { width: 100%; }
-}
-@media (max-width: 440px) {
-  .home-nav { justify-content: center; }
-  .steps-grid, .devices-grid { grid-template-columns: 1fr; }
-  .hero-cta { width: 100%; font-size: 24px; }
-  .step { max-width: 300px; margin: auto; }
-}
-
-.step-icon svg { width: 42px; height: 42px; }
-.device-icon svg { width: 48px; height: 48px; margin: auto; }
-.hero-footnote a svg { display: inline-block; width: 18px; height: 18px; vertical-align: middle; }
-.rules-hero { padding-bottom: 64px; }
-.rules-content { max-width: 1160px; margin: auto; padding: 72px 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
-.rule-section { min-width: 0; border: 1px solid var(--color-line); border-radius: 18px; padding: 32px; background: var(--color-paper); font-size: 17px; line-height: 1.75; }
-.rule-section:first-child, .rule-section:nth-child(7), .rule-section:last-of-type { grid-column: 1 / -1; }
-.rule-section:first-child { border: 0; padding: 0 0 28px; }
-.rule-section:first-child h2 { font-size: 42px; text-align: center; margin-bottom: 12px; }
-.rule-section:nth-child(7) { border-color: var(--color-accent-soft); background: var(--color-accent-wash); }
-.rule-section ol { gap: 16px; }
-.rules-content > div:last-child { grid-column: 1 / -1; justify-content: center; padding: 28px; }
-@media (max-width: 760px) {
-  /* minmax(0, …) so wide tables scroll inside their box instead of stretching the page. */
-  .rules-content { grid-template-columns: minmax(0, 1fr); padding: 40px 20px; }
-  .rule-section { padding: 24px; }
-  .rule-section:first-child h2 { font-size: 32px; }
-}
 
 /* ---------- App shell (moderator planning screens) ---------- */
 .app-shell { display: flex; min-height: 100dvh; }
@@ -625,16 +542,10 @@ body {
 
 /* ---------- Game screens (moderator console, team phones) ---------- */
 .phone-card { border: 1px solid var(--color-accent-soft); border-radius: 16px; background: var(--color-paper); padding: 20px; box-shadow: 0 1px 2px #0f172a0a; }
-.phase-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: var(--color-brand); color: var(--color-on-brand); padding: 8px 18px; font-family: var(--font-display); font-weight: 600; font-size: 15px; white-space: nowrap; }
-.phase-pill-accent { background: var(--color-accent); color: var(--color-on-accent); }
-.phase-pill-done { background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-line); }
-.phase-pill svg { width: 18px; height: 18px; }
 
 /* Win / lose screens on the team phones. */
 .result-win { background-color: var(--color-brand); background-image: var(--hero-gradient); }
 .result-lose { background: linear-gradient(180deg, var(--color-canvas) 0%, var(--color-surface-tint) 100%); }
-.console-card { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-paper); padding: 20px 24px; box-shadow: 0 1px 2px #0f172a0a; }
-@media (max-width: 640px) { .console-card { padding: 16px; } }
 .menu-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-weight: 500; text-align: left; }
 .menu-item:hover { background: var(--color-canvas); }
 .menu-item svg { width: 17px; height: 17px; }
@@ -780,3 +691,31 @@ a:hover > .deck-card, a:focus-visible > .deck-card, .deck-card:hover { transform
 .auth-split-form .auth-card-head p { font-size: 1.1rem; }
 .auth-split-form .input { background: var(--color-paper); border-width: 2px; min-height: 52px; }
 .auth-split-form .btn-primary { min-height: 54px; font-size: 1.1rem; }
+
+/* ---------- Phone controller redesign ---------- */
+/*
+ * The buzzer (src/components/ui/buzzer.tsx): a big round game piece. Its edge
+ * is three times a button's so the press feels like a real arcade button, and
+ * pressing (or waiting on the server) pushes it all the way down.
+ */
+.buzzer { --buzzer-edge: 12px; box-shadow: 0 var(--buzzer-edge) 0 var(--edge), 0 calc(var(--buzzer-edge) + 14px) 34px -14px rgb(0 0 0 / .45); transition: transform var(--duration-quick) ease-out, box-shadow var(--duration-quick) ease-out; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.buzzer:active:not(:disabled), .buzzer[data-pressed="true"] { transform: translateY(var(--buzzer-edge)); box-shadow: 0 0 0 var(--edge), 0 6px 14px -8px rgb(0 0 0 / .4); }
+.buzzer:disabled { cursor: default; }
+.buzzer[data-state="lost"], .buzzer[data-state="offline"] { --buzzer-edge: 5px; }
+/* A ring that ripples out while the buzzer is open, so "now!" reads from across the room. */
+.buzzer[data-state="live"]::after { content: ""; position: absolute; inset: -6%; border-radius: inherit; border: 5px solid var(--color-accent); pointer-events: none; animation: buzzer-halo 1.3s var(--ease-slide) infinite; }
+@keyframes buzzer-halo { from { transform: scale(.92); opacity: .95; } to { transform: scale(1.12); opacity: 0; } }
+/* The blinking cursor in the room-code tiles (src/components/ui/code-tiles-input.tsx). */
+.code-caret { animation: code-caret 1s steps(1) infinite; }
+@keyframes code-caret { 50% { visibility: hidden; } }
+/* The team's shape gently bobbing in the lobby while everyone waits. */
+.lobby-bob { animation: lobby-bob 2.4s ease-in-out infinite; }
+@keyframes lobby-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(-6deg); } }
+/* Win screen pieces on the team's colour: a see-through panel and a faint dot pattern, both from the text colour so they suit any team. */
+.phone-glass { background: color-mix(in srgb, currentColor 14%, transparent); }
+.phone-dots { opacity: .1; background-image: radial-gradient(currentColor 1.2px, transparent 1.6px); background-size: 24px 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .buzzer { transition: none; }
+  .buzzer[data-state="live"]::after { animation: none; opacity: 1; transform: none; }
+  .code-caret, .lobby-bob { animation: none; }
+}

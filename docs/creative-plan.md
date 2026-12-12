@@ -29,8 +29,8 @@ Two palettes, each with a light and a dark mode. The host picks the palette
 
 | Palette | Mood | Brand | Accent | Dark stage |
 |---|---|---|---|---|
-| **Felt & Coral** (default) | A game-night table: felt green, coral, sunny yellow | coral `#e8502a` | sunny `#ffc23d` | felt `#0b2422` |
-| **Midnight & Mint** | A late-night party: deep plum, fresh mint, tangerine | mint `#0fa97a` | tangerine `#ff8a3d` | plum `#120e22` |
+| **Felt & Coral** | A game-night table: felt green, coral, sunny yellow | coral `#d4421c` | sunny `#ffc23d` | felt `#0b2422` |
+| **Midnight & Mint** (default) | A late-night party: deep plum, fresh mint, tangerine | mint `#0c9a6f` | tangerine `#ff8a3d` | plum `#120e22` |
 
 - Light mode is warm paper (`#fff7ec` for Felt, `#f6f7fb` for Midnight) for
   bright venues and daytime projectors. Dark mode suits dim party rooms.
