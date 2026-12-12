@@ -6,6 +6,11 @@ import PackEditor from "./pack-editor.tsx";
 
 export const metadata: Metadata = pageMeta({ title: "Edit pack", description: "Edit a question pack.", index: false });
 
+// Private page that renders behind the host sign-in gate (see host/layout.tsx).
+// instant = false on a layout only covers its own segment, so each nested
+// host route opts out of instant-navigation validation itself.
+export const instant = false;
+
 export default function Page({ params }: PageProps<"/host/packs/[id]">) {
   return (
     <Suspense fallback={<LoadingScreen label="Opening the pack" />}>
