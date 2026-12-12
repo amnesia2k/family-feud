@@ -4,7 +4,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { DisplayStage } from "@/components/display-stage.tsx";
 import { useDisplayRoom } from "@/features/game/use-display-room.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
-import { useServerClock } from "@/lib/client.ts";
+import { useServerClock } from "@/features/game/clock.ts";
 import { armAudio, audioRunning, playCue, unlockAudio } from "@/lib/sound.ts";
 import type { Cue } from "@/shared/types.ts";
 import type { PublicView } from "@/shared/views.ts";

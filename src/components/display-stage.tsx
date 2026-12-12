@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { useRef } from "react";
 import { Confetti, countUp, gsap, MOTION_OK, useGSAP } from "@/components/celebrate.tsx";
 import { Board, Stage, StrikeBoxes, TEAM_FILL, TeamPanel, Tile, ValueBox, teamNumber } from "@/components/board.tsx";
-import { secondsLeft } from "@/lib/client.ts";
+import { secondsLeft } from "@/features/game/clock.ts";
 import type { Cue, TeamId } from "@/shared/types.ts";
 import type { PublicFmRow, PublicView } from "@/shared/views.ts";
 

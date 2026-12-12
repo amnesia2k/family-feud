@@ -8,7 +8,7 @@ import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
 import { RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
-import { secondsLeft, useServerClock } from "@/lib/client.ts";
+import { secondsLeft, useServerClock } from "@/features/game/clock.ts";
 import { useHostRoom } from "@/features/game/use-host-room.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
 import { gameRules, roundCount } from "@/shared/engine.ts";

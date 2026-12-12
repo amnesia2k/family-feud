@@ -3,7 +3,7 @@
 import usePresence from "@convex-dev/presence/react";
 import { useMutation, useQuery } from "convex/react";
 import { useCallback } from "react";
-import { actionId } from "@/lib/client.ts";
+import { actionId } from "./action-id.ts";
 import type { Ack } from "@/shared/protocol.ts";
 import type { TeamId } from "@/shared/types.ts";
 import { api } from "../../../convex/_generated/api";
