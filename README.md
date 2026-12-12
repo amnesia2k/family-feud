@@ -54,7 +54,19 @@ Open the moderator page and the board **through the tunnel URL**. The QR code th
 
 ## Deploying
 
-Moving to Vercel (decision D3 in `docs/platform-plan.md`); the steps are in `docs/TODO.md` under M2. Production also needs a Convex production deployment and a Clerk production instance with its own webhook. The old VPS deploy is switched off.
+Production is Vercel + Convex + Clerk at https://party-game.edumatrix.xyz. Vercel is connected to this GitHub repo: merging to `master` deploys. The build (`vercel.json`) runs `bunx convex deploy --cmd 'bun run build'`, which pushes the Convex functions to the prod deployment and sets `NEXT_PUBLIC_CONVEX_URL` for the Next.js build.
+
+| Where | Key | Notes |
+|---|---|---|
+| Vercel (Production) | `CONVEX_DEPLOY_KEY` | Convex prod deploy key (sensitive) |
+| Vercel (Production) | `CLERK_SECRET_KEY` | `sk_live_…` (sensitive) |
+| Vercel (Production) | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_live_…` |
+| Vercel (Production) | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `…_SIGN_UP_URL`, `…_FALLBACK_REDIRECT_URL` (×2) | same values as `.env.example` |
+| Vercel (Production) | `SITE_URL`, `PUBLIC_URL` | `https://party-game.edumatrix.xyz` |
+| Convex prod | `CLERK_JWT_ISSUER_DOMAIN` | `https://clerk.party-game.edumatrix.xyz` |
+| Convex prod | `CLERK_WEBHOOK_SECRET` | signing secret of the Clerk prod webhook to `https://silent-fly-992.convex.site/clerk-users-webhook` |
+
+Production Clerk keys only work on the production domain; keep using the dev keys locally.
 
 ## How to host a game
 

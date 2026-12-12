@@ -42,7 +42,9 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 ## M2. Clerk host auth and cut-over
 - [x] `bun add @clerk/nextjs` (v7+); add `<ClerkProvider>` above the Convex provider
 - [x] Turn on the Clerk "Convex integration" (session token `aud: "convex"`); set `CLERK_JWT_ISSUER_DOMAIN` on the Convex dev deployment; add `convex/auth.config.ts` and declare the var in `convex/convex.config.ts`
-- [ ] Same for production: Clerk production instance, its issuer on the Convex prod deployment, `aud` claim, own Google OAuth credentials
+- [x] Clerk production instance on `party-game.edumatrix.xyz` (cloned from dev: `aud: "convex"`, 8-character minimum); its issuer set on Convex prod
+- [ ] Clerk production DNS records added and verified
+- [ ] Own Google OAuth credentials on the Clerk production instance
 - [x] Swap to `ConvexProviderWithClerk` with `useAuth`
 - [x] `src/proxy.ts` with `clerkMiddleware` (all routes public for now)
 - [x] Protect host routes in `src/proxy.ts` (plain path check; Convex does the real access checks)
@@ -56,10 +58,11 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [ ] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
 - [x] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId` (a `users` row)
 - [x] `users` table synced by the Clerk webhook (`convex/http.ts`, `/clerk-users-webhook`), created on first visit if the webhook is late; deleting the account purges the host's packs and games
-- [ ] Same webhook for production: endpoint on the Clerk production instance, its `CLERK_WEBHOOK_SECRET` on the Convex prod deployment
+- [x] Production webhook: endpoint on the Clerk production instance, its `CLERK_WEBHOOK_SECRET` on Convex prod
 - [x] Remove Socket.IO, `server/` custom server and SQLite code; `bun run dev` is `next dev`; Dockerfile and compose file deleted
-- [x] Disable the VPS deploy (`.github/workflows/deploy.yml` and `deploy.sh` commented out)
-- [ ] Host on Vercel (D3); add Convex deploy to the build; delete the disabled deploy files
+- [x] Disable the VPS deploy, then delete its files once Vercel was set up
+- [x] Vercel project `party-game` connected to GitHub; Convex deploy in the build (`vercel.json`); production env vars set
+- [ ] Point `party-game.edumatrix.xyz` at Vercel and confirm the first production deploy
 - [ ] Staging deploy; rehearse on real phones over mobile data
 - [ ] Production cut-over; keep the old deployment ready; test rollback
 - [ ] Retire the old stack after a stable period
@@ -69,7 +72,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 0 decisions: PartyDeck (working name), Survey Says, light + dark mode everywhere, avatars not a mascot, lobby music off by default
 - [x] Phase 0: font pairing and palette picked (U6): theme tokens for both palettes in light and dark, host Display settings, per-device light/dark toggle on every screen
 - [x] Phase 0: [creative-plan.md](creative-plan.md) written; `/fixtures` has a Theme switcher (palette, mode, fonts)
-- [ ] Clerk production instance (with Vercel go-live, D3): set the same password policy as dev (8+ characters, upper, lower, number, special)
+- [x] Password policy: Clerk enforces the 8-character minimum; upper, lower, number and special are enforced by our screens (Clerk charges for them in production)
 - [ ] Phase 1: tokens, fonts, team palette with shapes, `ui/` components, `/dev/components`
 - [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
 - [ ] Phase 3: host console and planning area
