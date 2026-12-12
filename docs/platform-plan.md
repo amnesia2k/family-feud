@@ -39,7 +39,7 @@ The direction document refers to a separate `family-feud-clerk-convex-migration-
 | Auth | `server/auth.ts`: device-bound moderator cookie, team cookies, recovery codes | Hosts move to Clerk. Teams/guests keep token-based sessions, stored in Convex as hashes. |
 | Realtime | Socket.IO in `server/socket.ts` | Replace with Convex `useQuery` subscriptions. |
 | Server | Custom Node server (`server/index.ts`) | Can be removed once Socket.IO is gone. Next.js then runs as a standard app. |
-| Deploy | Docker + GitHub Actions + SQLite volume | Keep Docker for the Next.js app, or move to a managed host (open decision D3). Convex hosts the backend. |
+| Deploy | Docker + GitHub Actions + SQLite volume | Vercel for the Next.js app (D3). Convex hosts the backend. |
 
 ---
 
@@ -220,7 +220,7 @@ Release 2 comes first because it reuses the quiz, prompt and voting engines. Mon
 |---|---|---|
 | D1 | ~~Host sign-in methods~~ **Decided:** email + password (verified by email code) and Google | M2 |
 | D2 | Which SQLite data to migrate: packs only, or packs plus room history | M1 |
-| D3 | Hosting for the Next.js app once the custom server is gone: keep Docker on the current server, or a managed host | M2 |
+| D3 | ~~Hosting for the Next.js app once the custom server is gone~~ **Decided:** Vercel. The VPS deploy is disabled until the move | M2 |
 | D4 | Platform name (shortlist: GatherPlay, Playtide, OyaPlay) | Before public launch |
 | D5 | Repo shape: grow this repo, or rename it once the platform layer is extracted | M3 |
 
