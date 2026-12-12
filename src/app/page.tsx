@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, shareTags } from "@/lib/site";
 
@@ -53,8 +54,9 @@ export default function Home() {
         <nav className="home-nav" aria-label="Main navigation">
           <Link href="/" className="home-brand">Family Feud<span aria-hidden="true">.</span></Link>
           <div className="flex items-center gap-3">
+            <ModeToggle className="mode-toggle-stage" />
             <Link href="/join" className="btn-secondary">Join a game</Link>
-            <Link href="/host" className="btn-gold">Host a game</Link>
+            <Link href="/host" className="btn-accent">Host a game</Link>
           </div>
         </nav>
         <header className="hero-content">
@@ -62,7 +64,7 @@ export default function Home() {
           <h1>Your people.<br /><span>Your Family Feud.</span></h1>
           <p className="hero-subtitle">Turn your next get-together into game night.</p>
           <p className="hero-description">Guess what 100 people said. Bring your teams, grab your phone buzzers, and put the big board on screen. You call the shots.</p>
-          <Link href="/host" className="btn-gold hero-cta"><SiteIcon name="play" /> Host a game</Link>
+          <Link href="/host" className="btn-accent hero-cta"><SiteIcon name="play" /> Host a game</Link>
           <p className="hero-footnote">Already have a room code? <Link href="/join">Join your team <SiteIcon name="arrow" /></Link></p>
         </header>
       </div>

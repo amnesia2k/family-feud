@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { pageMeta } from "@/lib/site";
 import { Suspense } from "react";
 import TeamPhone from "./team-phone.tsx";
@@ -7,7 +8,7 @@ export const metadata: Metadata = pageMeta({ title: "Team buzzer", description: 
 
 export default function Page({ params }: PageProps<"/join/[code]">) {
   return (
-    <Suspense fallback={<main className="flex min-h-dvh items-center justify-center text-muted">Loading…</main>}>
+    <Suspense fallback={<LoadingScreen label="Finding the game" />}>
       <TeamPhone params={params} />
     </Suspense>
   );

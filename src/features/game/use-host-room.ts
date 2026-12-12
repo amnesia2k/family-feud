@@ -10,6 +10,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { toAck } from "./to-ack.ts";
 import { useOnline } from "./use-online.ts";
 import { useServerTime } from "./use-server-time.ts";
+import { useApplyLook } from "@/features/theme/look.ts";
 
 /**
  * The host console's live room: the full view (hidden answers included),
@@ -18,6 +19,8 @@ import { useServerTime } from "./use-server-time.ts";
  */
 export function useHostRoom(roomId: string) {
   const result = useQuery(api.rooms.hostRoom, { roomId });
+  // The room wears its host's look (fonts and palette).
+  useApplyLook(result?.status === "ok" ? result.look : undefined);
   const command = useMutation(api.rooms.command);
   const releaseTeam = useMutation(api.rooms.releaseTeam);
   const online = useOnline();

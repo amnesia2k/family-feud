@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { pageMeta } from "@/lib/site";
 import { Suspense } from "react";
 import Display from "./display.tsx";
@@ -7,7 +8,7 @@ export const metadata: Metadata = pageMeta({ title: "Game board", description: "
 
 export default function Page({ params }: PageProps<"/display/[room]">) {
   return (
-    <Suspense fallback={<main className="surface-dark flex h-dvh items-center justify-center bg-stage text-white">Loading board…</main>}>
+    <Suspense fallback={<LoadingScreen label="Setting up the board" tone="dark" />}>
       <Display params={params} />
     </Suspense>
   );

@@ -1,14 +1,25 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
-import { Fredoka } from "next/font/google";
+import { Baloo_2, Bricolage_Grotesque, DM_Sans, Lilita_One, Nunito } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
+import { AppToaster } from "@/components/toast.tsx";
 import { ConvexClientProvider } from "@/features/auth/convex-client-provider.tsx";
+import { ModeSync } from "@/features/theme/mode-sync.tsx";
+import { ThemeScript } from "@/features/theme/theme-script.tsx";
 import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-// One rounded family across the app, matching the reference: regular weights
-// for body copy, 600–700 for headings and controls.
-const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+// The host picks a heading face and a text face (src/shared/look.ts). Only the
+// defaults (Baloo 2 + Nunito) are preloaded; the others download only when a
+// host's look uses them, because browsers fetch a font face only once
+// something on the page needs it.
+const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
+const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["500", "600", "700", "800"], preload: false });
+const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
+// One weight only; globals.css turns off fake bold for it.
+const lilita = Lilita_One({ variable: "--font-lilita", subsets: ["latin"], weight: "400", preload: false });
+const FONT_VARIABLES = [baloo, nunito, bricolage, dmSans, lilita].map((font) => font.variable).join(" ");
 
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
@@ -42,18 +53,28 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0055ff",
+  // Browser chrome colour per device mode (Felt & Coral, the default look).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fff7ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e2b29" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${fredoka.variable} h-full antialiased`}>
+    // The pre-paint script sets data-mode and the look before React loads.
+    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-full flex-col">
         {/* Context only: our own auth screens use Clerk's hooks. Clerk must wrap
             Convex so Convex can ask Clerk for the session token. */}
         <ClerkProvider>
           <ConvexClientProvider>
             <MotionProvider>{children}</MotionProvider>
+            <AppToaster />
+            <ModeSync />
           </ConvexClientProvider>
         </ClerkProvider>
       </body>

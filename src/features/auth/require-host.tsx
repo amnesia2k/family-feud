@@ -1,9 +1,12 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { notify } from "@/components/toast.tsx";
 import { api } from "../../../convex/_generated/api";
+import { useApplyLook } from "@/features/theme/look.ts";
 
 /**
  * Host pages need a signed-in host with an account row in Convex.
@@ -27,9 +30,12 @@ export function RequireHost({ children }: { children: ReactNode }) {
 
   // `me` is live, so it turns into the new row as soon as this lands.
   useEffect(() => {
-    if (me === null) ensureAccount().catch((err: unknown) => console.error("Couldn't set up the account", err));
+    if (me === null) ensureAccount().catch(() => notify.error("Couldn't set up your account", { description: "Reload the page to try again." }));
   }, [me, ensureAccount]);
 
+  // Host pages wear the host's own look.
+  useApplyLook(me?.look);
+
   if (isAuthenticated && me) return children;
-  return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">{signedOut ? "Taking you to sign in…" : "Loading…"}</main>;
+  return <LoadingScreen label={signedOut ? "Taking you to sign in" : "Getting things ready"} />;
 }

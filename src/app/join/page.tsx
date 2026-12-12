@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 
 export default function JoinPage() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export default function JoinPage() {
   const [team, setTeam] = useState("");
   return (
     <main className="auth-page">
+      <ModeToggle className="mode-toggle-floating" />
       <form
         className="auth-card"
         onSubmit={(e) => {

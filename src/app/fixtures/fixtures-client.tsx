@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { BuzzerScreen } from "@/components/buzzer-screen.tsx";
 import { DisplayStage, type JoinInfo } from "@/components/display-stage.tsx";
+import { notify } from "@/components/toast.tsx";
+import { paintLook } from "@/features/theme/look.ts";
+import { setPreference, useMode } from "@/features/theme/mode.ts";
+import { HEADING_FONTS, normalizeLook, PALETTES, TEXT_FONTS, type Look } from "@/shared/look.ts";
 import { displayFixtures, fastMoneyFixtures, phoneFixtures } from "./scenarios.ts";
 
 const SIZES = {
@@ -28,6 +32,14 @@ export default function FixturesClient() {
   const selected = params.get("s") ?? board[0].id;
   const size = (params.get("size") ?? "fit") as keyof typeof SIZES | "fit";
   const bare = params.get("bare") === "1";
+  // The previewed look lives in the URL so a link reproduces it exactly.
+  const look = normalizeLook({ palette: params.get("palette"), headingFont: params.get("heading"), textFont: params.get("text") });
+  const lookKey = `${look.palette}|${look.headingFont}|${look.textFont}`;
+  useEffect(() => {
+    paintLook(look);
+    // `lookKey` captures every field of the look.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookKey]);
 
   const set = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params.toString());
@@ -62,6 +74,8 @@ export default function FixturesClient() {
         <Group title="Board" items={board.slice(0, displayFixtures().length)} selected={selected} onPick={(s) => set({ s })} />
         <Group title="Fast Money + final" items={board.slice(displayFixtures().length)} selected={selected} onPick={(s) => set({ s })} />
         <Group title="Team phone" items={phones} selected={selected} onPick={(s) => set({ s })} />
+        <ThemeDemo look={look} onChange={(patch) => set(patch)} />
+        <ToastDemo />
       </aside>
       <section className="flex min-w-0 flex-col gap-3 p-4">
         {fixture && (
@@ -107,8 +121,83 @@ function Group({ title, items, selected, onPick }: { title: string; items: { id:
       <ul className="flex flex-col gap-1">
         {items.map((f) => (
           <li key={f.id}>
-            <button className={`w-full rounded-lg px-2 py-1.5 text-left ${f.id === selected ? "bg-royal text-white" : "hover:bg-sky-tint"}`} onClick={() => onPick(f.id)}>
+            <button className={`w-full rounded-lg px-2 py-1.5 text-left ${f.id === selected ? "bg-brand text-on-brand" : "hover:bg-surface-tint"}`} onClick={() => onPick(f.id)}>
               {f.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Switch palette, mode and fonts to check every fixture in all four
+ * palette × mode combinations. The look is painted on this page only;
+ * light/dark uses the real per-device toggle.
+ */
+function ThemeDemo({ look, onChange }: { look: Look; onChange: (patch: Record<string, string>) => void }) {
+  const { mode } = useMode();
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="label">Theme</div>
+      <Segment items={PALETTES} value={look.palette} onPick={(palette) => onChange({ palette })} />
+      <Segment
+        items={[
+          { id: "light", label: "Light" },
+          { id: "dark", label: "Dark" },
+        ]}
+        value={mode}
+        onPick={(m) => setPreference(m === "dark" ? "dark" : "light")}
+      />
+      <Segment items={HEADING_FONTS} value={look.headingFont} onPick={(heading) => onChange({ heading })} />
+      <Segment items={TEXT_FONTS} value={look.textFont} onPick={(text) => onChange({ text })} />
+    </div>
+  );
+}
+
+function Segment({ items, value, onPick }: { items: readonly { id: string; label: string }[]; value: string; onPick: (id: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-pressed={item.id === value}
+          className={`rounded-lg px-2 py-1 text-xs font-semibold ${item.id === value ? "bg-brand text-on-brand" : "border border-line hover:bg-surface-tint"}`}
+          onClick={() => onPick(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Fires one of each toast so their look can be reviewed next to the board. */
+function ToastDemo() {
+  const demos: { label: string; fire: () => void }[] = [
+    { label: "Success", fire: () => notify.success("Pack saved", { description: "House Party Starter is ready to play." }) },
+    { label: "Error", fire: () => notify.error("Couldn't create the room", { description: "Check the connection and try again." }) },
+    { label: "Info + action", fire: () => notify.info("Team Lions released", { action: { label: "Undo", onClick: () => notify.success("Lions are back") } }) },
+    { label: "Warning", fire: () => notify.warning("Only 3 main questions", { description: "TV Classic needs 4 rounds." }) },
+    { label: "Title only", fire: () => notify.success("Room code copied") },
+    {
+      label: "Promise",
+      fire: () => {
+        const job = new Promise<string>((resolve, reject) => setTimeout(() => (Math.random() < 0.7 ? resolve("Office Party") : reject(new Error("offline"))), 1600));
+        notify.promise(job, { loading: "Saving pack…", success: (name) => `${name} saved`, error: "Couldn't save the pack" }).catch(() => {});
+      },
+    },
+  ];
+  return (
+    <div>
+      <div className="label">Toasts</div>
+      <ul className="flex flex-col gap-1">
+        {demos.map((d) => (
+          <li key={d.label}>
+            <button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-tint" onClick={d.fire}>
+              {d.label}
             </button>
           </li>
         ))}

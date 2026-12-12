@@ -1,6 +1,37 @@
 /**
- * Clerk's minimum password length for this app (Clerk dashboard: User &
- * authentication > Password). Shown up front so hosts don't learn it from an
- * error; Clerk still enforces it.
+ * The host password policy. It must match Clerk's settings (dashboard: User &
+ * authentication > Password: minimum 8, upper, lower, number, special),
+ * because Clerk enforces it on the server; we check first so hosts see the
+ * rules as they type instead of learning them from an error.
  */
-export const MIN_PASSWORD_LENGTH = 15;
+export const MIN_PASSWORD_LENGTH = 8;
+
+export type PasswordRule = { id: string; label: string; /** Finishes "Your password needs…" */ need: string; test: (password: string) => boolean };
+
+export const PASSWORD_RULES: PasswordRule[] = [
+  { id: "length", label: `${MIN_PASSWORD_LENGTH}+ characters`, need: `at least ${MIN_PASSWORD_LENGTH} characters`, test: (p) => p.length >= MIN_PASSWORD_LENGTH },
+  { id: "upper", label: "One uppercase", need: "an uppercase letter", test: (p) => /[A-Z]/.test(p) },
+  { id: "lower", label: "One lowercase", need: "a lowercase letter", test: (p) => /[a-z]/.test(p) },
+  { id: "number", label: "One number", need: "a number", test: (p) => /\d/.test(p) },
+  // Anything that isn't a letter, digit or space counts, as it does for Clerk.
+  { id: "special", label: "One special character", need: "a special character like $ # @ !", test: (p) => /[^A-Za-z0-9\s]/.test(p) },
+];
+
+export type PasswordStrength = { level: 0 | 1 | 2 | 3; label: "" | "Weak" | "Okay" | "Strong" };
+
+/** 1 bar for up to two rules met, 2 for three or four, 3 when all five pass. */
+export function passwordStrength(password: string): PasswordStrength {
+  if (!password) return { level: 0, label: "" };
+  const met = PASSWORD_RULES.filter((rule) => rule.test(password)).length;
+  if (met === PASSWORD_RULES.length) return { level: 3, label: "Strong" };
+  if (met >= 3) return { level: 2, label: "Okay" };
+  return { level: 1, label: "Weak" };
+}
+
+/** What the password still needs, as one sentence, or null when it passes. */
+export function passwordProblem(password: string): string | null {
+  const missing = PASSWORD_RULES.filter((rule) => !rule.test(password)).map((rule) => rule.need);
+  if (missing.length === 0) return null;
+  const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}`;
+  return `Your password needs ${list}.`;
+}

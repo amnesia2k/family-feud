@@ -13,6 +13,7 @@ import { getOwnedRoom, getRoom, roomPresence, runCommand, timerDeadline, type Ro
 import { newRoomCode } from "./model/tokens";
 import { currentUser, ensureUser } from "./model/users";
 import { actionIdArg, isValidActionId, teamArg } from "./model/validators";
+import { roomLook } from "./model/look";
 
 /** Tries before giving up on finding an unused room code. */
 const CODE_ATTEMPTS = 20;
@@ -113,7 +114,7 @@ export const hostRoom = query({
     if (!room) return { status: "notFound" as const };
     const host = await currentUser(ctx);
     if (host === null || room.ownerId !== host._id) return { status: "forbidden" as const };
-    return { status: "ok" as const, view: hostView(room.state, await roomPresence(ctx, room._id)) };
+    return { status: "ok" as const, view: hostView(room.state, await roomPresence(ctx, room._id)), look: await roomLook(ctx, room) };
   },
 });
 
@@ -124,7 +125,7 @@ export const displayRoom = query({
     const roomId = ctx.db.normalizeId("rooms", raw);
     const room = roomId ? ((await ctx.db.get(roomId)) as RoomDoc | null) : null;
     if (!room) return { status: "notFound" as const };
-    return { status: "ok" as const, view: publicView(room.state, await roomPresence(ctx, room._id)) };
+    return { status: "ok" as const, view: publicView(room.state, await roomPresence(ctx, room._id)), look: await roomLook(ctx, room) };
   },
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { use, useEffect, useState, useSyncExternalStore } from "react";
@@ -8,12 +9,15 @@ import { useConfirm } from "@/components/confirm-dialog.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
 import { RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { notify } from "@/components/toast.tsx";
 import { secondsLeft, useServerClock } from "@/features/game/clock.ts";
+import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
 import { useHostRoom } from "@/features/game/use-host-room.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import { gameRules, roundCount } from "@/shared/engine.ts";
 import { matchAnswer } from "@/shared/pack.ts";
-import type { HostCommand } from "@/shared/protocol.ts";
+import type { Ack, HostCommand } from "@/shared/protocol.ts";
 import { RULES } from "@/shared/rules.ts";
 import { faceoffAnswering } from "@/shared/types.ts";
 import type { FaceoffState, GameState, Question, TeamId } from "@/shared/types.ts";
@@ -26,10 +30,10 @@ const noopSubscribe = () => () => {};
 export default function HostConsole({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
   const { result, online, send, release, serverNow } = useHostRoom(room);
-  const [error, setError] = useState<string | null>(null);
+  useConnectionToast(online, "Reconnecting. Controls are paused.");
   const [busy, setBusy] = useState(false);
 
-  if (!result) return <main className="flex min-h-dvh items-center justify-center bg-page-tint text-muted">Connecting to room…</main>;
+  if (!result) return <LoadingScreen label="Connecting to your room" />;
   if (result.status !== "ok") return <NoAccess status={result.status} room={room} />;
 
   const view = result.view;
@@ -38,7 +42,7 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
     setBusy(true);
     const ack = await send(cmd, s.stageId);
     setBusy(false);
-    setError(ack.ok ? null : (ack.error ?? "Rejected."));
+    if (!ack.ok) showRejection(ack);
     return ack.ok;
   };
 
@@ -48,19 +52,13 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
       <div className="mx-auto grid w-full max-w-[1280px] items-start gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <fieldset disabled={busy || !online} className="contents">
           <div className="flex min-w-0 flex-col gap-4">
-            {!online && <p className="alert-error order-[-2]">↻ Reconnecting. Controls are paused.</p>}
-            {error && (
-              <button onClick={() => setError(null)} className="alert-error order-[-2] w-full text-left">
-                ✕ {error} <span className="font-normal text-muted">(tap to dismiss)</span>
-              </button>
-            )}
             <UndoBar s={s} run={run} />
             <StagePanel s={s} run={run} serverNow={serverNow} />
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
             <BuzzCard s={s} run={run} />
             <ClockCard s={s} run={run} serverNow={serverNow} />
-            <TeamsCard view={view} release={release} setError={setError} />
+            <TeamsCard view={view} release={release} />
             <InviteCard s={s} />
             <Tools s={s} run={run} />
           </aside>
@@ -80,6 +78,7 @@ function NoAccess({ status, room }: { status: "signedOut" | "notFound" | "forbid
   }[status];
   return (
     <main className="auth-page">
+      <ModeToggle className="mode-toggle-floating" />
       <div className="auth-card team-card">
         <h1 className="font-display text-3xl">{copy.title}</h1>
         <p className="text-muted">{copy.body}</p>
@@ -133,7 +132,7 @@ function ConsoleHeader({ view, online, run }: { view: HostView; online: boolean;
   const s = view.state;
   const r = s.round;
   const round = r ? `Round ${r.index + 1}/${s.pack.main.length}` : s.stage === "lobby" ? "Lobby" : s.suddenDeath ? "Sudden Death" : s.fastMoney ? "Fast Money" : "";
-  const tone = s.stage === "lobby" ? "phase-pill-gold" : s.stage === "final" ? "phase-pill-done" : "";
+  const tone = s.stage === "lobby" ? "phase-pill-accent" : s.stage === "final" ? "phase-pill-done" : "";
   const icon = s.stage === "final" ? "trophy" : s.stage === "lobby" ? "users" : s.stage === "faceoff" || s.stage === "suddenDeath" ? "bolt" : "users";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
@@ -158,13 +157,14 @@ function ConsoleHeader({ view, online, run }: { view: HostView; online: boolean;
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <a href="#invite" className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-royal px-3 font-display font-semibold text-white hover:bg-royal-edge">
+          <a href="#invite" className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand px-3 font-display font-semibold text-on-brand hover:bg-brand-edge">
             <SiteIcon name="qr" className="h-5 w-5" /> <span className="hidden sm:inline">Invite</span>
-            <span className="rounded-full bg-gold px-2 py-0.5 font-mono text-[11px] font-bold text-ink">{s.code}</span>
+            <span className="rounded-full bg-accent px-2 py-0.5 font-mono text-[11px] font-bold text-on-accent">{s.code}</span>
           </a>
           <a href={`/display/${s.roomId}`} target="_blank" rel="noopener" className="pill !min-h-10">
             <SiteIcon name="tv" /> TV
           </a>
+          <ModeToggle />
           <HeaderMenu s={s} run={run} />
         </div>
       </div>
@@ -255,7 +255,7 @@ function ActionBar({ children, hint }: { children: React.ReactNode; hint?: React
 // ---------- shared pieces ----------
 
 /** The question with its answers inside, like the reference board card. */
-function QuestionCard({ label, text, badge, children }: { label?: string; text: string; badge?: { text: string; tone: "gold" | "blue" }; children?: React.ReactNode }) {
+function QuestionCard({ label, text, badge, children }: { label?: string; text: string; badge?: { text: string; tone: "accent" | "blue" }; children?: React.ReactNode }) {
   return (
     <section className="console-card flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
@@ -263,7 +263,7 @@ function QuestionCard({ label, text, badge, children }: { label?: string; text: 
           {label && <div className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</div>}
           <h2 className="font-display text-[26px] leading-tight font-bold">{text}</h2>
         </div>
-        {badge && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${badge.tone === "gold" ? "bg-gold text-ink" : "bg-royal text-white"}`}>{badge.text}</span>}
+        {badge && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${badge.tone === "accent" ? "bg-accent text-on-accent" : "bg-brand text-on-brand"}`}>{badge.text}</span>}
       </div>
       {children}
     </section>
@@ -278,9 +278,9 @@ function AnswerKey({ q, revealed, onPick, verb }: { q: Question; revealed: strin
         const shown = revealed.includes(a.id);
         const actionable = !!onPick && !shown;
         return (
-          <li key={a.id} className={`overflow-hidden rounded-[12px] border-2 ${shown ? "border-royal bg-royal-wash" : "border-line bg-paper"}`}>
+          <li key={a.id} className={`overflow-hidden rounded-[12px] border-2 ${shown ? "border-brand bg-brand-wash" : "border-line bg-paper"}`}>
             <div className="flex items-center gap-3 px-4 py-3">
-              <span className={`font-display text-xl font-bold ${shown ? "text-royal" : "text-muted"}`}>#{i + 1}</span>
+              <span className={`font-display text-xl font-bold ${shown ? "text-brand" : "text-muted"}`}>#{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-lg font-medium break-words">{a.label}</span>
                 {a.aliases.length > 0 && <span className="block text-sm text-muted">also: {a.aliases.join(", ")}</span>}
@@ -288,11 +288,11 @@ function AnswerKey({ q, revealed, onPick, verb }: { q: Question; revealed: strin
               <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs font-bold tabular">{a.points} pts</span>
             </div>
             {actionable ? (
-              <button type="button" onClick={() => onPick?.(a.id)} className="w-full border-t border-line py-2.5 font-display font-semibold text-royal transition-colors hover:bg-sky-tint">
+              <button type="button" onClick={() => onPick?.(a.id)} className="w-full border-t border-line py-2.5 font-display font-semibold text-brand transition-colors hover:bg-surface-tint">
                 {verb}
               </button>
             ) : (
-              <div className={`border-t py-2 text-center text-sm font-semibold ${shown ? "border-royal/30 text-royal" : "border-line text-muted"}`}>{shown ? "On the board" : "Hidden"}</div>
+              <div className={`border-t py-2 text-center text-sm font-semibold ${shown ? "border-brand/30 text-brand" : "border-line text-muted"}`}>{shown ? "On the board" : "Hidden"}</div>
             )}
           </li>
         );
@@ -301,8 +301,8 @@ function AnswerKey({ q, revealed, onPick, verb }: { q: Question; revealed: strin
   );
 }
 
-function promptBadge(shown: boolean): { text: string; tone: "gold" | "blue" } {
-  return shown ? { text: "On the TV", tone: "blue" } : { text: "Hidden on TV", tone: "gold" };
+function promptBadge(shown: boolean): { text: string; tone: "accent" | "blue" } {
+  return shown ? { text: "On the TV", tone: "blue" } : { text: "Hidden on TV", tone: "accent" };
 }
 
 /** Shows or hides the face-off question on the TV. Phones never show it during a face-off. */
@@ -341,7 +341,7 @@ function ClockCard({ s, run, serverNow }: { s: GameState; run: Run; serverNow: (
             key={n}
             type="button"
             aria-pressed={seconds === n}
-            className={`pill !min-h-9 flex-1 justify-center ${seconds === n ? "!border-royal !bg-royal !text-white" : ""}`}
+            className={`pill !min-h-9 flex-1 justify-center ${seconds === n ? "!border-brand !bg-brand !text-on-brand" : ""}`}
             onClick={() => setSeconds(n)}
           >
             {n}s
@@ -377,11 +377,11 @@ function BuzzCard({ s, run }: { s: GameState; run: Run }) {
   const answering = fo ? faceoffAnswering(fo) : null;
   if (fo?.buzzed) {
     return (
-      <section className="console-card !border-royal !bg-royal-wash flex flex-col gap-3">
+      <section className="console-card !border-brand !bg-brand-wash flex flex-col gap-3">
         <h3 className="flex items-center gap-2 font-display text-lg font-bold">
-          <SiteIcon name="bolt" className="h-5 w-5 text-royal" /> First buzzer
+          <SiteIcon name="bolt" className="h-5 w-5 text-brand" /> First buzzer
         </h3>
-        <div className="rounded-[12px] border-2 border-royal bg-paper p-4 text-center">
+        <div className="rounded-[12px] border-2 border-brand bg-paper p-4 text-center">
           <div className="font-display text-2xl font-bold break-words">{teamName(s, fo.buzzed)}</div>
           <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${TEAM_FILL[fo.buzzed]}`}>Team {teamNumber(fo.buzzed)}</span>
           {answering && <p className="mt-3 text-sm text-muted">Tap the answer {teamName(s, answering)} gave on the board, or mark it a miss.</p>}
@@ -408,7 +408,7 @@ function BuzzCard({ s, run }: { s: GameState; run: Run }) {
       </p>
       {fo && (
         <details className="text-sm">
-          <summary className="cursor-pointer font-semibold text-royal">Phone trouble? Give the buzz manually</summary>
+          <summary className="cursor-pointer font-semibold text-brand">Phone trouble? Give the buzz manually</summary>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {(["A", "B"] as const).map((t) => (
               <button key={t} type="button" className="pill justify-center" onClick={() => run({ type: "forceBuzz", team: t })}>
@@ -422,7 +422,7 @@ function BuzzCard({ s, run }: { s: GameState; run: Run }) {
   );
 }
 
-function TeamsCard({ view, release, setError }: { view: HostView; release: Release; setError: (e: string | null) => void }) {
+function TeamsCard({ view, release }: { view: HostView; release: Release }) {
   const s = view.state;
   const [confirm, confirmDialog] = useConfirm();
   const joined = (["A", "B"] as const).filter((t) => s.teams[t].claimed).length;
@@ -457,8 +457,10 @@ function TeamsCard({ view, release, setError }: { view: HostView; release: Relea
                       confirmLabel: "Release",
                     });
                     if (!ok) return;
+                    const id = notify.loading(`Releasing ${team.name}'s phone…`);
                     const ack = await release(t);
-                    setError(ack.ok ? null : (ack.error ?? "Could not release."));
+                    if (ack.ok) notify.success(`${team.name}'s phone released`, { id, description: "Another phone can join for this team with the room code." });
+                    else notify.error(ack.error ?? "Couldn't release the phone.", { id });
                   }}
                 >
                   <SiteIcon name="close" className="h-4 w-4" />
@@ -490,7 +492,7 @@ function InviteCard({ s }: { s: GameState }) {
   return (
     <section id="invite" className="console-card flex scroll-mt-40 flex-col items-center gap-3 text-center">
       <h3 className="font-display text-lg font-bold">{waiting ? "Waiting for teams — share to invite" : "Room and board links"}</h3>
-      <div className="font-mono text-3xl font-bold tracking-[0.2em] text-royal">{s.code}</div>
+      <div className="font-mono text-3xl font-bold tracking-[0.2em] text-brand">{s.code}</div>
       {waiting && join?.qrSvg && <div className="h-40 w-40 [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: join.qrSvg }} />}
       <p className="text-sm text-muted">
         Pack: {s.pack.name}
@@ -556,7 +558,7 @@ function LobbyPanel({ s, run }: { s: GameState; run: Run }) {
           <li>Each team scans the QR code with one phone and types its team name.</li>
           <li>Start when both teams show as live.</li>
         </ol>
-        <a href={`/display/${s.roomId}`} target="_blank" rel="noopener" className="btn-gold">
+        <a href={`/display/${s.roomId}`} target="_blank" rel="noopener" className="btn-accent">
           <SiteIcon name="tv" className="h-5 w-5" /> Open TV board
         </a>
       </section>
@@ -599,7 +601,7 @@ function FaceoffPanel({ s, run }: { s: GameState; run: Run }) {
         ) : (
           <>
             {!shown && (
-              <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "showQuestion", visible: true })}>
+              <button type="button" className="btn-accent text-lg" onClick={() => run({ type: "showQuestion", visible: true })}>
                 <SiteIcon name="tv" className="h-5 w-5" /> Show question on TV
               </button>
             )}
@@ -633,7 +635,7 @@ function PlayOrPassPanel({ s, run }: { s: GameState; run: Run }) {
         <button type="button" className="btn-primary text-lg" onClick={() => run({ type: "playOrPass", choice: "play" })}>
           Play
         </button>
-        <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "playOrPass", choice: "pass" })}>
+        <button type="button" className="btn-accent text-lg" onClick={() => run({ type: "playOrPass", choice: "pass" })}>
           Pass
         </button>
         <button type="button" className="btn-secondary" onClick={() => run({ type: "faceoffOverride", team: w === "A" ? "B" : "A" })}>
@@ -675,7 +677,7 @@ function PlayPanel({ s, run }: { s: GameState; run: Run }) {
               </span>
               <span>
                 Round points pool:{" "}
-                <span className="badge-gold tabular">
+                <span className="badge-accent tabular">
                   {base * r.multiplier} pts{r.multiplier > 1 ? ` (${base} × ${r.multiplier})` : ""}
                 </span>
               </span>
@@ -747,7 +749,7 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
           </button>
         )}
         {canPlayOn && (
-          <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "playOn" })}>
+          <button type="button" className="btn-accent text-lg" onClick={() => run({ type: "playOn" })}>
             Play on: round {r.index + 2}
           </button>
         )}
@@ -755,7 +757,7 @@ function RoundResultPanel({ s, run }: { s: GameState; run: Run }) {
           {nextLabel}
         </button>
       </ActionBar>
-      <QuestionCard text={q.prompt} badge={{ text: "Round complete", tone: "gold" }}>
+      <QuestionCard text={q.prompt} badge={{ text: "Round complete", tone: "accent" }}>
         <AnswerKey q={q} revealed={r.revealed} onPick={hidden > 0 ? (id) => run({ type: "revealRemaining", answerId: id }) : undefined} verb="Show on board" />
       </QuestionCard>
     </>
@@ -809,7 +811,7 @@ function SuddenDeathPanel({ s, run }: { s: GameState; run: Run }) {
         ) : (
           <>
             {!shown && (
-              <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "showQuestion", visible: true })}>
+              <button type="button" className="btn-accent text-lg" onClick={() => run({ type: "showQuestion", visible: true })}>
                 <SiteIcon name="tv" className="h-5 w-5" /> Show question on TV
               </button>
             )}
@@ -918,17 +920,17 @@ function SuddenDeathQuestion({
   q: Question;
   index: number;
   total: number;
-  badge?: { text: string; tone: "gold" | "blue" };
+  badge?: { text: string; tone: "accent" | "blue" };
   children?: React.ReactNode;
 }) {
   const top = q.answers[0];
   return (
     <>
-      <QuestionCard label={`Sudden Death · reserve ${index + 1} of ${total} · No. 1 only`} text={q.prompt} badge={badge ?? { text: "No. 1 only", tone: "gold" }}>
+      <QuestionCard label={`Sudden Death · reserve ${index + 1} of ${total} · No. 1 only`} text={q.prompt} badge={badge ?? { text: "No. 1 only", tone: "accent" }}>
         {children}
-        <div className="overflow-hidden rounded-[12px] border-2 border-royal bg-royal-wash">
+        <div className="overflow-hidden rounded-[12px] border-2 border-brand bg-brand-wash">
           <div className="flex items-center gap-3 px-4 py-3">
-            <span className="font-display text-xl font-bold text-royal">#1</span>
+            <span className="font-display text-xl font-bold text-brand">#1</span>
             <span className="min-w-0 flex-1">
               <span className="block text-lg font-medium">{top.label}</span>
               {top.aliases.length > 0 && <span className="block text-sm text-muted">also: {top.aliases.join(", ")}</span>}
@@ -981,7 +983,7 @@ function FmSetupPanel({ s, run }: { s: GameState; run: Run }) {
           </div>
         </div>
         <label className="flex min-h-12 items-start gap-3 rounded-[12px] border border-line p-3">
-          <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={away} onChange={(e) => setAway(e.target.checked)} />
+          <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={away} onChange={(e) => setAway(e.target.checked)} />
           <span>Player 2 is out of hearing range and cannot see the board.</span>
         </label>
       </section>
@@ -1018,7 +1020,7 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
             <button type="button" className="btn-secondary" onClick={() => run({ type: "fmEndTurn" })}>
               End turn
             </button>
-            <button type="button" className="btn-gold" onClick={() => run({ type: "fmPass", question: qi })}>
+            <button type="button" className="btn-accent" onClick={() => run({ type: "fmPass", question: qi })}>
               Pass ↷
             </button>
             {fm.turn === 1 && (
@@ -1046,7 +1048,7 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
       ) : (
         <QuestionCard label={`Question ${qi + 1} of 5${turn.passed[qi] ? " · passed earlier" : ""}`} text={q.prompt}>
           {p1 && p1.text && (
-            <p className="rounded-[12px] border border-gold-soft bg-gold-wash px-3 py-2 text-sm">
+            <p className="rounded-[12px] border border-accent-soft bg-accent-wash px-3 py-2 text-sm">
               Player 1 said <strong>{p1.text}</strong>. The same answer is a duplicate.
             </p>
           )}
@@ -1075,7 +1077,7 @@ function FmTurnPanel({ s, run, serverNow }: { s: GameState; run: Run; serverNow:
 
       <ol className="console-card flex flex-col gap-1 !p-2 text-sm">
         {turn.responses.map((r, i) => (
-          <li key={i} className={`flex min-h-10 items-center gap-3 rounded-lg px-3 ${i === qi && running ? "bg-sky-tint font-semibold" : ""}`}>
+          <li key={i} className={`flex min-h-10 items-center gap-3 rounded-lg px-3 ${i === qi && running ? "bg-surface-tint font-semibold" : ""}`}>
             <span className="w-6 text-muted">Q{i + 1}</span>
             <span className="flex-1">{r ? r.text : turn.passed[i] ? <em className="text-muted">passed</em> : ""}</span>
           </li>
@@ -1092,8 +1094,8 @@ function fmTotal(turn: { responses: ({ points: number } | null)[] }) {
 function FmJudgePanel({ s, run }: { s: GameState; run: Run }) {
   const fm = s.fastMoney!;
   const turn = fm.turns[fm.turn];
-  const chip = (on: boolean, tone: "royal" | "strike") =>
-    `rounded-[10px] border-2 px-3 min-h-11 text-sm font-semibold ${on ? (tone === "royal" ? "border-royal bg-royal text-white" : "border-strike bg-strike text-white") : "border-line bg-paper"}`;
+  const chip = (on: boolean, tone: "brand" | "strike") =>
+    `rounded-[10px] border-2 px-3 min-h-11 text-sm font-semibold ${on ? (tone === "brand" ? "border-brand bg-brand text-on-brand" : "border-strike bg-strike text-white") : "border-line bg-paper"}`;
   return (
     <>
       <ActionBar
@@ -1126,7 +1128,7 @@ function FmJudgePanel({ s, run }: { s: GameState; run: Run }) {
                     key={a.id}
                     type="button"
                     onClick={() => run({ type: "fmJudge", question: qi, judgement: "match", answerId: a.id })}
-                    className={chip(r.judgement === "match" && r.answerId === a.id, "royal")}
+                    className={chip(r.judgement === "match" && r.answerId === a.id, "brand")}
                     aria-pressed={r.judgement === "match" && r.answerId === a.id}
                   >
                     {a.label} {a.points}
@@ -1176,7 +1178,7 @@ function FmRevealPanel({ s, run }: { s: GameState; run: Run }) {
             Reveal next
           </button>
         ) : fm.turn === 0 && !fm.p1Hidden ? (
-          <button type="button" className="btn-gold text-lg" onClick={() => run({ type: "fmHideFirst" })}>
+          <button type="button" className="btn-accent text-lg" onClick={() => run({ type: "fmHideFirst" })}>
             Hide player 1&apos;s answers
           </button>
         ) : (
@@ -1189,7 +1191,7 @@ function FmRevealPanel({ s, run }: { s: GameState; run: Run }) {
         <h2 className="font-display text-2xl font-bold">{fm.players[fm.turn]}&apos;s answers</h2>
         <ol className="flex flex-col gap-1.5">
           {turn.responses.map((r, i) => (
-            <li key={i} className={`flex min-h-11 items-center justify-between rounded-[10px] border-2 px-3 ${r!.revealStep === 2 ? "border-royal bg-royal-wash" : "border-line"}`}>
+            <li key={i} className={`flex min-h-11 items-center justify-between rounded-[10px] border-2 px-3 ${r!.revealStep === 2 ? "border-brand bg-brand-wash" : "border-line"}`}>
               <span className={r!.revealStep >= 1 ? "font-semibold" : "text-muted"}>
                 {r!.text || "(no answer)"} {r!.revealStep === 0 && <span className="text-xs">· hidden</span>}
               </span>
@@ -1199,7 +1201,7 @@ function FmRevealPanel({ s, run }: { s: GameState; run: Run }) {
         </ol>
         {done && fm.turn === 0 && fm.p1Hidden && (
           <label className="flex min-h-12 items-start gap-3 rounded-[12px] border border-line p-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-royal" checked={back} onChange={(e) => setBack(e.target.checked)} />
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" checked={back} onChange={(e) => setBack(e.target.checked)} />
             <span>Player 2 is back and player 1&apos;s answers are hidden.</span>
           </label>
         )}
@@ -1246,7 +1248,7 @@ function GameOverDialog({ s }: { s: GameState }) {
         className="w-full max-w-2xl rounded-[16px] bg-paper p-6 shadow-[0_24px_60px_#0f172a40]">
         <div className="flex items-start justify-between gap-3">
           <h2 id="final-title" className="flex items-center gap-2 font-display text-3xl font-bold">
-            <SiteIcon name="trophy" className="h-8 w-8 text-gold-edge" /> Game Complete!
+            <SiteIcon name="trophy" className="h-8 w-8 text-accent-edge" /> Game Complete!
           </h2>
           <button type="button" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-canvas" aria-label="Close" onClick={() => setOpen(false)}>
             <SiteIcon name="close" className="h-5 w-5" />
@@ -1265,17 +1267,17 @@ function GameOverDialog({ s }: { s: GameState }) {
           {(["A", "B"] as const).map((t) => {
             const won = leader === t;
             return (
-              <div key={t} className={`relative rounded-[14px] border-2 p-4 ${won ? "border-gold bg-gold-wash" : "border-line"}`}>
-                {won && <SiteIcon name="crown" className="absolute top-4 right-4 h-6 w-6 text-gold-edge" />}
+              <div key={t} className={`relative rounded-[14px] border-2 p-4 ${won ? "border-accent bg-accent-wash" : "border-line"}`}>
+                {won && <SiteIcon name="crown" className="absolute top-4 right-4 h-6 w-6 text-accent-edge" />}
                 <div className={`text-lg font-semibold ${TEAM_TEXT[t]}`}>{teamName(s, t)}</div>
-                <div className={`font-display text-4xl font-bold tabular ${won ? "text-gold-edge" : "text-ink"}`}>{s.teams[t].score}</div>
+                <div className={`font-display text-4xl font-bold tabular ${won ? "text-accent-edge" : "text-ink"}`}>{s.teams[t].score}</div>
                 <div className="text-sm text-muted">Team {teamNumber(t)}</div>
               </div>
             );
           })}
         </div>
         {fm && (
-          <p className="mt-4 rounded-[12px] border border-gold-soft bg-gold-wash p-3 text-sm">
+          <p className="mt-4 rounded-[12px] border border-accent-soft bg-accent-wash p-3 text-sm">
             Fast Money <strong className="tabular">{total}</strong> of {gameRules(s).fastMoneyTarget}:{" "}
             {fm.won ? <span className="font-semibold text-success">✓ bonus won{s.prize ? `: ${s.prize}` : ""}</span> : "short of the target."}
           </p>
@@ -1375,3 +1377,18 @@ function Tools({ s, run }: { s: GameState; run: Run }) {
     </details>
   );
 }
+
+/**
+ * A command that didn't apply. Game-rule rejections (stale screen, buzzers
+ * locked) are normal play, so they warn; lost connections and permission
+ * errors are real failures. Successes get no toast: the board shows them, and
+ * a toast per tap would bury the console mid-round. One shared ID, so quick
+ * taps replace the toast instead of stacking.
+ */
+function showRejection(ack: Ack) {
+  const message = ack.error ?? "That didn't go through.";
+  if (ack.code === "server" || ack.code === "forbidden") notify.error(message, { id: COMMAND_TOAST });
+  else notify.warning(message, { id: COMMAND_TOAST });
+}
+
+const COMMAND_TOAST = "host-command";

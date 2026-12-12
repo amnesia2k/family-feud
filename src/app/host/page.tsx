@@ -8,6 +8,7 @@ import { AppShell, PageTitle } from "@/components/app-shell";
 import { RulesEditor } from "@/components/rules-editor.tsx";
 import { Select } from "@/components/select.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/shared/rules.ts";
 import { api } from "../../../convex/_generated/api";
@@ -40,7 +41,6 @@ export default function HostHome() {
   const rooms = useQuery(api.rooms.mine);
   const packs = useQuery(api.packs.list);
   const createRoom = useMutation(api.rooms.create);
-  const [error, setError] = useState<string | null>(null);
   const [chosenPack, setChosenPack] = useState("");
   const [prize, setPrize] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,17 +55,20 @@ export default function HostHome() {
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError(null);
     try {
-      const r = await createRoom({ packId, prize, rules });
+      const r = await notify.promise(createRoom({ packId, prize, rules }), {
+        loading: "Creating your room…",
+        success: (res) => `Room ${res.code} is ready`,
+        error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
+      });
       try {
         localStorage.setItem(RULES_KEY, JSON.stringify(rules));
       } catch {
         /* storage unavailable */
       }
       router.push(`/host/${r.roomId}`);
-    } catch (err) {
-      setError(errorMessage(err, "Couldn't create the room. Check the connection and try again."));
+    } catch {
+      // The toast already explains it.
       setBusy(false);
     }
   }
@@ -83,18 +86,13 @@ export default function HostHome() {
             <Link href="/host/packs" className="pill">
               <SiteIcon name="book" /> Question packs
             </Link>
-            <Link href="/how-to-play" className="pill pill-blue">
+            <Link href="/how-to-play" className="pill pill-brand">
               <SiteIcon name="help" /> How to play
             </Link>
           </>
         }
       />
 
-      {error && (
-        <p className="alert-error" role="alert">
-          <SiteIcon name="alert" /> {error}
-        </p>
-      )}
 
       <form onSubmit={create} className="panel panel-warm flex flex-col gap-5">
         <div className="flex items-center gap-4">
@@ -146,10 +144,10 @@ export default function HostHome() {
             <Link
               key={r.id}
               href={`/host/${r.id}`}
-              className="flex min-h-14 items-center justify-between gap-3 rounded-[10px] border border-line p-3 transition-colors hover:border-royal hover:bg-sky-tint"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-[10px] border border-line p-3 transition-colors hover:border-brand hover:bg-surface-tint"
             >
               <span className="min-w-0">
-                <span className="badge-gold mr-2 font-mono">{r.code}</span>
+                <span className="badge-accent mr-2 font-mono">{r.code}</span>
                 <span className="font-display font-semibold">
                   {r.teams[0]} vs {r.teams[1]}
                 </span>
@@ -157,7 +155,7 @@ export default function HostHome() {
                   {r.packName} · {r.stage} · {r.scores[0]}–{r.scores[1]}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-1 font-display font-semibold text-royal">
+              <span className="flex shrink-0 items-center gap-1 font-display font-semibold text-brand">
                 Resume <SiteIcon name="arrow" className="h-4 w-4" />
               </span>
             </Link>

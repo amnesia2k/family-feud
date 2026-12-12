@@ -58,6 +58,21 @@ the guide for the stack you are touching.
     `teams.buzz` return `{ ok, error, code }` with the engine's string code
     (stale, locked, ...) because rejections are normal play. Auth and bad
     input still throw `ConvexError` with a numeric code.
+  - **Toasts are ours.** Call `notify` from `src/components/toast.tsx`
+    (`success`, `error`, `info`, `warning`, `loading`, `promise`), never
+    sonner's `toast`: sonner handles stacking and timing, the card is our own
+    design (styles under "Toasts" in `globals.css`). Preview every variant in
+    `/fixtures`.
+  - **Colours and fonts are theme tokens.** Use `brand`, `accent`, `stage`,
+    `paper`, `ink`, `muted`, `line`, `strike` and the `on-*` text tokens
+    (`text-on-brand` on `bg-brand`, `text-on-accent`, `text-on-stage`), never
+    raw hex or `text-white`. `globals.css` defines them for both palettes
+    (Felt & Coral, Midnight & Mint) in light and dark. The host's look
+    (heading font, text font, palette) is saved on their `users` row
+    (`users.setLook`), returned by every room query as `look`, and applied
+    with `useApplyLook` (`src/features/theme/`), so the TV and guests' phones
+    match. Light/dark is per device (`localStorage`, never the account):
+    put `<ModeToggle />` on every new screen.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
   - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)
@@ -78,6 +93,7 @@ the guide for the stack you are touching.
 | Product direction and the game catalogue | [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md) |
 | What to build next and how | [docs/platform-plan.md](docs/platform-plan.md) and [docs/TODO.md](docs/TODO.md) |
 | Family Feud rulings | [docs/rules-decisions.md](docs/rules-decisions.md) |
+| The UI makeover (direction, surface rules, design system, phases) | [docs/ui-revamp-plan.md](docs/ui-revamp-plan.md) |
 
 ## The ten rules
 

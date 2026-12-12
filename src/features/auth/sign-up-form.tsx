@@ -4,16 +4,14 @@ import { useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ComponentProps } from "react";
+import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
-import { FieldError, GlobalErrors } from "./field-error.tsx";
-import { MIN_PASSWORD_LENGTH } from "./password-rules.ts";
+import { authStep, startAuthToast } from "./auth-toast.ts";
+import { checkFilled, checkNewPassword } from "./form-checks.ts";
+import { PasswordStrength } from "./password-strength.tsx";
 import { GoogleButton } from "./google-button.tsx";
 import { safeRedirect } from "./redirect-target.ts";
 import { useFinishAuth } from "./use-finish-auth.ts";
-
-type ClerkFieldError = { message: string; longMessage?: string } | null;
-
-const PASSWORDS_DIFFER = "Passwords don't match.";
 
 /**
  * Host sign-up on our own screen: first and last name, username, email,
@@ -22,7 +20,7 @@ const PASSWORDS_DIFFER = "Passwords don't match.";
  * to pick one. Guests never sign up: they join rooms with a code.
  */
 export function SignUpForm() {
-  const { signUp, errors, fetchStatus } = useSignUp();
+  const { signUp, fetchStatus } = useSignUp();
   const redirectTo = safeRedirect(useSearchParams().get("redirect_url"));
   const finish = useFinishAuth(redirectTo);
   const [firstName, setFirstName] = useState("");
@@ -31,8 +29,6 @@ export function SignUpForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  // Our own check, so a typo never reaches Clerk as the real password.
-  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const busy = fetchStatus === "fetching";
 
@@ -44,9 +40,10 @@ export function SignUpForm() {
 
   async function submitDetails(e: React.FormEvent) {
     e.preventDefault();
-    const differ = password !== confirmPassword;
-    setConfirmError(differ ? PASSWORDS_DIFFER : null);
-    if (differ) return;
+    if (!checkFilled({ "your first name": firstName, "your last name": lastName, "a username": username, "your email": email })) return;
+    // Checked here too, so a typo never reaches Clerk as the real password.
+    if (!checkNewPassword(password, confirmPassword)) return;
+    const toast = startAuthToast("Creating your account…");
     const { error } = await signUp.password({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -54,45 +51,64 @@ export function SignUpForm() {
       emailAddress: email.trim(),
       password,
     });
-    if (!error) await signUp.verifications.sendEmailCode();
+    if (error) return toast.fail(error, "Couldn't create your account");
+    const sent = await signUp.verifications.sendEmailCode();
+    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
+    toast.inform("Check your email", `We sent a code to ${email.trim()}.`);
   }
 
   async function submitCode(e: React.FormEvent) {
     e.preventDefault();
+    if (!checkFilled({ "the code from your email": code })) return;
+    const toast = startAuthToast("Checking your code…");
     const { error } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
-    if (!error && signUp.status === "complete") await signUp.finalize({ navigate: finish });
+    if (error) return toast.fail(error, "That code didn't work");
+    await finishSignUp(toast);
+  }
+
+  function resendCode() {
+    void authStep(() => signUp.verifications.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
+  }
+
+  /** Clerk may still want details (a Google sign-up without a username). */
+  async function finishSignUp(toast: ReturnType<typeof startAuthToast>) {
+    if (signUp.status !== "complete") return toast.end();
+    toast.succeed("Account created", "Welcome to the party!");
+    await signUp.finalize({ navigate: finish });
   }
 
   async function submitMissing(e: React.FormEvent) {
     e.preventDefault();
+    if (!checkFilled({ ...(needsName ? { "your first name": firstName, "your last name": lastName } : {}), "a username": username })) return;
     const name = needsName ? { firstName: firstName.trim(), lastName: lastName.trim() } : {};
+    const toast = startAuthToast("Saving your details…");
     const { error } = await signUp.update({ username: username.trim(), ...name });
-    if (!error && signUp.status === "complete") await signUp.finalize({ navigate: finish });
+    if (error) return toast.fail(error, "Couldn't save your details");
+    await finishSignUp(toast);
   }
 
   if (awaitingCode) {
     return (
-      <form className="auth-card" onSubmit={submitCode}>
+      <form className="auth-card" onSubmit={submitCode} noValidate>
         <div className="auth-card-head">
           <SiteIcon name="key" />
           <h1>Check your email</h1>
           <p>Enter the code we sent to {email || "your email"}.</p>
         </div>
-        <GlobalErrors errors={errors.global} />
         <Field
           id="code"
           label="Code"
           className="input tracking-[0.3em]"
           value={code}
           onValue={setCode}
-          error={errors.fields.code}
+         
           inputMode="numeric"
           autoComplete="one-time-code"
         />
         <button className="btn-primary w-full" disabled={busy || !code.trim()}>
           Verify and continue
         </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={() => signUp.verifications.sendEmailCode()}>
+        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
           Send a new code
         </button>
         <button type="button" className="text-sm text-muted underline" onClick={() => signUp.reset()}>
@@ -104,8 +120,8 @@ export function SignUpForm() {
 
   const nameRow = (
     <div className="auth-field-row">
-      <Field id="first-name" label="First name" value={firstName} onValue={setFirstName} error={errors.fields.firstName} autoComplete="given-name" maxLength={50} />
-      <Field id="last-name" label="Last name" value={lastName} onValue={setLastName} error={errors.fields.lastName} autoComplete="family-name" maxLength={50} />
+      <Field id="first-name" label="First name" value={firstName} onValue={setFirstName} autoComplete="given-name" maxLength={50} />
+      <Field id="last-name" label="Last name" value={lastName} onValue={setLastName} autoComplete="family-name" maxLength={50} />
     </div>
   );
   const usernameField = (
@@ -114,7 +130,7 @@ export function SignUpForm() {
       label="Username"
       value={username}
       onValue={setUsername}
-      error={errors.fields.username}
+     
       autoComplete="username"
       autoCapitalize="none"
       spellCheck={false}
@@ -125,13 +141,12 @@ export function SignUpForm() {
 
   if (needsDetails) {
     return (
-      <form className="auth-card auth-card-wide" onSubmit={submitMissing}>
+      <form className="auth-card auth-card-wide" onSubmit={submitMissing} noValidate>
         <div className="auth-card-head">
           <SiteIcon name="crown" />
           <h1>Finish your account</h1>
           <p>Pick a username. You can sign in with it or your email.</p>
         </div>
-        <GlobalErrors errors={errors.global} />
         {needsName && nameRow}
         {usernameField}
         <button className="btn-primary w-full" disabled={busy}>
@@ -145,30 +160,28 @@ export function SignUpForm() {
   }
 
   return (
-    <form className="auth-card auth-card-wide" onSubmit={submitDetails}>
+    <form className="auth-card auth-card-wide" onSubmit={submitDetails} noValidate>
       <div className="auth-card-head">
         <SiteIcon name="crown" />
         <h1>Create a host account</h1>
         <p>Hosts run the games. Guests join from their phones without an account.</p>
       </div>
-      <GlobalErrors errors={errors.global} />
       <GoogleButton redirectTo={redirectTo} />
       <div className="auth-divider" />
       {nameRow}
       <div className="auth-field-row">
         {usernameField}
-        <Field id="email" label="Email" type="email" value={email} onValue={setEmail} error={errors.fields.emailAddress} autoComplete="email" />
+        <Field id="email" label="Email" type="email" value={email} onValue={setEmail} autoComplete="email" />
       </div>
       <div className="auth-field-row">
         <Field
           id="password"
-          label={`Password (at least ${MIN_PASSWORD_LENGTH} characters)`}
+          label="Password"
           type="password"
           value={password}
           onValue={setPassword}
-          error={errors.fields.password}
+         
           autoComplete="new-password"
-          minLength={MIN_PASSWORD_LENGTH}
         />
         <Field
           id="confirm-password"
@@ -176,10 +189,10 @@ export function SignUpForm() {
           type="password"
           value={confirmPassword}
           onValue={setConfirmPassword}
-          error={confirmError ? { message: confirmError } : null}
           autoComplete="new-password"
         />
       </div>
+      <PasswordStrength password={password} />
       <button className="btn-primary w-full" disabled={busy}>
         Create account
       </button>
@@ -187,7 +200,7 @@ export function SignUpForm() {
       <div id="clerk-captcha" />
       <p className="text-center text-sm text-muted">
         Already a host?{" "}
-        <Link className="font-semibold text-royal underline" href={`/sign-in?redirect_url=${encodeURIComponent(redirectTo)}`}>
+        <Link className="font-semibold text-brand underline" href={`/sign-in?redirect_url=${encodeURIComponent(redirectTo)}`}>
           Sign in
         </Link>
       </p>
@@ -200,18 +213,20 @@ type FieldProps = Omit<ComponentProps<"input">, "id" | "value" | "onChange"> & {
   label: string;
   value: string;
   onValue: (value: string) => void;
-  error: ClerkFieldError;
 };
 
-/** A labelled, required input with its error underneath. */
-function Field({ id, label, value, onValue, error, className = "input", ...input }: FieldProps) {
+/** A labelled, required input. Problems show as toasts. */
+function Field({ id, label, value, onValue, className = "input", type, ...input }: FieldProps) {
   return (
     <div>
       <label className="label" htmlFor={id}>
         {label}
       </label>
-      <input id={id} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
-      <FieldError error={error} />
+      {type === "password" ? (
+        <PasswordInput id={id} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
+      ) : (
+        <input id={id} type={type} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
+      )}
     </div>
   );
 }

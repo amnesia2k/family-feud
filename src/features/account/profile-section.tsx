@@ -3,16 +3,15 @@
 import { useReverification } from "@clerk/nextjs";
 import type { UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
-import { clerkMessage, wasCancelled } from "./clerk-error.ts";
-import { SectionStatus, type Status } from "./section-status.tsx";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
+import { checkFilled } from "@/features/auth/form-checks.ts";
+import { withToast } from "./with-toast.ts";
 
 /** First name, last name and username. Convex picks the change up from Clerk's webhook. */
 export function ProfileSection({ user, onNeedsReverification }: { user: UserResource; onNeedsReverification: OnNeedsReverification }) {
   const [firstName, setFirstName] = useState(user.firstName ?? "");
   const [lastName, setLastName] = useState(user.lastName ?? "");
   const [username, setUsername] = useState(user.username ?? "");
-  const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
   const update = useReverification((params: Parameters<UserResource["update"]>[0]) => user.update(params), { onNeedsReverification });
 
@@ -20,20 +19,18 @@ export function ProfileSection({ user, onNeedsReverification }: { user: UserReso
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!checkFilled({ "your first name": firstName, "your last name": lastName, "a username": username })) return;
     setBusy(true);
-    setStatus(null);
-    try {
-      await update({ firstName: firstName.trim(), lastName: lastName.trim(), username: username.trim() });
-      setStatus({ ok: true, message: "Saved." });
-    } catch (err) {
-      if (!wasCancelled(err)) setStatus({ ok: false, message: clerkMessage(err, "Couldn't save your profile. Try again.") });
-    } finally {
-      setBusy(false);
-    }
+    await withToast(() => update({ firstName: firstName.trim(), lastName: lastName.trim(), username: username.trim() }), {
+      loading: "Saving your profile…",
+      success: "Profile saved",
+      error: "Couldn't save your profile. Try again.",
+    });
+    setBusy(false);
   }
 
   return (
-    <form onSubmit={save} className="panel flex flex-col gap-4">
+    <form onSubmit={save} className="panel flex flex-col gap-4" noValidate>
       <h2 className="panel-heading-sm">Profile</h2>
       <div className="auth-field-row">
         <div>
@@ -66,7 +63,6 @@ export function ProfileSection({ user, onNeedsReverification }: { user: UserReso
         />
         <p className="mt-1 text-sm text-muted">You can sign in with it instead of your email.</p>
       </div>
-      <SectionStatus status={status} />
       <button className="btn-primary self-start" disabled={busy || !changed}>
         {busy ? "Saving…" : "Save profile"}
       </button>

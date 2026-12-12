@@ -1,7 +1,9 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useUser } from "@clerk/nextjs";
 import { AppShell, PageTitle } from "@/components/app-shell";
+import { DisplaySection } from "./display-section.tsx";
 import { EmailSection } from "./email-section.tsx";
 import { GoogleSection } from "./google-section.tsx";
 import { PasswordSection } from "./password-section.tsx";
@@ -15,16 +17,17 @@ export function AccountSettings() {
 
   return (
     <AppShell>
-      <PageTitle title="Your account" subtitle="Your name, sign-in details and connected accounts." />
+      <PageTitle title="Your account" subtitle="Your name, display, sign-in details and connected accounts." />
       {user ? (
         <div className="flex max-w-3xl flex-col gap-6">
           <ProfileSection user={user} onNeedsReverification={onNeedsReverification} />
+          <DisplaySection />
           <EmailSection user={user} onNeedsReverification={onNeedsReverification} />
           <PasswordSection user={user} onNeedsReverification={onNeedsReverification} />
           <GoogleSection user={user} onNeedsReverification={onNeedsReverification} />
         </div>
       ) : (
-        <p className="text-muted">Loading…</p>
+        <LoadingScreen variant="inline" label="Loading your account" />
       )}
       {dialog}
     </AppShell>

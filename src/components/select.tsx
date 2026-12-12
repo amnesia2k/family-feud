@@ -167,7 +167,7 @@ export function Select<T extends string>({
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
-        className={`input flex items-center focus:!outline-none focus-visible:!outline-none justify-between gap-3 text-left ${open ? "!border-royal" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+        className={`input flex items-center focus:!outline-none focus-visible:!outline-none justify-between gap-3 text-left ${open ? "!border-brand" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected ? (
@@ -182,7 +182,7 @@ export function Select<T extends string>({
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
-          className={`h-5 w-5 shrink-0 text-royal transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          className={`h-5 w-5 shrink-0 text-brand transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
         >
           <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -196,7 +196,7 @@ export function Select<T extends string>({
         tabIndex={-1}
         // Keep focus on the trigger so blur doesn't close the list mid-click.
         onMouseDown={(e) => e.preventDefault()}
-        className={`absolute right-0 left-0 z-30 max-h-72 overflow-y-auto rounded-[var(--radius-panel)] border-2 border-royal bg-paper p-1.5 shadow-[0_4px_0_var(--color-royal-edge)] ${
+        className={`absolute right-0 left-0 z-30 max-h-72 overflow-y-auto rounded-[var(--radius-panel)] border-2 border-brand bg-paper p-1.5 shadow-[0_4px_0_var(--color-brand-edge)] ${
           dropUp ? "bottom-full mb-2" : "top-full mt-2"
         }`}
       >
@@ -214,7 +214,7 @@ export function Select<T extends string>({
               onMouseMove={() => !o.disabled && active !== i && setActive(i)}
               className={`flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 ${
                 o.disabled ? "cursor-not-allowed" : "cursor-pointer"
-              } ${isActive ? "bg-sky-tint" : ""}`}
+              } ${isActive ? "bg-surface-tint" : ""}`}
             >
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={`flex items-center gap-2 ${o.disabled ? "text-muted" : ""} ${isSelected ? "font-semibold" : ""}`}>
@@ -223,7 +223,7 @@ export function Select<T extends string>({
                 </span>
                 {o.hint && <span className={`text-sm ${o.disabled ? "font-semibold text-strike" : "text-muted"}`}>{o.hint}</span>}
               </span>
-              <span aria-hidden="true" className={`w-5 shrink-0 text-center font-black text-royal ${isSelected ? "" : "invisible"}`}>
+              <span aria-hidden="true" className={`w-5 shrink-0 text-center font-black text-brand ${isSelected ? "" : "invisible"}`}>
                 ✓
               </span>
             </li>
@@ -237,7 +237,7 @@ export function Select<T extends string>({
 function Badge({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-2 py-0.5 font-display text-xs font-black ${muted ? "bg-canvas text-muted" : "bg-gold text-ink"}`}
+      className={`shrink-0 rounded-full px-2 py-0.5 font-display text-xs font-black ${muted ? "bg-canvas text-muted" : "bg-accent text-on-accent"}`}
     >
       {children}
     </span>

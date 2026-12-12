@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { notify } from "@/components/toast.tsx";
 import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES, type GameRules, matchingPreset, multiplierList } from "@/shared/rules.ts";
+
+const TOO_MANY_TOAST = "rules-too-many";
 
 const MULTIPLIER_CHOICES = [1, 2, 3, 4, 5];
 
@@ -34,6 +37,18 @@ export function RulesEditor({
   const maxRounds = Math.min(ROUND_LIMITS.max, packQuestions ?? ROUND_LIMITS.max);
   const tooMany = packQuestions !== undefined && rounds > packQuestions;
 
+  // Warn once when the rules outgrow the pack; clear it when they fit again.
+  useEffect(() => {
+    if (!tooMany) {
+      notify.dismiss(TOO_MANY_TOAST);
+      return;
+    }
+    notify.warning(`These rules need ${rounds} main questions`, {
+      id: TOO_MANY_TOAST,
+      description: `The pack has ${packQuestions}. Play fewer rounds or add questions to the pack.`,
+    });
+  }, [tooMany, rounds, packQuestions]);
+
   const setRounds = (n: number) => {
     const next = Math.max(ROUND_LIMITS.min, Math.min(ROUND_LIMITS.max, n));
     const m = value.multipliers.slice(0, next);
@@ -55,7 +70,7 @@ export function RulesEditor({
               aria-checked={on}
               onClick={() => onChange(structuredClone(p.rules))}
               className={`flex flex-col items-start gap-0.5 rounded-[12px] border-2 px-3 py-2.5 text-left transition-colors ${
-                on ? "border-royal bg-royal-wash" : "border-line bg-paper hover:border-royal/50"
+                on ? "border-brand bg-brand-wash" : "border-line bg-paper hover:border-brand/50"
               }`}
             >
               <span className="flex items-center gap-2 font-display font-bold">
@@ -76,12 +91,6 @@ export function RulesEditor({
           {open ? "Hide details" : "Customize"}
         </button>
       </div>
-
-      {tooMany && (
-        <p className="alert-error text-sm">
-          These rules need {rounds} main questions, but the pack has {packQuestions}. Play fewer rounds or add questions to the pack.
-        </p>
-      )}
 
       {open && (
         <div className="flex flex-col gap-4 rounded-[12px] border border-line bg-canvas/60 p-3">
@@ -222,7 +231,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-royal" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="min-w-0">
         <span className="block font-medium">{label}</span>
         {hint && <span className="block text-sm text-muted">{hint}</span>}

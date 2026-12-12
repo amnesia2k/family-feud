@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useOnline } from "./use-online.ts";
 import { useServerTime } from "./use-server-time.ts";
+import { useApplyLook } from "@/features/theme/look.ts";
 
 /**
  * The TV board's live room: the public view only (no hidden answers), and a
@@ -12,6 +13,8 @@ import { useServerTime } from "./use-server-time.ts";
  */
 export function useDisplayRoom(roomId: string) {
   const result = useQuery(api.rooms.displayRoom, { roomId });
+  // The room wears its host's look (fonts and palette).
+  useApplyLook(result?.status === "ok" ? result.look : undefined);
   usePresence(api.presence, roomId, "display");
   return { result, online: useOnline(), serverNow: useServerTime() };
 }

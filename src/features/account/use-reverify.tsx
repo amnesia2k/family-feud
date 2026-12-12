@@ -4,7 +4,9 @@ import { useReverification, useSession } from "@clerk/nextjs";
 import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { clerkMessage } from "./clerk-error.ts";
+import { PasswordInput } from "@/components/password-input.tsx";
+import { notify } from "@/components/toast.tsx";
+import { clerkMessage } from "@/features/auth/clerk-error.ts";
 
 type ReverifyOptions = NonNullable<Parameters<typeof useReverification>[1]>;
 /** What Clerk hands over when a change needs the host to confirm it's them. */
@@ -27,48 +29,46 @@ type Factor = { kind: "password" } | { kind: "email_code"; sentTo: string };
 
 function ReverifyDialog({ request, onDone }: { request: ReverifyRequest; onDone: () => void }) {
   const { session } = useSession();
-  const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [factor, setFactor] = useState<Factor | null>(null);
   const [value, setValue] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Start Clerk's check once and pick how to answer it: the password if the
+  // host has one, otherwise a code to their email (Google-only accounts).
+  // Once only: each Clerk call hands back a new `session` object, so keying
+  // on it restarted the check in a loop until Clerk rate-limited us. The ref
+  // also covers React's dev-mode double effect.
+  const started = useRef(false);
   useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal();
-  }, []);
-
-  // Start Clerk's check and pick how to answer it: the password if the host
-  // has one, otherwise a code to their email (Google-only accounts).
-  useEffect(() => {
-    if (!session) return;
-    let live = true;
+    if (!session || started.current) return;
+    started.current = true;
     void (async () => {
       try {
         const verification = await session.startVerification({ level: request.level ?? "first_factor" });
         const factors = verification.supportedFirstFactors ?? [];
         if (factors.some((f) => f.strategy === "password")) {
-          if (live) setFactor({ kind: "password" });
+          setFactor({ kind: "password" });
           return;
         }
         const email = factors.find((f) => f.strategy === "email_code");
         if (email && "emailAddressId" in email) {
           await session.prepareFirstFactorVerification({ strategy: "email_code", emailAddressId: email.emailAddressId });
-          if (live) setFactor({ kind: "email_code", sentTo: email.safeIdentifier ?? "your email" });
+          setFactor({ kind: "email_code", sentTo: email.safeIdentifier ?? "your email" });
           return;
         }
-        if (live) setError("We couldn't find a way to confirm it's you. Sign out and back in, then try again.");
+        notify.error("Couldn't confirm it's you", { description: "Sign out and back in, then try again." });
+        close(false);
       } catch (e) {
-        if (live) setError(clerkMessage(e, "Couldn't start the check. Try again."));
+        notify.error(clerkMessage(e, "Couldn't start the check. Try again."));
+        close(false);
       }
     })();
-    return () => {
-      live = false;
-    };
+    // close() only reads the request, which is fixed for this dialog's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, request.level]);
 
   function close(confirmed: boolean) {
-    ref.current?.close();
     if (confirmed) request.complete();
     else request.cancel();
     onDone();
@@ -77,73 +77,81 @@ function ReverifyDialog({ request, onDone }: { request: ReverifyRequest; onDone:
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!session || !factor) return;
+    if (!value.trim()) {
+      notify.error(factor.kind === "password" ? "Enter your password" : "Enter the code from your email");
+      return;
+    }
     setBusy(true);
-    setError(null);
     try {
       const result =
         factor.kind === "password"
           ? await session.attemptFirstFactorVerification({ strategy: "password", password: value })
           : await session.attemptFirstFactorVerification({ strategy: "email_code", code: value.trim() });
       if (result.status === "complete") close(true);
-      else setError("This account needs a second sign-in step, which this page can't do yet.");
+      else notify.warning("This account needs a second sign-in step, which this page can't do yet.");
     } catch (err) {
-      setError(clerkMessage(err, factor.kind === "password" ? "That password didn't work." : "That code didn't work."));
+      notify.error(clerkMessage(err, factor.kind === "password" ? "That password didn't work." : "That code didn't work."));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <motion.dialog
-      ref={ref}
-      initial={{ opacity: 0, y: 8, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.16, ease: "easeOut" }}
-      aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        close(false);
+    // A fixed overlay rather than a modal <dialog>: a modal sits in the
+    // browser's top layer, which would hide our toasts behind its backdrop.
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-stage/70 p-4"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close(false);
       }}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible bg-transparent p-0 text-ink backdrop:bg-stage/70"
     >
-      <form onSubmit={submit} className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-line bg-paper p-5 shadow-[0_4px_0_var(--color-line)]">
-        <div className="flex flex-col gap-1">
-          <h2 id={titleId} className="font-display text-xl leading-tight font-black">
-            Confirm it&apos;s you
-          </h2>
-          <p className="text-muted">
-            {factor?.kind === "email_code"
-              ? `We sent a code to ${factor.sentTo}. Enter it to continue.`
-              : "Enter your password to make this change."}
-          </p>
-        </div>
-        {error && (
-          <p role="alert" className="alert-error">
-            {error}
-          </p>
-        )}
-        {factor && (
-          <input
-            className={factor.kind === "email_code" ? "input tracking-[0.3em]" : "input"}
-            type={factor.kind === "password" ? "password" : "text"}
-            aria-label={factor.kind === "password" ? "Password" : "Code"}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoComplete={factor.kind === "password" ? "current-password" : "one-time-code"}
-            inputMode={factor.kind === "email_code" ? "numeric" : undefined}
-            autoFocus
-            required
-          />
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" className="btn-secondary" onClick={() => close(false)}>
-            Cancel
-          </button>
-          <button className="btn-primary" disabled={busy || !factor || !value}>
-            {busy ? "Checking…" : "Continue"}
-          </button>
-        </div>
-      </form>
-    </motion.dialog>
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        initial={{ opacity: 0, y: 8, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.16, ease: "easeOut" }}
+        className="w-[min(28rem,100%)] text-ink"
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-line bg-paper p-5 shadow-[0_4px_0_var(--color-line)]">
+          <div className="flex flex-col gap-1">
+            <h2 id={titleId} className="font-display text-xl leading-tight font-black">
+              Confirm it&apos;s you
+            </h2>
+            <p className="text-muted">
+              {!factor
+                ? "Getting things ready…"
+                : factor.kind === "email_code"
+                  ? `We sent a code to ${factor.sentTo}. Enter it to continue.`
+                  : "Enter your password to make this change."}
+            </p>
+          </div>
+          {factor?.kind === "password" && (
+            <PasswordInput aria-label="Password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="current-password" autoFocus required />
+          )}
+          {factor?.kind === "email_code" && (
+            <input
+              className="input tracking-[0.3em]"
+              aria-label="Code"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              autoFocus
+              required
+            />
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" className="btn-secondary" onClick={() => close(false)}>
+              Cancel
+            </button>
+            <button className="btn-primary" disabled={busy || !factor || !value}>
+              {busy ? "Checking…" : "Continue"}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
   );
 }

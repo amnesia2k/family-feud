@@ -64,6 +64,18 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [ ] Production cut-over; keep the old deployment ready; test rollback
 - [ ] Retire the old stack after a stable period
 
+## UI revamp (before production)
+Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
+- [x] Phase 0 decisions: PartyDeck (working name), Survey Says, light + dark mode everywhere, avatars not a mascot, lobby music off by default
+- [x] Phase 0: font pairing and palette picked (U6): theme tokens for both palettes in light and dark, host Display settings, per-device light/dark toggle on every screen
+- [x] Phase 0: [creative-plan.md](creative-plan.md) written; `/fixtures` has a Theme switcher (palette, mode, fonts)
+- [ ] Clerk production instance (with Vercel go-live, D3): set the same password policy as dev (8+ characters, upper, lower, number, special)
+- [ ] Phase 1: tokens, fonts, team palette with shapes, `ui/` components, `/dev/components`
+- [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
+- [ ] Phase 3: host console and planning area
+- [ ] Phase 4: public site and brand (name, logo, home, auth)
+- [ ] Phase 5: polish and audit (axe, contrast, reduced motion, Lighthouse, real-party playtest)
+
 ## M3. Platform layer
 - [ ] `events` table; a room belongs to an event
 - [ ] Generic `participants` and `teams` (any number of teams, solo play)

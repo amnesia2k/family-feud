@@ -1,5 +1,6 @@
 import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
 import type { Metadata } from "next";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 
 export const metadata: Metadata = { title: "Signing you in", robots: { index: false } };
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Signing you in", robots: { index: fa
 export default function SsoCallbackPage() {
   return (
     <main className="auth-page">
+      <ModeToggle className="mode-toggle-floating" />
       <p className="text-muted">Signing you in…</p>
       {/* A Google sign-up still needs a username: /sign-up shows that step. */}
       <AuthenticateWithRedirectCallback signInUrl="/sign-in" signUpUrl="/sign-up" continueSignUpUrl="/sign-up" />

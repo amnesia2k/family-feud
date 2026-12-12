@@ -5,11 +5,16 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { UserMenu } from "@/features/auth/user-menu.tsx";
+import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 
-const NAV = [
+type NavItem = { href: string; label: string; icon: string; exact?: boolean; jump?: boolean };
+
+const NAV: NavItem[] = [
   { href: "/host", label: "Host a game", icon: "home", exact: true },
   { href: "/host/packs", label: "Question packs", icon: "book" },
-  { href: "/host/account", label: "Your account", icon: "key" },
+  { href: "/host/account", label: "Your account", icon: "key", exact: true },
+  // A jump link to a section of the account page, so it never shows as the current page.
+  { href: "/host/account#display", label: "Display settings", icon: "palette", jump: true },
   { href: "/join", label: "Join a game", icon: "users" },
   { href: "/how-to-play", label: "How to play", icon: "help" },
 ];
@@ -24,7 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p className="app-sidebar-label">Navigation</p>
         <nav>
           {NAV.map((n) => {
-            const active = n.exact ? pathname === n.href : pathname.startsWith(n.href);
+            const active = n.jump ? false : n.exact ? pathname === n.href : pathname.startsWith(n.href);
             return (
               <Link key={n.href} href={n.href} className="app-nav-link" aria-current={active ? "page" : undefined} onClick={() => setOpen(false)}>
                 <SiteIcon name={n.icon} />
@@ -50,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="app-brand">
             Family Feud
           </Link>
+          <ModeToggle />
           <UserMenu />
         </header>
         <div className="app-content">{children}</div>

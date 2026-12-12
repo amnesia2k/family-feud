@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { lookValidator } from "./model/look";
 
 const teamId = v.union(v.literal("A"), v.literal("B"));
 
@@ -18,6 +19,8 @@ export default defineSchema({
     username: v.optional(v.string()),
     email: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
+    /** Fonts and palette for their pages, TV board and guests' phones (src/shared/look.ts). */
+    look: v.optional(lookValidator),
   }).index("by_clerk_id", ["clerkId"]),
 
   /**
