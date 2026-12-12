@@ -9,7 +9,7 @@ A host-led survey showdown for in-person game nights. A moderator runs the game 
 
 ## Stack
 
-One Node process (`server/index.ts`) serves the Next.js 16 pages, a small JSON API, and Socket.IO. State lives in SQLite through the built-in `node:sqlite` module, so no native build step is needed.
+Next.js 16 serves the pages. [Convex](https://convex.dev) is the backend: game state, server functions, realtime updates and timers. Hosts sign in with Clerk; guests never get accounts.
 
 | Path | What it is |
 | --- | --- |
@@ -17,26 +17,27 @@ One Node process (`server/index.ts`) serves the Next.js 16 pages, a small JSON A
 | `src/shared/rules.ts` | Every rule constant and ruling flag (see `docs/rules-decisions.md`) |
 | `src/shared/views.ts` | Role-specific snapshots. Public views never include hidden answers or future questions. |
 | `src/shared/pack.ts` | Pack schema, ranking, validation, answer matching |
-| `server/rooms.ts` | Per-room command queue: dedupe → engine → persist → broadcast, plus Fast Money and answer-clock timers |
-| `server/socket.ts` | Socket auth per role and room, commands, presence |
-| `server/http.ts` | Cookies, room creation, slot claims, packs, QR code |
+| `convex/rooms.ts` | Room creation, host commands (dedupe → engine → save), host and board views, answer-clock and Fast Money timers |
+| `convex/teams.ts` | Team slots, phone tokens (stored hashed), buzzes, the team view |
+| `convex/packs.ts`, `convex/users.ts` | A host's packs; host accounts kept in sync with Clerk (`convex/http.ts`) |
+| `src/features/game/` | React hooks over the Convex queries and mutations |
 
 ## Local setup
 
-Requires **Node 22.18+**, which runs TypeScript directly, and **bun** (or npm) for installing.
+Requires **Node 22.18+** (the engine tests run TypeScript directly) and **bun**.
 
 ```sh
 bun install
+bunx convex dev      # second terminal: pushes convex/ to your dev deployment and writes .env.local
+bunx clerk@latest env pull   # Clerk dev keys into .env.local
 bun run dev          # http://localhost:3000 (phones use your LAN IP; the QR code does this for you)
-bun run test         # rules engine, packs, and multi-client socket tests
+bun run test         # rules engine and packs (node --test), Convex functions (Vitest)
 bun run type-check && bun run lint
 ```
 
 Open `/fixtures` in development to review every board, Fast Money, and team-phone state at 1920×1080, 1280×720, and 320/375/430 px phone widths. The fixtures are produced by the real rules engine, and the page returns 404 in production.
 
-Data is stored in `./data/game.sqlite`. Set `DATA_DIR` to change the location.
-
-Phones must be on the same network as the laptop running the server. When the board is opened at `localhost`, the QR code swaps in the machine's LAN address automatically. Set `PUBLIC_URL` to override this (for example, behind a proxy).
+Phones must be on the same network as the laptop running the dev server. When the board is opened at `localhost`, the QR code swaps in the machine's LAN address automatically. Set `PUBLIC_URL` to override this (for example, behind a proxy).
 
 ## Playing on phones during development
 
@@ -53,26 +54,11 @@ Open the moderator page and the board **through the tunnel URL**. The QR code th
 
 ## Deploying
 
-**Shared server (ngrok + Docker, deploys via GitHub Actions):** see [`docs/deploy.md`](docs/deploy.md).
-
-
-The service needs persistent WebSockets, one instance, and a persistent volume.
-
-```sh
-docker build -t family-feud .
-docker run -p 3000:3000 -v family-feud-data:/data -e PUBLIC_URL=https://game.example.com family-feud
-```
-
-- Terminate HTTPS at the proxy or platform. Forward `X-Forwarded-Proto` and `X-Forwarded-Host`, and allow WebSocket upgrades on `/socket.io/`. Cookies are marked `Secure` automatically when requests arrive over HTTPS.
-- Mount the volume at `/data`. The image sets `DATA_DIR=/data`.
-- Run **one** instance. Room state is serialized in-process.
-- Health check: `GET /healthz`.
-
-Without Docker: `bun run build`, then `bun run start` (adds `--production`). Use `PORT` and `HOST` to bind.
+Moving to Vercel (decision D3 in `docs/platform-plan.md`); the steps are in `docs/TODO.md` under M2. Production also needs a Convex production deployment and a Clerk production instance with its own webhook. The old VPS deploy is switched off.
 
 ## How to host a game
 
-1. Open `/host` on your phone. Pick a pack and optionally set a Fast Money prize. **Write down the recovery code**: with the room code, it lets another phone take over.
+1. Sign in, open `/host` on your phone, pick a pack and optionally set a Fast Money prize.
 2. Copy the board link and open it on the laptop. Press **Fullscreen** and **Enable sound**.
 3. Each team scans the QR code with one phone and types its team name. The first two teams to join get the two slots. Rename a team in *Moderator tools* if needed. Start when both show as connected.
 3a. **Game rules:** when creating a room, pick **TV Classic** (default: 4 rounds 1×, 1×, 2×, 3×, game ends at 300) or **Party (5 players)** (5 rounds 1×, 1×, 2×, 2×, 3×, play on allowed), or tap **Customize** to change rounds and multipliers, the target, play on, down-the-line face-offs, steal points, the Sudden Death multiplier, Fast Money clocks and target, and the answer clock. Your last choice is remembered on that phone. The rules can still be changed in the lobby, and lock when the game starts.
@@ -85,8 +71,8 @@ Without Docker: `bun run build`, then `bun run start` (adds `--production`). Use
 - **Any device refreshes or drops:** it reconnects to the same room and receives the current phase, scores, buzzer state, and timer automatically.
 - **A team phone is lost:** in *Moderator tools*, tap **Release** for that team. The old phone is signed out immediately. Any phone can then scan the QR code and claim the slot.
 - **The buzzer phone misbehaves:** in a face-off, use *Phone trouble? Give the buzz manually*.
-- **The moderator phone dies:** on another phone, open `/host` → *Recover a room*, and enter the room code and recovery code.
-- **The server restarts:** state is in SQLite. A running Fast Money clock resumes. If its deadline passed while the server was down, the turn ends when the server comes back.
+- **The moderator phone dies:** sign in on another device; the game is under *Your rooms* on `/host`.
+- **Timers:** the answer clock and Fast Money end on the server at their deadline, so nothing is lost if every screen drops at once.
 - **Scoring mistake:** *Moderator tools* → *Score correction*.
 
 ## Pack format

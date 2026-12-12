@@ -21,10 +21,11 @@ the guide for the stack you are touching.
   Clerk (host sign-in, **custom flows only**: no prebuilt Clerk UI components),
   Zod 4, Motion + GSAP, bun.
 - **Database / queue / hosting:** Convex (dev deployment `party-game`, EU West).
-  Until the M2 cut-over, production still runs the old stack: custom Node
-  server + Socket.IO + SQLite (`node:sqlite`) in Docker on the VPS, deployed by
-  `.github/workflows/deploy.yml`.
-- **Run:** `bun install`, `bun run dev` (old game server + Next), `bunx convex dev`
+  The Next.js app moves to Vercel (D3). Until then the live site is still the
+  old SQLite + Socket.IO build on the VPS; its code is gone from this repo and
+  its deploy (`.github/workflows/deploy.yml`, `deploy.sh`) is commented out
+  so a push to master deploys nothing.
+- **Run:** `bun install`, `bun run dev` (`next dev`), `bunx convex dev`
   (Convex functions, in a second terminal), `bunx clerk@latest env pull` (Clerk dev keys into `.env.local`), `bun run lint`, `bun run type-check`,
   `bun run build`, `bun run test` (engine tests on `node --test`, Convex tests on Vitest + convex-test: `bun run test:convex`).
 - **Differs from the playbook** (decided; follow these over the generic guides):
@@ -59,7 +60,7 @@ the guide for the stack you are touching.
     input still throw `ConvexError` with a numeric code.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
-  - **Old code** (`server/`, `src/shared/`, `src/components/`, `src/lib/`)
+  - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches
     it, in its own commit. The gaps are listed under "Playbook alignment" in

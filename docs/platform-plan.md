@@ -219,7 +219,7 @@ Release 2 comes first because it reuses the quiz, prompt and voting engines. Mon
 | # | Decision | Needed by |
 |---|---|---|
 | D1 | ~~Host sign-in methods~~ **Decided:** email + password (verified by email code) and Google | M2 |
-| D2 | Which SQLite data to migrate: packs only, or packs plus room history | M1 |
+| D2 | ~~Which SQLite data to migrate~~ **Decided:** none. It was test data owned by device cookies, which can't be tied to accounts | M1 |
 | D3 | ~~Hosting for the Next.js app once the custom server is gone~~ **Decided:** Vercel. The VPS deploy is disabled until the move | M2 |
 | D4 | Platform name (shortlist: GatherPlay, Playtide, OyaPlay) | Before public launch |
 | D5 | Repo shape: grow this repo, or rename it once the platform layer is extracted | M3 |

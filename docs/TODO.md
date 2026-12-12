@@ -20,7 +20,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] `bun add convex`, run `bunx convex dev`, add `convex/` to the repo
 - [x] Commit `convex/`, `AGENTS.md`/`CLAUDE.md` changes and the Convex agent skills
 - [x] Add Vitest + `convex-test` for Convex functions (`bun run test:convex`)
-- [ ] Move the engine and server tests from `node --test` to Vitest
+- [ ] Move the engine and pack tests from `node --test` to Vitest
 - [x] Error codes: one `as const` code table and `ConvexError({ code, message })` helpers (`convex/model/errors.ts`; add codes as functions need them)
 - [x] Schema: `rooms`, `teamSessions`, `actions`, `packs` (+ indexes)
 - [x] Add `ConvexClientProvider` (client component) to the app layout (`src/features/auth/convex-client-provider.tsx`)
@@ -35,7 +35,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Packs: list/get/create/update/delete/duplicate; the starter pack stays in code
 - [x] Switch `/host`, `/join`, `/display` and the pack pages from Socket.IO/REST to `useQuery`/`useMutation`; join link + QR from `/join-link/[code]`
 - [x] `/host/*` requires sign-in (redirect in `src/proxy.ts`)
-- [ ] Migration script: SQLite → Convex (packs; rooms only if D2 says so)
+- [x] ~~Migration script: SQLite → Convex~~ Not needed (D2): the SQLite data was test games, owned by device cookies no account can claim
 - [x] Tests: duplicate `actionId`, timer expiry and reset, slot race (third phone), revoke, owner checks
 - [ ] Tests: two teams buzzing in the same instant, stale stage ID from a second host tab
 - [x] Test: display and team views never contain unrevealed answers
@@ -59,10 +59,9 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId` (a `users` row)
 - [x] `users` table synced by the Clerk webhook (`convex/http.ts`, `/clerk-users-webhook`), created on first visit if the webhook is late; deleting the account purges the host's packs and games
 - [ ] Same webhook for production: endpoint on the Clerk production instance, its `CLERK_WEBHOOK_SECRET` on the Convex prod deployment
-- [ ] Let existing hosts claim migrated packs
-- [ ] Remove Socket.IO, `server/` custom server and SQLite code; update `package.json` scripts
+- [x] Remove Socket.IO, `server/` custom server and SQLite code; `bun run dev` is `next dev`; Dockerfile and compose file deleted
 - [x] Disable the VPS deploy (`.github/workflows/deploy.yml` and `deploy.sh` commented out)
-- [ ] Host on Vercel (D3); add Convex deploy to the build; delete the Dockerfile, compose file and the disabled deploy files
+- [ ] Host on Vercel (D3); add Convex deploy to the build; delete the disabled deploy files
 - [ ] Staging deploy; rehearse on real phones over mobile data
 - [ ] Production cut-over; keep the old deployment ready; test rollback
 - [ ] Retire the old stack after a stable period

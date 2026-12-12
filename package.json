@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "next dev",
     "build": "next build",
-    "start": "node --disable-warning=ExperimentalWarning server/index.ts --production",
+    "start": "next start",
     "test": "bun run test:engine && bun run test:convex",
-    "test:engine": "node --test --test-force-exit --disable-warning=ExperimentalWarning \"src/**/*.test.ts\" \"server/**/*.test.ts\"",
+    "test:engine": "node --test --test-force-exit --disable-warning=ExperimentalWarning \"src/**/*.test.ts\"",
     "test:convex": "vitest run",
     "type-check": "next typegen && tsc --noEmit --incremental false",
     "lint": "eslint"
@@ -23,8 +23,6 @@
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "socket.io": "^4.8.4",
-    "socket.io-client": "^4.8.4",
     "svix": "^2.11.2",
     "zod": "^4.6.7"
   },
