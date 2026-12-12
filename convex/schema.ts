@@ -43,8 +43,28 @@ export default defineSchema({
     .index("by_owner_and_updated", ["ownerId", "updatedAt"]),
 
   /**
-   * Which phone holds a team slot. Only the SHA-256 of the phone's random
-   * token is stored, so a database read cannot be replayed as a phone.
+   * A phone in a room: a guest who joined with the room code. Only the
+   * SHA-256 of the phone's random token is stored, so a database read cannot
+   * be replayed as a phone. In seat-based games (Survey Says) `seat` is the
+   * team seat it holds; in player games it is unset and the participant is
+   * the player.
+   */
+  participants: defineTable({
+    roomId: v.id("rooms"),
+    tokenHash: v.string(),
+    name: v.string(),
+    avatar: v.optional(v.string()),
+    seat: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_room_and_token", ["roomId", "tokenHash"])
+    .index("by_room_and_seat", ["roomId", "seat"]),
+
+  /**
+   * Before M3: which phone held a Survey Says team slot. Read-only now, as a
+   * fallback so phones that joined before the move keep working. Drop it
+   * once those rooms have aged out (docs/m3-plan.md, step 3). Tokens are
+   * stored hashed, as in `participants`.
    */
   teamSessions: defineTable({
     roomId: v.id("rooms"),

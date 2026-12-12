@@ -1,5 +1,4 @@
 import { gameOf } from "../../src/games/registry.ts";
-import type { TeamId } from "../../src/games/survey-says/types.ts";
 import type { Ack } from "../../src/platform/ack.ts";
 import type { AnyGamePlugin, OnlineSet, PlatformActor } from "../../src/platform/game-plugin.ts";
 import { internal } from "../_generated/api";
@@ -9,7 +8,6 @@ import { presence } from "../presence";
 import { requireHost } from "./auth";
 import { currentUser, type UserDoc } from "./users";
 import { ErrorCode, fail } from "./errors";
-import { sha256Hex } from "./tokens";
 
 /**
  * A room as stored. `state` belongs to the room's game plugin: platform code
@@ -46,7 +44,7 @@ export async function getOwnedRoom(ctx: QueryCtx, roomId: Id<"rooms">): Promise<
 }
 
 /**
- * Delete up to `budget` of a room's phone sessions and command records, before
+ * Delete up to `budget` of a room's phones and command records, before
  * the room itself goes. `finished` is false while some are left.
  */
 export async function deleteRoomChildren(
@@ -54,11 +52,17 @@ export async function deleteRoomChildren(
   roomId: Id<"rooms">,
   budget: number,
 ): Promise<{ deleted: number; finished: boolean }> {
-  const sessions = await ctx.db
+  const phones = await ctx.db
+    .query("participants")
+    .withIndex("by_room_and_seat", (q) => q.eq("roomId", roomId))
+    .take(budget);
+  for (const p of phones) await ctx.db.delete(p._id);
+  const legacy = await ctx.db
     .query("teamSessions")
     .withIndex("by_room_and_team", (q) => q.eq("roomId", roomId))
-    .take(budget);
-  for (const s of sessions) await ctx.db.delete(s._id);
+    .take(budget - phones.length);
+  for (const s of legacy) await ctx.db.delete(s._id);
+  const sessions = [...phones, ...legacy];
   const left = budget - sessions.length;
   if (left <= 0) return { deleted: sessions.length, finished: false };
   const actions = await ctx.db
@@ -67,17 +71,6 @@ export async function deleteRoomChildren(
     .take(left);
   for (const a of actions) await ctx.db.delete(a._id);
   return { deleted: sessions.length + actions.length, finished: actions.length < left };
-}
-
-/** The team a phone's token holds in this room, or null if it holds none. */
-export async function teamForToken(ctx: QueryCtx, roomId: Id<"rooms">, token: string | undefined): Promise<TeamId | null> {
-  if (!token) return null;
-  const tokenHash = await sha256Hex(token);
-  const session = await ctx.db
-    .query("teamSessions")
-    .withIndex("by_room_and_token", (q) => q.eq("roomId", roomId).eq("tokenHash", tokenHash))
-    .unique();
-  return session?.team ?? null;
 }
 
 /** Which phones (by seat or participant ID) and TV are connected now, from the presence component. */

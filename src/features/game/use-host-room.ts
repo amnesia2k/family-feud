@@ -26,7 +26,7 @@ export function useHostRoom(roomId: string) {
   // The room wears its host's look (fonts and palette).
   useApplyLook(result?.status === "ok" ? result.look : undefined);
   const command = useMutation(api.rooms.command);
-  const releaseTeam = useMutation(api.rooms.releaseTeam);
+  const releaseSeat = useMutation(api.participants.release);
   const online = useOnline();
   const serverNow = useServerTime();
   const id = roomId as Id<"rooms">;
@@ -35,7 +35,7 @@ export function useHostRoom(roomId: string) {
     (cmd: HostCommand, stageId: number): Promise<Ack> => toAck(command({ roomId: id, actionId: actionId(), stageId, command: cmd })),
     [command, id],
   );
-  const release = useCallback((team: TeamId): Promise<Ack> => toAck(releaseTeam({ roomId: id, team })), [releaseTeam, id]);
+  const release = useCallback((team: TeamId): Promise<Ack> => toAck(releaseSeat({ roomId: id, seat: team })), [releaseSeat, id]);
 
   return { result, online, send, release, serverNow };
 }

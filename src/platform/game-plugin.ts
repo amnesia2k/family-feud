@@ -14,7 +14,10 @@ export type PlatformActor =
 
 export type EngineResult<S> = { ok: true; state: S } | { ok: false; error: string; code: string };
 
-/** Who is connected right now: participant or seat IDs, plus "display" for the TV. */
+/**
+ * Who is connected right now, by presence ID: the seat for seat-based games,
+ * the participant ID for player games, and "display" for the TV.
+ */
 export type OnlineSet = ReadonlySet<string>;
 
 /** How a room shows up in the host's list of games. */
@@ -48,6 +51,49 @@ export interface PackFormat<Pack> {
   isPlayable(pack: Pack): boolean;
 }
 
+/** A phone as the game sees it: its participant ID, and its seat in seat-based games. */
+export interface PlayerRef {
+  participantId: string;
+  seat: string | null;
+}
+
+/** A team seat in a seat-based game, for the join screen. */
+export interface SeatInfo {
+  id: string;
+  name: string;
+  /** A phone holds it now. */
+  claimed: boolean;
+  /** It has a team name (so a lost phone can rejoin it), as opposed to a blank seat. */
+  named: boolean;
+  avatar: string | null;
+}
+
+/**
+ * How phones join. "seats": each phone claims one of a fixed set of team
+ * seats (Survey Says' two buzzers). "players": every phone is its own
+ * player (quizzes, voting games).
+ */
+export type JoinRules<S, Command> =
+  | {
+      mode: "seats";
+      seats(state: S): SeatInfo[];
+      /** Whether a phone may name a new team now (not just rejoin one). */
+      open(state: S): boolean;
+      /** Take a seat. With a name it names the team; without, it rejoins a named one. */
+      claim(seat: string, name: string | undefined, avatar: string | undefined): Command;
+      /** The host freed a seat (lost or swapped phone). */
+      release(seat: string): Command;
+    }
+  | {
+      mode: "players";
+      /** Whether new players may join now. */
+      open(state: S): boolean;
+      maxPlayers: number;
+      join(participantId: string, name: string, avatar: string | undefined): Command;
+      /** The host removed a player. */
+      leave(participantId: string): Command;
+    };
+
 export interface GamePlugin<S, Command, Settings, Pack, HostView, DisplayView, PlayerView> {
   /** Stable ID, stored on rooms and packs. Never rename one. */
   id: string;
@@ -60,6 +106,9 @@ export interface GamePlugin<S, Command, Settings, Pack, HostView, DisplayView, P
   hostCommand: ZodType<Command>;
   /** Checks a phone's command payload. */
   playerCommand: ZodType<Command>;
+  join: JoinRules<S, Command>;
+  /** A phone changes its avatar. The engine checks the ID and who may change it when. */
+  setAvatar(player: PlayerRef, avatar: string): Command;
 
   /** Why these settings can't start with this pack ("needs 5 questions"), or null. */
   checkStart?(settings: Settings, pack: Pack | null): string | null;
@@ -79,7 +128,7 @@ export interface GamePlugin<S, Command, Settings, Pack, HostView, DisplayView, P
 
   hostView(state: S, online: OnlineSet): HostView;
   displayView(state: S, online: OnlineSet): DisplayView;
-  playerView(state: S, online: OnlineSet, seat: string | null): PlayerView;
+  playerView(state: S, online: OnlineSet, player: PlayerRef): PlayerView;
   summary(state: S): RoomSummary;
 }
 

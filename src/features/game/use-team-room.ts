@@ -21,15 +21,15 @@ import { useApplyLook } from "@/features/theme/look.ts";
  */
 export function useTeamRoom(roomId: string, token: string, team: TeamId) {
   const id = roomId as Id<"rooms">;
-  const result = useQuery(api.teams.view, { roomId: id, token }) as Viewed<FunctionReturnType<typeof api.teams.view>, TeamView> | undefined;
+  const result = useQuery(api.participants.view, { roomId: id, token }) as Viewed<FunctionReturnType<typeof api.participants.view>, TeamView> | undefined;
   // The room wears its host's look (fonts and palette).
   useApplyLook(result?.status === "ok" ? result.look : undefined);
-  const buzzMutation = useMutation(api.teams.buzz);
+  const command = useMutation(api.participants.command);
   usePresence(api.presence, roomId, team);
 
   const buzz = useCallback(
-    (windowId: string): Promise<Ack> => toAck(buzzMutation({ roomId: id, token, actionId: actionId(), windowId })),
-    [buzzMutation, id, token],
+    (windowId: string): Promise<Ack> => toAck(command({ roomId: id, token, actionId: actionId(), command: { type: "buzz", windowId } })),
+    [command, id, token],
   );
   return { result, online: useOnline(), buzz };
 }

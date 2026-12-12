@@ -11,8 +11,11 @@ import { ErrorCode, fail } from "./model/errors";
  */
 export const presence = new Presence(components.presence);
 
-/** Presence user IDs: one per team phone, plus the TV. */
-const PRESENCE_USERS = new Set(["A", "B", "display"]);
+/**
+ * Presence user IDs: "display" for the TV, a seat ID for seat-game phones, a
+ * participant ID for player-game phones. Checked for shape only (see below).
+ */
+const PRESENCE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 // The three functions below are the API `usePresence` expects.
 
@@ -22,7 +25,7 @@ export const heartbeat = mutation({
     // Presence only lights the "connected" dots on the host console, so it
     // trusts the device to say which seat it is. Anything that changes the
     // game checks the team token instead.
-    if (!PRESENCE_USERS.has(userId)) fail(ErrorCode.invalidInput, "Unknown presence user.");
+    if (!PRESENCE_ID.test(userId)) fail(ErrorCode.invalidInput, "Unknown presence user.");
     const id = ctx.db.normalizeId("rooms", roomId);
     if (!id || !(await ctx.db.get(id))) fail(ErrorCode.roomNotFound, "Room not found.");
     return await presence.heartbeat(ctx, roomId, userId, sessionId, interval);

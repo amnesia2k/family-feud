@@ -3,6 +3,7 @@ import type { PublicView } from "../src/games/survey-says/views.ts";
 import { STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { sha256Hex } from "./model/tokens";
 import { asHost, newBackend } from "./test.setup";
 
 const ACTION = (n: number) => `action-${String(n).padStart(4, "0")}`;
@@ -20,8 +21,8 @@ async function roomWithTwoTeams() {
   const t = newBackend();
   const host = asHost(t);
   const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
-  const a = await t.mutation(api.teams.claim, { code, name: "Lions" });
-  const b = await t.mutation(api.teams.claim, { code, name: "Tigers" });
+  const a = await t.mutation(api.participants.join, { code, name: "Lions" });
+  const b = await t.mutation(api.participants.join, { code, name: "Tigers" });
   if (!a.ok || !b.ok) throw new Error("claim failed");
   return { t, host, roomId, code, a, b };
 }
@@ -64,7 +65,7 @@ describe("rooms", () => {
     expect(secret).toBeTruthy();
 
     const board = await t.query(api.rooms.displayRoom, { roomId });
-    const phone = await t.query(api.teams.view, { roomId, token: a.token });
+    const phone = await t.query(api.participants.view, { roomId, token: a.token });
     const views: (PublicView | null)[] = [board.status === "ok" ? board.view : null, phone.status === "ok" ? phone.view : null];
     for (const view of views) {
       expect(view).not.toBeNull();
@@ -77,21 +78,39 @@ describe("rooms", () => {
 describe("teams", () => {
   test("two phones fill the slots and a third is turned away", async () => {
     const { t, code, a, b } = await roomWithTwoTeams();
-    expect([a.team, b.team]).toEqual(["A", "B"]);
-    const third = await t.mutation(api.teams.claim, { code, name: "Bears" });
+    expect([a.you.seat, b.you.seat]).toEqual(["A", "B"]);
+    const third = await t.mutation(api.participants.join, { code, name: "Bears" });
     expect(third).toMatchObject({ ok: false, code: "full" });
   });
 
   test("a phone that already holds a slot keeps it", async () => {
     const { t, code, a } = await roomWithTwoTeams();
-    const again = await t.mutation(api.teams.claim, { code, name: "Whatever", token: a.token });
-    expect(again).toMatchObject({ ok: true, team: "A", token: a.token });
+    const again = await t.mutation(api.participants.join, { code, name: "Whatever", token: a.token });
+    expect(again).toMatchObject({ ok: true, token: a.token, you: { seat: "A" } });
+  });
+
+  test("a phone that joined before participants existed keeps working until its seat is released", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
+    const fresh = await t.mutation(api.participants.join, { code, name: "Lions" });
+    if (!fresh.ok) throw new Error("claim failed");
+    // Swap the new row for a pre-M3 teamSessions row holding the same token.
+    const legacyToken = "legacy-token-legacy-token-legacy-token";
+    await t.run(async (ctx) => {
+      const rows = await ctx.db.query("participants").collect();
+      for (const r of rows) await ctx.db.delete(r._id);
+      await ctx.db.insert("teamSessions", { roomId, team: "A", tokenHash: await sha256Hex(legacyToken), createdAt: 0 });
+    });
+    expect(await t.query(api.participants.view, { roomId, token: legacyToken })).toMatchObject({ status: "ok", you: { seat: "A" } });
+    await host.mutation(api.participants.release, { roomId, seat: "A" });
+    expect(await t.query(api.participants.view, { roomId, token: legacyToken })).toEqual({ status: "revoked" });
   });
 
   test("releasing a slot revokes that phone at once", async () => {
     const { t, host, roomId, a } = await roomWithTwoTeams();
-    await host.mutation(api.rooms.releaseTeam, { roomId, team: "A" });
-    expect(await t.query(api.teams.view, { roomId, token: a.token })).toEqual({ status: "revoked" });
+    await host.mutation(api.participants.release, { roomId, seat: "A" });
+    expect(await t.query(api.participants.view, { roomId, token: a.token })).toEqual({ status: "revoked" });
   });
 
   test("a retried buzz with the same action ID is applied once", async () => {
@@ -103,8 +122,8 @@ describe("teams", () => {
     s = (await stateOf(host, roomId));
     const windowId = s.round!.faceoff.windowId;
 
-    const first = await t.mutation(api.teams.buzz, { roomId, token: a.token, actionId: ACTION(3), windowId });
-    const retry = await t.mutation(api.teams.buzz, { roomId, token: a.token, actionId: ACTION(3), windowId });
+    const first = await t.mutation(api.participants.command, { roomId, token: a.token, actionId: ACTION(3), command: { type: "buzz", windowId: windowId } });
+    const retry = await t.mutation(api.participants.command, { roomId, token: a.token, actionId: ACTION(3), command: { type: "buzz", windowId: windowId } });
     expect(first.ok).toBe(true);
     expect(retry).toMatchObject({ ok: true, revision: first.revision, duplicateAction: true });
   });
@@ -113,19 +132,19 @@ describe("teams", () => {
     const t = newBackend();
     const host = asHost(t);
     const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
-    const a = await t.mutation(api.teams.claim, { code, name: "Lions", avatar: "lion" });
+    const a = await t.mutation(api.participants.join, { code, name: "Lions", avatar: "lion" });
     if (!a.ok) throw new Error("claim failed");
-    expect(await t.mutation(api.teams.claim, { code, name: "Copycats", avatar: "lion" })).toMatchObject({ ok: false, code: "avatarTaken" });
+    expect(await t.mutation(api.participants.join, { code, name: "Copycats", avatar: "lion" })).toMatchObject({ ok: false, code: "avatarTaken" });
 
-    expect(await t.mutation(api.teams.setAvatar, { roomId, token: a.token, avatar: "rocket" })).toMatchObject({ ok: true });
-    const info = await t.query(api.teams.joinInfo, { code });
-    expect(info?.teams.A.avatar).toBe("rocket");
-    expect(await t.mutation(api.teams.setAvatar, { roomId, token: "not-a-real-token", avatar: "fox" })).toMatchObject({ ok: false, code: "forbidden" });
+    expect(await t.mutation(api.participants.setAvatar, { roomId, token: a.token, avatar: "rocket" })).toMatchObject({ ok: true });
+    const info = await t.query(api.participants.joinInfo, { code });
+    expect(info?.seats?.find((s) => s.id === "A")?.avatar).toBe("rocket");
+    expect(await t.mutation(api.participants.setAvatar, { roomId, token: "not-a-real-token", avatar: "fox" })).toMatchObject({ ok: false, code: "forbidden" });
   });
 
   test("a stolen-looking token can't buzz", async () => {
     const { t, roomId } = await roomWithTwoTeams();
-    const ack = await t.mutation(api.teams.buzz, { roomId, token: "not-a-real-token", actionId: ACTION(9), windowId: "w" });
+    const ack = await t.mutation(api.participants.command, { roomId, token: "not-a-real-token", actionId: ACTION(9), command: { type: "buzz", windowId: "w" } });
     expect(ack).toMatchObject({ ok: false, code: "forbidden" });
   });
 });

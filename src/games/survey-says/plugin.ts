@@ -62,6 +62,22 @@ export const surveySays: GamePlugin<GameState, Command, SurveySaysSettings, Pack
   hostCommand: hostCommandSchema,
   playerCommand: teamCommandSchema,
 
+  join: {
+    mode: "seats",
+    seats: (state) =>
+      (["A", "B"] as const).map((t) => ({
+        id: t,
+        name: state.teams[t].name,
+        claimed: state.teams[t].claimed,
+        named: state.teams[t].named !== false,
+        avatar: state.teams[t].avatar ?? null,
+      })),
+    open: (state) => state.stage === "lobby",
+    claim: (seat, name, avatar) => ({ type: "claimTeam", team: seat as TeamId, name, avatar }),
+    release: (seat) => ({ type: "releaseTeam", team: seat as TeamId }),
+  },
+  setAvatar: (player, avatar) => ({ type: "setAvatar", team: player.seat as TeamId, avatar }),
+
   checkStart(settings: { rules: GameRules }, pack) {
     if (!pack) return "Pick a question pack.";
     if (!isPlayable(pack)) return "That pack has validation errors. Fix them in the editor first.";
@@ -86,7 +102,7 @@ export const surveySays: GamePlugin<GameState, Command, SurveySaysSettings, Pack
 
   hostView: (state, online) => hostView(state, presenceOf(online)),
   displayView: (state, online) => publicView(state, presenceOf(online)),
-  playerView: (state, online, seat) => (seat === "A" || seat === "B" ? teamView(state, presenceOf(online), seat as TeamId) : publicView(state, presenceOf(online))),
+  playerView: (state, online, { seat }) => (seat === "A" || seat === "B" ? teamView(state, presenceOf(online), seat) : publicView(state, presenceOf(online))),
 
   summary: (state) => ({
     ...phaseOf(state.stage),

@@ -8,7 +8,7 @@ import { loadGamePack } from "./model/packs";
 import { getOwnedRoom, getRoom, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
 import { newRoomCode } from "./model/tokens";
 import { currentUser, ensureUser } from "./model/users";
-import { actionIdArg, isValidActionId, teamArg } from "./model/validators";
+import { actionIdArg, isValidActionId } from "./model/validators";
 import { roomLook } from "./model/look";
 
 // Rooms for every game. Nothing here names a game: each room's plugin
@@ -127,23 +127,6 @@ export const command = mutation({
     const parsed = roomGame(room).hostCommand.safeParse(command);
     if (!parsed.success) return { ok: false, error: "Unknown or invalid command.", code: "invalid" };
     return runCommand(ctx, room, { role: "host" }, parsed.data, { actionId: `h:${actionId}`, stageId });
-  },
-});
-
-/** Free a team slot (lost or swapped phone). That phone's token stops working at once. */
-export const releaseTeam = mutation({
-  args: { roomId: v.id("rooms"), team: teamArg },
-  handler: async (ctx, { roomId, team }): Promise<Ack> => {
-    const { room } = await getOwnedRoom(ctx, roomId);
-    const ack = await runCommand(ctx, room, { role: "system" }, { type: "releaseTeam", team });
-    if (ack.ok) {
-      const sessions = await ctx.db
-        .query("teamSessions")
-        .withIndex("by_room_and_team", (q) => q.eq("roomId", roomId).eq("team", team))
-        .collect();
-      for (const s of sessions) await ctx.db.delete(s._id);
-    }
-    return ack;
   },
 });
 

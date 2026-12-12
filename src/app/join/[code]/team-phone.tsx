@@ -16,6 +16,7 @@ import { TEAM_SLOT, otherTeam, teamStyle } from "@/components/ui/team-slot.ts";
 import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
+import { teamJoinInfo } from "@/features/game/team-join-info.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
 import type { TeamId } from "@/games/survey-says/types.ts";
 import { api } from "../../../../convex/_generated/api";
@@ -31,9 +32,10 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   const { code } = use(params);
   const pass = useTeamPass(code);
   // Live: the slot list updates the moment the other team joins or leaves.
-  const info = useQuery(api.teams.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
+  const raw = useQuery(api.participants.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
+  const info = raw ? teamJoinInfo(raw) : raw;
   useApplyLook(info?.look);
-  const claimSlot = useMutation(api.teams.claim);
+  const joinRoom = useMutation(api.participants.join);
   const [claiming, setClaiming] = useState<TeamId | "new" | null>(null);
   // A team name typed on /join arrives as ?team=…; join with it straight away.
   const preset = (useSearchParams().get("team") ?? "").trim().slice(0, TEAM_NAME_MAX);
@@ -49,7 +51,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
     const name = "name" in body ? body.name : info?.teams[body.team].name;
     const id = notify.loading("Joining the game…");
     try {
-      const r = await claimSlot({ code, ...body });
+      const r = await joinRoom({ code, ...("team" in body ? { seat: body.team } : body) });
       if (!r.ok) {
         notify.error(r.error, { id });
         return;
@@ -74,7 +76,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
   useEffect(() => {
     if (!info || info.yourTeam || pass || !preset || autoJoined.current) return;
     const free = (["A", "B"] as const).filter((t) => !info.teams[t].claimed);
-    if (!free.some((t) => !info.teams[t].named) && !(info.stage === "lobby" && free.length > 0)) return;
+    if (!free.some((t) => !info.teams[t].named) && !(info.lobby && free.length > 0)) return;
     autoJoined.current = true;
     void requestJoin({ name: preset });
   });
@@ -116,7 +118,7 @@ export default function TeamPhone({ params }: { params: Promise<{ code: string }
 
   const free = (["A", "B"] as const).filter((t) => !info.teams[t].claimed);
   const rejoin = free.filter((t) => info.teams[t].named);
-  const lobby = info.stage === "lobby";
+  const lobby = info.lobby;
   const canCreate = free.some((t) => !info.teams[t].named) || (lobby && free.length > 0);
   const joined = (["A", "B"] as const).filter((t) => info.teams[t].claimed && info.teams[t].named);
   // The slot a new team lands in (claim's order), so the picker wears its
@@ -253,7 +255,7 @@ function ReleasedNotice({ team, children }: { team?: TeamId; children?: ReactNod
 function TeamBuzzer({ roomId, token, team }: { roomId: string; token: string; team: TeamId }) {
   const { result, online, buzz: sendBuzz } = useTeamRoom(roomId, token, team);
   const [pending, setPending] = useState(false);
-  const saveAvatar = useMutation(api.teams.setAvatar);
+  const saveAvatar = useMutation(api.participants.setAvatar);
 
   if (result?.status === "revoked" || result?.status === "notFound") {
     // The join info query flips to the Rejoin screen a moment later.
