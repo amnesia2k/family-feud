@@ -13,12 +13,11 @@ export const SITE_KEYWORDS = [
   "party games",
   "wedding games",
   "office party games",
-  "Family Feud",
-  "Family Feud game",
-  "Family Feud online",
-  "Family Feud maker",
-  "play Family Feud with friends",
-  "Family Feud game night",
+  "Survey Says",
+  "survey game online",
+  "survey game maker",
+  "play a survey game with friends",
+  "survey game night",
   "phone buzzer game",
   "survey says game",
   "party game",
@@ -53,7 +52,7 @@ export const SHARE_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Family Feud: host a survey showdown with phone buzzers and a big-screen board",
+  alt: "Survey Says: host a survey showdown with phone buzzers and a big-screen board",
 };
 
 /** Open Graph + Twitter tags for an indexable page. */

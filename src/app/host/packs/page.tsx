@@ -14,7 +14,7 @@ import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { extractJsonObject } from "@/shared/ai-prompt.ts";
 import { api } from "../../../../convex/_generated/api";
-import { AiPackHelper } from "./ai-pack-helper.tsx";
+import { AiPackHelper } from "@/features/packs/ai-pack-helper.tsx";
 
 export default function PacksPage() {
   const router = useRouter();

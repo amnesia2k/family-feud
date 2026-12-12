@@ -1,6 +1,6 @@
-# Family Feud
+# PartyDeck
 
-A host-led survey showdown for in-person game nights. A moderator runs the game from a phone. Each of two teams uses one phone as a buzzer, and a laptop on a projector shows the public board.
+Party games for in-person game nights. The live game is **Survey Says**, a host-led survey showdown. A moderator runs the game from a phone. Each of two teams uses one phone as a buzzer, and a laptop on a projector shows the public board.
 
 - **Moderator:** `/host` on a phone. Create a room, judge answers, and run Fast Money.
 - **Teams:** scan the QR code on the board, or open `/join` and type the code.
