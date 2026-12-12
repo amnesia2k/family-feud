@@ -195,6 +195,17 @@ describe("AI-written pack import", () => {
     assert.match(buildAiPackPrompt(), /\[WRITE YOUR TOPICS HERE\]/);
   });
 
+  it("the prompt asks for 10 main questions whose answers total exactly 100, and its example does", () => {
+    const p = buildAiPackPrompt({ topics: "x" });
+    assert.equal(AI_PACK_SIZES.main, 10);
+    assert.match(p, /"main" \(required\) has exactly 10 questions/);
+    assert.match(p, /add up to exactly 100/);
+    const example = JSON.parse(p.slice(p.indexOf("\n{"))) as typeof AI_PACK_EXAMPLE;
+    for (const q of [...example.main, ...example.suddenDeath, ...example.fastMoney]) {
+      assert.equal(q.answers.reduce((sum, a) => sum + a.points, 0), 100, q.prompt);
+    }
+  });
+
   it("the prompt allows 3 to 8 answers and its example shows 8 per question", () => {
     const p = buildAiPackPrompt({ topics: "x" });
     assert.match(p, /has 3 to 8 answers/);

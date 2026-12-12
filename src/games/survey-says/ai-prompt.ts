@@ -5,10 +5,14 @@ import { SECTION_REQUIREMENTS } from "./pack.ts";
 // chat assistant. Every rule it states mirrors a check in validatePack, so a
 // reply that follows it imports as a playable pack.
 
+/** Main questions the prompt asks for (a host decision: a full pack is ten). */
+const AI_MAIN_QUESTIONS = 10;
+
 /** Section sizes the prompt asks for. Main and Fast Money are fixed by the rules. */
 export const AI_PACK_SIZES = {
-  // Enough for every preset (the longest plays 5 rounds); extras go unused.
-  main: Math.max(...RULE_PRESETS.map((p) => p.rules.multipliers.length)),
+  // Ten, so one pack covers every preset (the longest plays 5 rounds) with
+  // spares to swap in or play again; extras go unused. Never below the longest preset.
+  main: Math.max(AI_MAIN_QUESTIONS, ...RULE_PRESETS.map((p) => p.rules.multipliers.length)),
   suddenDeath: 3,
   fastMoney: SECTION_REQUIREMENTS.fastMoney.min,
 } as const;
@@ -22,7 +26,7 @@ export const AI_PACK_EXAMPLE = {
     {
       prompt: "Name something people put on toast.",
       answers: [
-        { label: "Butter", points: 34, aliases: ["margarine"] },
+        { label: "Butter", points: 37, aliases: ["margarine"] },
         { label: "Jam", points: 22, aliases: ["jelly", "preserves"] },
         { label: "Peanut butter", points: 13, aliases: ["pb"] },
         { label: "Avocado", points: 9, aliases: ["guacamole"] },
@@ -37,7 +41,7 @@ export const AI_PACK_EXAMPLE = {
     {
       prompt: "Name a breakfast drink.",
       answers: [
-        { label: "Coffee", points: 46, aliases: ["espresso", "latte"] },
+        { label: "Coffee", points: 48, aliases: ["espresso", "latte"] },
         { label: "Orange juice", points: 22, aliases: ["oj", "juice"] },
         { label: "Tea", points: 12, aliases: [] },
         { label: "Milk", points: 7, aliases: [] },
@@ -52,7 +56,7 @@ export const AI_PACK_EXAMPLE = {
     {
       prompt: "Name a breakfast cereal.",
       answers: [
-        { label: "Corn flakes", points: 28, aliases: ["cornflakes"] },
+        { label: "Corn flakes", points: 36, aliases: ["cornflakes"] },
         { label: "Cheerios", points: 19, aliases: [] },
         { label: "Granola", points: 13, aliases: ["muesli"] },
         { label: "Frosted flakes", points: 11, aliases: ["frosties"] },
@@ -129,7 +133,7 @@ Follow these rules exactly. The game app checks them, and the pack can't be play
 2. "main" (required) has exactly ${main} questions.
 3. ${sdRule}
 4. ${fmRule}
-5. "points" is a whole number: how many of the ${RULES.surveySize} people gave that answer. Every answer gets at least 1 point. A question's answers add up to ${RULES.surveySize} or less (usually 90 to ${RULES.surveySize}).
+5. "points" is a whole number: how many of the ${RULES.surveySize} people gave that answer. Every answer gets at least 1 point. In every question, the answers' points add up to exactly ${RULES.surveySize}: not ${RULES.surveySize - 1}, not ${RULES.surveySize + 1}. Check the sum for each question before you reply.
 6. List answers from most to least popular. In every question, the top answer has more points than the second, with no tie for first place.
 7. Answer labels are short (1 to 3 words), the way they'd appear on a game board.
 8. "aliases" lists 0 to 4 other ways a player might say the same answer, such as synonyms, brand names, or slang. You can skip plurals, capital letters, and words like "a" or "the" because the app already ignores them. Within one question, an alias must not repeat another answer's label or alias.

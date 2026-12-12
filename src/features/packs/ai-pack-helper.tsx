@@ -94,7 +94,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
           </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="label">
-              Optional rounds <span className="font-normal text-muted">(the 4 main rounds are always included)</span>
+              Optional rounds <span className="font-normal text-muted">(10 main questions are always included)</span>
             </legend>
             <label className="flex min-h-11 items-start gap-3">
               <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
