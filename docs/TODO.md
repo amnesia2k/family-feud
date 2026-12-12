@@ -78,9 +78,11 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [ ] Phase 1: remaining `ui/` pieces (dialog and select moved into `ui/`, avatar picker, QR card, leaderboard row, podium, reveal tile, buzzer, game card, phase transition, celebration)
 - [ ] Phase 1: move existing screens onto `ui/` components (buttons, chips, team colours)
 - [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
-- [ ] Phase 3: host console and planning area
+- [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), question packs list and settings restyled (profile card, section sub-nav)
+- [ ] Phase 3: host console, pack editor
 - [x] Phase 4 (part): new home page (illustrated TV + phones hero, join-code box, games deck, how it works, FAQ), PartyDeck logo and site name
-- [ ] Phase 4: how-to-play and auth pages on the new public layout; rename the remaining "Family Feud" copy to Survey Says
+- [x] Phase 4 (part): split-screen auth pages (illustration left, form right)
+- [ ] Phase 4: how-to-play on the new public layout; rename the remaining "Family Feud" copy to Survey Says
 - [ ] Phase 5: polish and audit (axe, contrast, reduced motion, Lighthouse, real-party playtest)
 
 ## M3. Platform layer
