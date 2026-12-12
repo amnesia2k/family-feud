@@ -7,7 +7,7 @@ import { AppToaster } from "@/components/toast.tsx";
 import { ConvexClientProvider } from "@/features/auth/convex-client-provider.tsx";
 import { ModeSync } from "@/features/theme/mode-sync.tsx";
 import { ThemeScript } from "@/features/theme/theme-script.tsx";
-import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // The host picks a heading face and a text face (src/shared/look.ts). Only the
@@ -38,13 +38,11 @@ export const metadata: Metadata = {
     locale: "en_US",
     title: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
     description: SITE_DESCRIPTION,
-    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE_NAME}: Host a Game Night with Phone Buzzers`,
     description: SITE_DESCRIPTION,
-    images: [SHARE_IMAGE.url],
   },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false, email: false, address: false },

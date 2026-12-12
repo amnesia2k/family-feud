@@ -77,7 +77,8 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 1: `src/components/ui/` first set (button, chip, team badge + shapes, avatar, room code, score counter, timer ring, field, empty state) and the dev-only `/dev/components` gallery
 - [x] Phase 1: stage and phone `ui/` pieces (QR card, reveal tile, leaderboard row, podium, phase transition, celebration, buzzer, code tiles, phone shell), on `/dev/components`
 - [x] Phase 1: dialog and select moved into `ui/`; avatar picker (16 emoji avatars, `teams[].avatar` in the engine; picked on the join form, changeable in the phone lobby, shown on the TV, console and badges)
-- [x] New favicon, app icons and share card in the PartyDeck mark and Midnight & Mint colours
+- [x] New favicon and app icons in the PartyDeck mark and Midnight & Mint colours
+- [x] A share card per screen (`features/share-card`): PartyDeck for the platform, plus how-to-play, join, invite (with the room code), host, packs, Survey Says, the board and sign-in/up. Link-preview bots skip the host sign-in redirect so host links preview as themselves
 - [x] Phase 1: screens moved onto `ui/` components and the team palette (Team A slot 1, Team B slot 2 everywhere)
 - [x] Phase 2: TV stage (lobby with QR, flip board, phase cards, Fast Money, podium) and phone controller (join with code tiles, big buzzer, every state)
 - [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), packs list and settings restyled; sidebar says "Packs" (profile card, section sub-nav)
@@ -85,6 +86,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 4 (part): new home page (illustrated TV + phones hero, join-code box, games deck, how it works, FAQ), PartyDeck logo and site name
 - [x] Phase 4 (part): split-screen auth pages (illustration left, form right)
 - [x] Phase 4: how-to-play on the new public layout; "Family Feud" copy renamed to Survey Says
+- [x] `/how-to-play` is the platform overview (three screens, a night step by step, what you need, host tips); each game's rules open in a modal from its card or its setup screen (`#rules-<game id>` opens it from a link). A new game adds its rules in `features/how-to-play/game-rules*.ts(x)`
 - [x] Phase 5 (part): contrast audit of every token pair in both palettes, light and dark (brand shades adjusted to pass AA); reduced-motion hydration fixes; Midnight & Mint is the default look
 - [ ] Phase 5: axe and Lighthouse runs, real-party playtest
 
