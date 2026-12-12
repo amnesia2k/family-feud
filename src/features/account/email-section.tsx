@@ -5,6 +5,7 @@ import type { EmailAddressResource, UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
 import { useConfirm } from "@/components/confirm-dialog.tsx";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
+import { checkFilled } from "@/features/auth/form-checks.ts";
 import { withToast } from "./with-toast.ts";
 
 /**
@@ -50,6 +51,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
+    if (!checkFilled({ "an email address": newEmail })) return;
     const sent = await run(async () => sendCodeTo(await addEmail(newEmail.trim())), {
       loading: "Adding your email…",
       success: (address) => `Code sent to ${address.emailAddress}`,
@@ -60,7 +62,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
-    if (!pending) return;
+    if (!pending || !checkFilled({ "the code from your email": code })) return;
     const verified = await run(
       async () => {
         const address = await pending.attemptVerification({ code: code.trim() });
@@ -130,7 +132,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
       </ul>
 
       {pending ? (
-        <form onSubmit={verify} className="flex flex-col gap-3">
+        <form onSubmit={verify} className="flex flex-col gap-3" noValidate>
           <p className="text-muted">We sent a code to {pending.emailAddress}.</p>
           <div>
             <label className="label" htmlFor="email-code">
@@ -152,7 +154,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
           </div>
         </form>
       ) : (
-        <form onSubmit={add} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <form onSubmit={add} className="flex flex-col gap-2 sm:flex-row sm:items-end" noValidate>
           <div className="flex-1">
             <label className="label" htmlFor="new-email">
               Add an email

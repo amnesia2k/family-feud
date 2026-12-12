@@ -4,8 +4,8 @@ import { useReverification } from "@clerk/nextjs";
 import type { UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
-import { MIN_PASSWORD_LENGTH } from "@/features/auth/password-rules.ts";
-import { notify } from "@/components/toast.tsx";
+import { checkFilled, checkNewPassword } from "@/features/auth/form-checks.ts";
+import { PasswordStrength } from "@/features/auth/password-strength.tsx";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
 import { withToast } from "./with-toast.ts";
 
@@ -24,10 +24,8 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (next !== confirm) {
-      notify.error("The new passwords don't match");
-      return;
-    }
+    if (hasPassword && !checkFilled({ "your current password": current })) return;
+    if (!checkNewPassword(next, confirm)) return;
     setBusy(true);
     const done = await withToast(
       () => updatePassword({ newPassword: next, currentPassword: hasPassword ? current : undefined, signOutOfOtherSessions: signOutOthers }),
@@ -46,7 +44,7 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
   }
 
   return (
-    <form onSubmit={save} className="panel flex flex-col gap-4">
+    <form onSubmit={save} className="panel flex flex-col gap-4" noValidate>
       <div>
         <h2 className="panel-heading-sm">{hasPassword ? "Password" : "Set a password"}</h2>
         {!hasPassword && <p className="text-muted">You sign in with Google. Add a password to also sign in with your email or username.</p>}
@@ -70,7 +68,6 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
             value={next}
             onChange={(e) => setNext(e.target.value)}
             autoComplete="new-password"
-            minLength={MIN_PASSWORD_LENGTH}
             required
           />
         </div>
@@ -81,7 +78,7 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
           <PasswordInput id="confirm-new-password" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
         </div>
       </div>
-      <p className="-mt-2 text-sm text-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
+      <PasswordStrength password={next} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={signOutOthers} onChange={(e) => setSignOutOthers(e.target.checked)} />
         Sign out of every other device

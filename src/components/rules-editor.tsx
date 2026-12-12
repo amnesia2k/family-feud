@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { notify } from "@/components/toast.tsx";
 import { DEFAULT_RULES, ROUND_LIMITS, RULE_PRESETS, RULES, type GameRules, matchingPreset, multiplierList } from "@/shared/rules.ts";
+
+const TOO_MANY_TOAST = "rules-too-many";
 
 const MULTIPLIER_CHOICES = [1, 2, 3, 4, 5];
 
@@ -33,6 +36,18 @@ export function RulesEditor({
   const rounds = value.multipliers.length;
   const maxRounds = Math.min(ROUND_LIMITS.max, packQuestions ?? ROUND_LIMITS.max);
   const tooMany = packQuestions !== undefined && rounds > packQuestions;
+
+  // Warn once when the rules outgrow the pack; clear it when they fit again.
+  useEffect(() => {
+    if (!tooMany) {
+      notify.dismiss(TOO_MANY_TOAST);
+      return;
+    }
+    notify.warning(`These rules need ${rounds} main questions`, {
+      id: TOO_MANY_TOAST,
+      description: `The pack has ${packQuestions}. Play fewer rounds or add questions to the pack.`,
+    });
+  }, [tooMany, rounds, packQuestions]);
 
   const setRounds = (n: number) => {
     const next = Math.max(ROUND_LIMITS.min, Math.min(ROUND_LIMITS.max, n));
@@ -76,12 +91,6 @@ export function RulesEditor({
           {open ? "Hide details" : "Customize"}
         </button>
       </div>
-
-      {tooMany && (
-        <p className="alert-error text-sm">
-          These rules need {rounds} main questions, but the pack has {packQuestions}. Play fewer rounds or add questions to the pack.
-        </p>
-      )}
 
       {open && (
         <div className="flex flex-col gap-4 rounded-[12px] border border-line bg-canvas/60 p-3">

@@ -188,7 +188,6 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Buzzer({ roomId, token, team }: { roomId: string; token: string; team: TeamId }) {
   const { result, online, buzz: sendBuzz } = useTeamRoom(roomId, token, team);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   if (result?.status === "revoked" || result?.status === "notFound") {
     return (
@@ -212,8 +211,9 @@ function Buzzer({ roomId, token, team }: { roomId: string; token: string; team: 
     navigator.vibrate?.(60);
     const ack = await sendBuzz(buzzer.windowId);
     setPending(false);
-    setNotice(!ack.ok && ack.code !== "locked" ? (ack.error ?? "Buzz not accepted.") : null);
+    // "locked" just means another team got there first; the buzzer shows that.
+    if (!ack.ok && ack.code !== "locked") notify.warning(ack.error ?? "Buzz not accepted.", { id: "buzz" });
   }
 
-  return <BuzzerScreen view={view} team={team} online={online} pending={pending} notice={notice} onBuzz={buzz} />;
+  return <BuzzerScreen view={view} team={team} online={online} pending={pending} onBuzz={buzz} />;
 }

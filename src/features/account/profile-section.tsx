@@ -4,6 +4,7 @@ import { useReverification } from "@clerk/nextjs";
 import type { UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
+import { checkFilled } from "@/features/auth/form-checks.ts";
 import { withToast } from "./with-toast.ts";
 
 /** First name, last name and username. Convex picks the change up from Clerk's webhook. */
@@ -18,6 +19,7 @@ export function ProfileSection({ user, onNeedsReverification }: { user: UserReso
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!checkFilled({ "your first name": firstName, "your last name": lastName, "a username": username })) return;
     setBusy(true);
     await withToast(() => update({ firstName: firstName.trim(), lastName: lastName.trim(), username: username.trim() }), {
       loading: "Saving your profile…",
@@ -28,7 +30,7 @@ export function ProfileSection({ user, onNeedsReverification }: { user: UserReso
   }
 
   return (
-    <form onSubmit={save} className="panel flex flex-col gap-4">
+    <form onSubmit={save} className="panel flex flex-col gap-4" noValidate>
       <h2 className="panel-heading-sm">Profile</h2>
       <div className="auth-field-row">
         <div>

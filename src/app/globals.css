@@ -460,3 +460,21 @@ body {
   .loader-label::after { animation: none; content: "…"; }
 }
 @keyframes loader-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+
+/* ─── Password strength (src/features/auth/password-strength.tsx) ──────────── */
+.pw-strength { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; --pw: var(--color-line); }
+.pw-strength[data-level="1"] { --pw: var(--color-strike); }
+.pw-strength[data-level="2"] { --pw: var(--color-gold); }
+.pw-strength[data-level="3"] { --pw: var(--color-success); }
+.pw-meter { display: flex; align-items: center; gap: 10px; }
+.pw-bars { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pw-bars span { height: 6px; border-radius: 999px; background: var(--color-line); transition: background-color .25s ease, transform .25s ease; }
+.pw-bars span[data-on="true"] { background: var(--pw); }
+.pw-meter-label { min-width: 52px; text-align: right; font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--pw); }
+.pw-strength[data-level="2"] .pw-meter-label { color: var(--color-gold-ink); }
+.pw-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pw-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 7px; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-canvas); color: var(--color-muted); font-size: 13px; font-weight: 500; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+.pw-pill svg { width: 14px; height: 14px; }
+.pw-pill[data-met="true"] { border-color: #b7e2cd; background: #e9f7f0; color: var(--color-success); }
+@media (prefers-reduced-motion: reduce) { .pw-bars span, .pw-pill { transition: none; } }

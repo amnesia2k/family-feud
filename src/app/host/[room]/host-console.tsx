@@ -11,6 +11,7 @@ import { RulesEditor } from "@/components/rules-editor.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { notify } from "@/components/toast.tsx";
 import { secondsLeft, useServerClock } from "@/features/game/clock.ts";
+import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
 import { useHostRoom } from "@/features/game/use-host-room.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
 import { gameRules, roundCount } from "@/shared/engine.ts";
@@ -28,6 +29,7 @@ const noopSubscribe = () => () => {};
 export default function HostConsole({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
   const { result, online, send, release, serverNow } = useHostRoom(room);
+  useConnectionToast(online, "Reconnecting. Controls are paused.");
   const [busy, setBusy] = useState(false);
 
   if (!result) return <LoadingScreen label="Connecting to your room" />;
@@ -49,7 +51,6 @@ export default function HostConsole({ params }: { params: Promise<{ room: string
       <div className="mx-auto grid w-full max-w-[1280px] items-start gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <fieldset disabled={busy || !online} className="contents">
           <div className="flex min-w-0 flex-col gap-4">
-            {!online && <p className="alert-error order-[-2]">↻ Reconnecting. Controls are paused.</p>}
             <UndoBar s={s} run={run} />
             <StagePanel s={s} run={run} serverNow={serverNow} />
           </div>

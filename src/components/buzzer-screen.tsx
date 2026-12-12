@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { Confetti, countUp, gsap, MOTION_OK, SplitText, useGSAP } from "@/components/celebrate.tsx";
 import { TEAM_TEXT, TEAM_TINT, teamNumber } from "@/components/board.tsx";
 import { finalLeader } from "@/components/display-stage.tsx";
+import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
 import type { TeamId } from "@/shared/types.ts";
 import type { PublicTile, TeamView } from "@/shared/views.ts";
 
@@ -32,16 +33,15 @@ export function BuzzerScreen({
   team,
   online,
   pending,
-  notice,
   onBuzz,
 }: {
   view: TeamView;
   team: TeamId;
   online: boolean;
   pending: boolean;
-  notice?: string | null;
   onBuzz?: () => void;
 }) {
+  useConnectionToast(online, "Reconnecting to the game…");
   if (view.stage === "final") return <ResultScreen view={view} team={team} />;
 
   const look = buzzerLook(view, team, online, pending);
@@ -59,12 +59,6 @@ export function BuzzerScreen({
       <PhoneHeader view={view} team={team} />
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-3 py-4">
-        {!online && (
-          <p className="alert-error" role="status">
-            ↻ Reconnecting to the game…
-          </p>
-        )}
-
         {tiles && (
           <section className="phone-card flex flex-col gap-3">
             <h2 className="text-center font-display text-2xl leading-tight font-bold">{prompt}</h2>
@@ -120,7 +114,6 @@ export function BuzzerScreen({
           <p className="text-center text-sm font-medium text-muted" role="status" aria-live="polite">
             {look.status}
           </p>
-          {notice && <p className="text-center text-sm font-semibold text-strike">{notice}</p>}
         </div>
 
         {(["A", "B"] as const).map((t) => (
