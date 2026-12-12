@@ -79,7 +79,8 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [ ] Phase 1: move existing screens onto `ui/` components (buttons, chips, team colours)
 - [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
 - [ ] Phase 3: host console and planning area
-- [ ] Phase 4: public site and brand (name, logo, home, auth)
+- [x] Phase 4 (part): new home page (illustrated TV + phones hero, join-code box, games deck, how it works, FAQ), PartyDeck logo and site name
+- [ ] Phase 4: how-to-play and auth pages on the new public layout; rename the remaining "Family Feud" copy to Survey Says
 - [ ] Phase 5: polish and audit (axe, contrast, reduced motion, Lighthouse, real-party playtest)
 
 ## M3. Platform layer

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { UserMenu } from "@/features/auth/user-menu.tsx";
+import { PartyDeckLogo } from "@/features/marketing/partydeck-logo.tsx";
 import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 
 type NavItem = { href: string; label: string; icon: string; exact?: boolean; jump?: boolean };
@@ -52,8 +53,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="app-menu-btn" aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             <SiteIcon name="menu" />
           </button>
-          <Link href="/" className="app-brand">
-            Family Feud
+          <Link href="/" className="app-brand" aria-label="PartyDeck home">
+            <PartyDeckLogo />
           </Link>
           <ModeToggle />
           <UserMenu />

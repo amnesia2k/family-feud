@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 
 // One source for everything search engines and link previews read.
 
-export const SITE_NAME = "Family Feud";
+// PartyDeck is the working platform name and Survey Says the survey game (decisions U1, U2).
+export const SITE_NAME = "PartyDeck";
 
 export const SITE_DESCRIPTION =
-  "Host a Family Feud game night for free. Two teams buzz in from their phones, a moderator runs the rounds, and the survey board plays on your TV or projector. Write your own questions or use a ready-made pack.";
+  "Party games for weddings, birthdays and office parties. Put the board on the TV, every team buzzes in from their phone, and you run the show. Start with Survey Says, the survey showdown with Fast Money. Free, no app needed.";
 
 export const SITE_KEYWORDS = [
+  "PartyDeck",
+  "party games",
+  "wedding games",
+  "office party games",
   "Family Feud",
   "Family Feud game",
   "Family Feud online",

@@ -96,6 +96,11 @@
   --color-team-8-edge: #a3224f;
   --color-on-team-8: #ffffff;
 
+  /* Device bodies in illustrations (TV, phones): dark in both modes, like the real thing. */
+  --color-scene: #12322f;
+  --color-scene-screen: #0a201e;
+  --color-on-scene: #ffffff;
+
   /* Motion (creative plan › Motion; TS mirror in src/lib/motion.ts). */
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-flip: cubic-bezier(0.65, 0, 0.35, 1);
@@ -160,6 +165,8 @@
 
 /* Midnight & Mint, light: a party just getting started. */
 :root[data-palette="midnight"] {
+  --color-scene: #221a40;
+  --color-scene-screen: #120e22;
   --color-brand: #0fa97a;
   --color-brand-edge: #0b7a59;
   --color-brand-tint: #cff3e6;
@@ -752,3 +759,20 @@ body {
 .ui-spinner { width: 1em; height: 1em; flex-shrink: 0; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: ui-spin 0.7s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ui-spinner { animation-duration: 2s; } }
+
+/* ─── Public pages (src/features/marketing/) ─────────────────────────────── */
+/* The game-night table: a faint felt dot pattern on the canvas. */
+.felt-table { background-color: var(--color-canvas); background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 7%, transparent) 1px, transparent 1.4px); background-size: 22px 22px; }
+.hero-highlight { position: relative; display: inline-block; color: var(--color-on-brand); z-index: 0; padding: 0 .12em; }
+.hero-highlight::before { content: ""; position: absolute; inset: .12em -.02em .02em; z-index: -1; border-radius: .18em; background: var(--color-brand); box-shadow: 0 .07em 0 var(--color-brand-edge); transform: rotate(-2deg); }
+.hero-float { animation: hero-float 6s ease-in-out infinite; }
+@keyframes hero-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-12px) rotate(8deg); } }
+.deck-card { transform: rotate(var(--tilt, 0deg)); transition: transform var(--duration-pop) var(--ease-pop), box-shadow var(--duration-quick); }
+a:hover > .deck-card, a:focus-visible > .deck-card, .deck-card:hover { transform: rotate(0deg) translateY(-8px); }
+.marquee-track { animation: marquee 32s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-float, .marquee-track { animation: none; }
+  .deck-card { transform: none; }
+}
