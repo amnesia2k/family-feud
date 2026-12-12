@@ -1,25 +1,8 @@
 import Link from "next/link";
 import { Chip } from "@/components/ui/chip.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
-import { TEAM_STYLE, type TeamSlot } from "@/components/ui/team-palette.ts";
-
-interface GameCard {
-  name: string;
-  pitch: string;
-  players: string;
-  slot: TeamSlot;
-  /** Only live games link anywhere. */
-  href?: string;
-}
-
-/** Release 1 from docs/platform-plan.md: Survey Says is live, the rest are being built. */
-const GAMES: GameCard[] = [
-  { name: "Survey Says", pitch: "Two teams race to find the most popular answers. Fast Money decides it.", players: "2 teams · 4–40 guests", slot: 1, href: "/host" },
-  { name: "Quiz Race", pitch: "Everyone answers on their phone. Fastest right answers climb the board.", players: "Solo or teams · up to 100", slot: 2 },
-  { name: "Heads Up & Charades", pitch: "The word is on your phone. Your team shouts. The clock is ticking.", players: "2+ teams", slot: 6 },
-  { name: "Never Have I Ever", pitch: "Confess from your phone; the TV keeps the tally. Family-friendly packs too.", players: "Everyone at once", slot: 5 },
-  { name: "Pictionary", pitch: "Draw on your phone, the room guesses from the big screen.", players: "2+ teams", slot: 4 },
-];
+import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
+import { GAMES } from "@/features/games/catalog.ts";
 
 /** The games as a hand of cards: one to play tonight, more being dealt. */
 export function GameDeck() {
@@ -38,7 +21,8 @@ export function GameDeck() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
           {GAMES.map((game, i) => {
             const team = TEAM_STYLE[game.slot];
-            const live = Boolean(game.href);
+            // From the public page every live game goes through /host: sign in first, then the games.
+            const live = Boolean(game.setupHref);
             const card = (
               <article
                 className={`deck-card group relative flex h-full flex-col gap-3 overflow-hidden rounded-[var(--radius-sheet)] p-5 ${team.fill}`}
@@ -61,9 +45,9 @@ export function GameDeck() {
               </article>
             );
             return (
-              <li key={game.name}>
+              <li key={game.id}>
                 {live ? (
-                  <Link href={game.href!} className="block h-full rounded-[var(--radius-sheet)]" aria-label={`${game.name}: host a game`}>
+                  <Link href="/host" className="block h-full rounded-[var(--radius-sheet)]" aria-label={`${game.name}: host a game`}>
                     {card}
                   </Link>
                 ) : (

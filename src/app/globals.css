@@ -766,7 +766,10 @@ a:hover > .deck-card, a:focus-visible > .deck-card, .deck-card:hover { transform
 
 /* ─── Auth split screen (src/features/auth/auth-layout.tsx) ──────────────── */
 /* The forms keep their .auth-card markup; on the split screen they sit on the page, not in a card. */
-.auth-split-form .auth-card { max-width: none; padding: 0; background: transparent; box-shadow: none; gap: 20px; }
+.auth-split-form .auth-card { max-width: none; padding: 0; background: transparent; box-shadow: none; gap: 24px; }
+/* Sign-up's paired fields need room to breathe: a wider column than sign-in. */
+.auth-split-form:has(.auth-card-wide) { max-width: 40rem; }
+.auth-split-form .auth-field-row { gap: 20px 24px; }
 .auth-split-form .auth-card-head { align-items: flex-start; text-align: left; gap: 6px; }
 .auth-split-form .auth-card-head > svg { display: none; }
 .auth-split-form .auth-card-head h1 { font-size: clamp(2.2rem, 4vw, 2.8rem); color: var(--color-ink); letter-spacing: -0.02em; }

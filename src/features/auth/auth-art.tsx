@@ -15,7 +15,7 @@ const SCATTER: { shape: TeamShapeName; className: string }[] = [
  */
 export function AuthArt() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-md" aria-hidden="true">
+    <div className="relative mx-auto aspect-square w-full max-w-[18rem] xl:max-w-[20rem]" aria-hidden="true">
       {SCATTER.map((s) => (
         <TeamShape key={s.shape} shape={s.shape} className={`hero-float absolute ${s.className}`} />
       ))}

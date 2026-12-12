@@ -20,13 +20,13 @@ const PROMISES = ["Guests join with a QR code: no app, no sign-ups", "Run the wh
  */
 export function AuthLayout({ headline, tagline, children }: AuthLayoutProps) {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
       <aside className="relative hidden flex-col overflow-hidden bg-brand p-10 text-on-brand lg:flex xl:p-14">
         <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "radial-gradient(currentColor 1.2px, transparent 1.6px)", backgroundSize: "24px 24px" }} aria-hidden="true" />
         <Link href="/" className="relative w-fit rounded-xl" aria-label="PartyDeck home">
           <PartyDeckLogo className="[&_.fill-brand]:fill-paper [&_.fill-on-brand]:fill-brand" />
         </Link>
-        <div className="relative my-auto py-8">
+        <div className="relative my-auto py-6">
           <AuthArt />
         </div>
         <div className="relative max-w-lg">
@@ -52,7 +52,7 @@ export function AuthLayout({ headline, tagline, children }: AuthLayoutProps) {
           </Link>
           <ModeToggle />
         </div>
-        <div className="auth-split-form mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</div>
+        <div className="auth-split-form mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">{children}</div>
         <p className="text-center text-sm text-muted">
           Here to play, not host?{" "}
           <Link href="/join" className="font-semibold text-brand underline-offset-2 hover:underline">
