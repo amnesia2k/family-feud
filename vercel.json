@@ -3,5 +3,5 @@
   "framework": "nextjs",
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bunx convex deploy --cmd 'bun run build'",
-  "ignoreCommand": "[ \"$VERCEL_ENV\" != production ]"
+  "ignoreCommand": "sh scripts/vercel-ignore-build.sh"
 }

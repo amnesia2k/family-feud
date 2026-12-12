@@ -107,7 +107,8 @@ Project: https://vercel.com/amnesias-projects-0bc0eb05/party-game
 2. Build settings come from `vercel.json`: `bun install`, then
    `bunx convex deploy --cmd 'bun run build'` (pushes the Convex functions
    to prod, then builds Next.js against them). Preview builds are skipped
-   (`ignoreCommand`) until they get their own Convex deploy key.
+   (`ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which logs its
+   decision) until they get their own Convex deploy key.
 3. Environment variables, **Production** only
    (https://vercel.com/amnesias-projects-0bc0eb05/party-game/settings/environment-variables):
 
