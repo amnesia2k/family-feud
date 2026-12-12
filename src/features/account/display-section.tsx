@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import { useEffect, useRef } from "react";
 import { notify } from "@/components/toast.tsx";
 import { applyLook } from "@/features/theme/look.ts";
 import { setPreference, useMode, type ModePreference } from "@/features/theme/mode.ts";
@@ -33,6 +34,14 @@ export function DisplaySection() {
   const saveLook = useMutation(api.users.setLook);
   const { preference } = useMode();
   const look = me?.look ?? DEFAULT_LOOK;
+  const section = useRef<HTMLElement>(null);
+  const loaded = me !== undefined;
+
+  // "Display settings" in the sidebar links to #display, but the page renders
+  // after the browser's own jump, so scroll once the section is on screen.
+  useEffect(() => {
+    if (loaded && window.location.hash === "#display") section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loaded]);
 
   async function choose(change: Partial<Look>) {
     const next = { ...look, ...change };
@@ -50,7 +59,7 @@ export function DisplaySection() {
   const isDefault = look.headingFont === DEFAULT_LOOK.headingFont && look.textFont === DEFAULT_LOOK.textFont && look.palette === DEFAULT_LOOK.palette;
 
   return (
-    <section className="panel flex flex-col gap-6" aria-labelledby="display-heading">
+    <section ref={section} id="display" className="panel flex scroll-mt-24 flex-col gap-6" aria-labelledby="display-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="display-heading" className="panel-heading-sm">
