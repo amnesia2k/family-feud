@@ -14,8 +14,8 @@ leaves the app working.
 |---|---|---|
 | 1 | **Move Survey Says into `src/games/survey-says/`** | `git mv` of the engine, types, views, protocol, rules, pack code and starter pack. Platform-wide pieces (look, avatars, Ack) go to `src/platform/`. Imports follow; no behaviour change. |
 | 2 | **Game plugin contract + registry** | `src/platform/game-plugin.ts` types a game: create, apply, host/display/player views, timers, join mode. `src/games/registry.ts` lists plugins. Survey Says implements it. Convex `rooms` and timers dispatch through the registry, so no Convex function names a game. Rooms and packs get an optional `gameId` (missing means `survey-says`, so existing rows need no migration). |
-| 3 | **Generic participants and one join flow** | A `participants` table (hashed token, name, avatar, optional seat) replaces `teamSessions`. A game declares how phones join: claim a team seat (Survey Says) or join as a player (most other games). `/join/[code]` shows the right controller for the room's game. Presence uses participant IDs. A one-off internal mutation copies live `teamSessions` rows across, then the old table goes in a later deploy. |
-| 4 | **Shared shells** | Host console frame, player controller frame and display stage frame in `src/platform/shells/`, taken from the Survey Says screens. `/host/[room]`, `/display/[room]` and `/join/[code]` render the room's game inside them through a client registry. |
+| 3 | **Generic participants and one join flow** | A `participants` table (hashed token, name, avatar, optional seat) replaces `teamSessions`. A game declares how phones join: claim a team seat (Survey Says) or join as a player (most other games). `/join/[code]` shows the right controller for the room's game. Presence uses participant IDs. **Done:** no copy was needed; `teamSessions` stays read-only so phones that joined before the deploy keep working, and the table is dropped once those rooms age out. |
+| 4 | **Shared shells** | Host console frame, player controller frame and display stage frame in `src/platform/shells/`, taken from the Survey Says screens. `/host/[room]`, `/display/[room]` and `/join/[code]` render the room's game inside them through a client registry. **Done:** `host-shell`, `display-shell` and `player-shell` load the room and handle loading, no access and unknown codes; `src/games/client-registry.tsx` lazy-loads each game's `Host`, `Display` and `Player` screens (`src/games/<id>/screens/`). |
 | 5 | **Shared building blocks** | Deadline timers (engine helper + scheduler hook in the platform), a leaderboard helper, and packs filtered by `gameId`. |
 | 6 | **Events** | An `events` table; every room belongs to one. Creating a room with no event makes one ("Survey Says · 12 Dec"). Event screens come in M6. |
 | 7 | **Stub game: Quick Poll** (dev only) | The host asks a question with options, players vote from their phones before a deadline, the board reveals the tally. Uses player join, a timer, a hidden-until-reveal view and avatars, with its own engine and tests, and no Survey Says imports. Hidden in production until a real game replaces it. |
@@ -30,7 +30,8 @@ leaves the app working.
 - Hidden information is still filtered on the server, now per plugin view.
   Each game gets a test asserting what the board and phones must not see.
 - Data changes are additive (optional fields) unless a step says otherwise;
-  step 3's copy of `teamSessions` is the only migration.
+  dropping `teamSessions` later is the only destructive change, and it waits
+  for a go-ahead.
 
 ## Decided
 

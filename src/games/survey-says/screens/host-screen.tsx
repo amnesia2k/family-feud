@@ -1,8 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
-import { LoadingScreen } from "@/components/loading-screen.tsx";
-import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
+import { useState } from "react";
 import { useHostRoom } from "@/features/game/use-host-room.ts";
 import { UndoContext, UndoStrip } from "@/features/host-console/action-bar.tsx";
 import { BuzzCard } from "@/features/host-console/buzz-card.tsx";
@@ -11,26 +9,24 @@ import { ConsoleHeader } from "@/features/host-console/console-header.tsx";
 import type { Run } from "@/features/host-console/console-types.ts";
 import { GameOverDialog } from "@/features/host-console/final-panel.tsx";
 import { InviteCard } from "@/features/host-console/invite-card.tsx";
-import { NoAccess } from "@/features/host-console/no-access.tsx";
 import { showRejection } from "@/features/host-console/show-rejection.ts";
 import { StagePanel } from "@/features/host-console/stage-panel.tsx";
 import { TeamsCard } from "@/features/host-console/teams-card.tsx";
 import { ToolsPanel } from "@/features/host-console/tools-panel.tsx";
+import type { HostScreenProps } from "@/platform/shells/screens.ts";
 
 /**
  * The host console: the sticky header and scoreboard, the stage's cards with
  * its action bar pinned under the thumb, and the side column (buzzers, clock,
  * teams, invite, tools). On a phone the live buzz and clock cards sit above
- * the board; on a laptop they move to the right-hand column.
+ * the board; on a laptop they move to the right-hand column. The host shell
+ * has already loaded the room and checked it is this host's.
  */
-export default function HostConsole({ params }: { params: Promise<{ room: string }> }) {
-  const { room } = use(params);
+export default function SurveySaysHost({ room }: HostScreenProps) {
   const { result, online, send, release, serverNow } = useHostRoom(room);
-  useConnectionToast(online, "Reconnecting. Controls are paused.");
   const [busy, setBusy] = useState(false);
 
-  if (!result) return <LoadingScreen label="Connecting to your room" />;
-  if (result.status !== "ok") return <NoAccess status={result.status} room={room} />;
+  if (result?.status !== "ok") return null;
 
   const view = result.view;
   const s = view.state;
