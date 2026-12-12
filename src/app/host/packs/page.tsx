@@ -65,7 +65,7 @@ export default function PacksPage() {
     <AppShell>
       <PageTitle
         eyebrow="Survey Says"
-        title="Question packs"
+        title="Packs"
         subtitle="Your survey questions, saved to your account. A room keeps its own copy, so editing a pack never changes a game in progress."
       />
 

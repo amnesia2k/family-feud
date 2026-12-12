@@ -78,7 +78,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [ ] Phase 1: remaining `ui/` pieces (dialog and select moved into `ui/`, avatar picker, QR card, leaderboard row, podium, reveal tile, buzzer, game card, phase transition, celebration)
 - [ ] Phase 1: move existing screens onto `ui/` components (buttons, chips, team colours)
 - [ ] Phase 2: TV stage and phone controller (lobby, board, transitions, podium, join + avatars, sound)
-- [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), question packs list and settings restyled (profile card, section sub-nav)
+- [x] Phase 3 (part): new host sidebar, games home (`/host`: Survey Says card, rooms as cards, coming soon), Survey Says setup screen (`/host/games/survey-says`), packs list and settings restyled; sidebar says "Packs" (profile card, section sub-nav)
 - [ ] Phase 3: host console, pack editor
 - [x] Phase 4 (part): new home page (illustrated TV + phones hero, join-code box, games deck, how it works, FAQ), PartyDeck logo and site name
 - [x] Phase 4 (part): split-screen auth pages (illustration left, form right)
@@ -93,6 +93,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [ ] Game registry + typed plugin contract (`src/games/<id>`, `convex/games/<id>`)
 - [ ] Move Family Feud into `src/games/family-feud` as the first plugin
 - [ ] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId`
+- [ ] Packs page for every game (decided): one sidebar item "Packs" with a game tab row (`/host/packs?game=<id>`), shown only once a second game has packs; New/Import/AI helper act on the selected game; each game's pack schema and validator live with its engine; existing packs become `survey-says`. Build with Quiz Race
 - [ ] Stub second game proves no Feud code is copied
 
 ## M4. Release 1 games
