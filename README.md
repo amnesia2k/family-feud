@@ -63,6 +63,7 @@ Production is Vercel + Convex + Clerk at https://party-game.edumatrix.xyz. Every
 | Vercel (Production) | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_live_…` |
 | Vercel (Production) | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `…_SIGN_UP_URL`, `…_FALLBACK_REDIRECT_URL` (×2) | same values as `.env.example` |
 | Vercel (Production) | `SITE_URL`, `PUBLIC_URL` | `https://party-game.edumatrix.xyz` |
+| Vercel (Production) | `CLERK_DISABLE_AUTO_PROXY` | `1`: Clerk loads from its own domain, not `/__clerk` on ours (see docs/production-setup.md) |
 | Convex prod | `CLERK_JWT_ISSUER_DOMAIN` | `https://clerk.party-game.edumatrix.xyz` |
 | Convex prod | `CLERK_WEBHOOK_SECRET` | signing secret of the Clerk prod webhook to `https://silent-fly-992.convex.site/clerk-users-webhook` |
 
