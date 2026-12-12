@@ -11,6 +11,13 @@ export const metadata: Metadata = pageMeta({
   path: "/host",
 });
 
+// Host pages render only after Convex confirms the signed-in host (RequireHost),
+// so the prerendered shell is the "Loading…" gate and the page itself is
+// dropped from it. That is the intent: these pages are private and load live
+// data in the browser. Opting /host/* out of instant-navigation validation
+// here keeps it running for the public pages.
+export const instant = false;
+
 export default function HostLayout({ children }: { children: ReactNode }) {
   return <RequireHost>{children}</RequireHost>;
 }
