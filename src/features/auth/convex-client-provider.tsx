@@ -1,5 +1,7 @@
 "use client";
 
+// First, so it runs before any component (presence needs it on Wi-Fi test pages).
+import "@/lib/random-uuid-polyfill.ts";
 import { useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
