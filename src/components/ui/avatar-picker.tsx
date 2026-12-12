@@ -3,6 +3,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { AVATARS } from "@/platform/avatars.ts";
 import { TEAM_STYLE, type TeamSlot } from "./team-palette.ts";
+import { AvatarImage } from "./team-avatar.tsx";
 
 /** Columns in the grid, so arrow keys can move up and down a row. */
 const COLUMNS = 4;
@@ -72,9 +73,7 @@ export function AvatarPicker({ value, onChange, slot, taken = null, disabled = f
             } ${isTaken ? "opacity-35" : ""}`}
             style={{ boxShadow: `0 3px 0 ${picked ? style.edge : "var(--color-line)"}` }}
           >
-            <span aria-hidden="true" className={isTaken ? "grayscale" : undefined}>
-              {a.emoji}
-            </span>
+            <AvatarImage id={a.id} label="" className={isTaken ? "grayscale" : undefined} />
             {isTaken && <span aria-hidden="true" className="absolute inset-x-2 top-1/2 h-0.5 -rotate-45 rounded-full bg-muted" />}
           </button>
         );
