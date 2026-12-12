@@ -122,6 +122,14 @@ Project: https://vercel.com/amnesias-projects-0bc0eb05/party-game
    | `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | `/` |
    | `SITE_URL` | `https://party-game.edumatrix.xyz` |
    | `PUBLIC_URL` | `https://party-game.edumatrix.xyz` |
+   | `CLERK_DISABLE_AUTO_PROXY` | `1` |
+
+   **Why `CLERK_DISABLE_AUTO_PROXY`:** `@clerk/nextjs` 7.14+ routes Clerk
+   through `/__clerk` on the site when Vercel's production URL is a
+   `*.vercel.app` address (as it was before the domain was attached). On the
+   custom domain that path returns 404, the Clerk script never loads and
+   sign-in hangs ("Failed to load Clerk JS"). Clerk has its own verified
+   domain, `clerk.party-game.edumatrix.xyz`, so the proxy is turned off.
 
    `NEXT_PUBLIC_CONVEX_URL` is not set here: `convex deploy` provides it to
    the build. A change to any variable takes effect on the next deploy.
