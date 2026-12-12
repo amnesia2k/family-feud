@@ -218,7 +218,7 @@ Each phase ends with the build, lint and tests green. Each also gets a
 check on a real TV and a cheap Android phone before it counts as done.
 
 **Phase 0: decisions (done, see §3)** and a one-page creative plan
-(`docs/creative-plan.md`, per the playbook), with a mood board of the
+([creative-plan.md](creative-plan.md), per the playbook), with a mood board of the
 picked fonts and colours.
 
 **Phase 1: foundations.**
