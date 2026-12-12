@@ -1,8 +1,10 @@
 /**
- * The host password policy. It must match Clerk's settings (dashboard: User &
- * authentication > Password: minimum 8, upper, lower, number, special),
- * because Clerk enforces it on the server; we check first so hosts see the
- * rules as they type instead of learning them from an error.
+ * The host password policy. Clerk enforces only the 8-character minimum on
+ * the server (both instances): requiring upper, lower, number and special
+ * characters is a paid Clerk feature in production, so these screens are
+ * where the other four rules are enforced (decided 2026-12-12). Every form
+ * that sets a password must call `passwordProblem` before sending it. Keep
+ * MIN_PASSWORD_LENGTH equal to Clerk's minimum.
  */
 export const MIN_PASSWORD_LENGTH = 8;
 

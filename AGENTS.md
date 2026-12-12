@@ -20,11 +20,13 @@ the guide for the stack you are touching.
   Turbopack), Convex (data, server functions, realtime, scheduled functions),
   Clerk (host sign-in, **custom flows only**: no prebuilt Clerk UI components),
   Zod 4, Motion + GSAP, bun.
-- **Database / queue / hosting:** Convex (dev deployment `party-game`, EU West).
-  The Next.js app moves to Vercel (D3). Until then the live site is still the
-  old SQLite + Socket.IO build on the VPS; its code is gone from this repo and
-  its deploy (`.github/workflows/deploy.yml`, `deploy.sh`) is commented out
-  so a push to master deploys nothing.
+- **Database / queue / hosting:** Convex (project `party-game`: dev
+  `wonderful-eagle-251`, prod `silent-fly-992`). The Next.js app is on Vercel
+  (D3, project `party-game`) at https://party-game.edumatrix.xyz, connected to
+  GitHub: a push to `master` builds with `vercel.json`'s command, which deploys
+  the Convex functions to prod and then builds Next.js. PR previews are
+  skipped until they get their own Convex deploy key. Clerk production runs on
+  the same domain. The old VPS build stays up until the cut-over is rehearsed.
 - **Run:** `bun install`, `bun run dev` (`next dev`), `bunx convex dev`
   (Convex functions, in a second terminal), `bunx clerk@latest env pull` (Clerk dev keys into `.env.local`), `bun run lint`, `bun run type-check`,
   `bun run build`, `bun run test` (engine tests on `node --test`, Convex tests on Vitest + convex-test: `bun run test:convex`).
