@@ -12,6 +12,7 @@ import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as model_auth from "../model/auth.js";
 import type * as model_errors from "../model/errors.js";
+import type * as model_events from "../model/events.js";
 import type * as model_look from "../model/look.js";
 import type * as model_packs from "../model/packs.js";
 import type * as model_participants from "../model/participants.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "model/auth": typeof model_auth;
   "model/errors": typeof model_errors;
+  "model/events": typeof model_events;
   "model/look": typeof model_look;
   "model/packs": typeof model_packs;
   "model/participants": typeof model_participants;

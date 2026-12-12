@@ -35,12 +35,28 @@ export default defineSchema({
     gameId: v.optional(v.string()),
     /** The host who created the room. */
     ownerId: v.id("users"),
+    /** The event this game is part of. Missing on rooms made before events existed. */
+    eventId: v.optional(v.id("events")),
     state: v.any(),
     revision: v.number(),
     updatedAt: v.number(),
   })
     .index("by_code", ["code"])
-    .index("by_owner_and_updated", ["ownerId", "updatedAt"]),
+    .index("by_owner_and_updated", ["ownerId", "updatedAt"])
+    .index("by_event", ["eventId"]),
+
+  /**
+   * An occasion a host runs games at (a wedding, a birthday, Friday's office
+   * party). Every new room belongs to one; a room started on its own gets an
+   * event of its own. Event screens arrive in M6.
+   */
+  events: defineTable({
+    ownerId: v.id("users"),
+    name: v.string(),
+    createdAt: v.number(),
+    /** Last time a game was added, for "recent events" lists. */
+    updatedAt: v.number(),
+  }).index("by_owner_and_updated", ["ownerId", "updatedAt"]),
 
   /**
    * A phone in a room: a guest who joined with the room code. Only the

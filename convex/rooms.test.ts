@@ -175,3 +175,34 @@ describe("answer clock", () => {
     expect((await stateOf(host, roomId)).clock).toMatchObject({ deadline: null, expired: true });
   });
 });
+
+describe("events", () => {
+  test("a game started on its own gets an event named after the game and the host's day", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    // 23:30 UTC on 11 Dec is already 12 Dec in Lagos (UTC+1).
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 11, 23, 30) });
+    try {
+      const { eventId } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, timeZone: "Africa/Lagos" });
+      const event = await t.run((ctx) => ctx.db.get(eventId));
+      expect(event?.name).toBe("Survey Says · 12 Dec");
+      // An unknown zone falls back to UTC instead of failing the game.
+      const second = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, timeZone: "Not/AZone" });
+      expect((await t.run((ctx) => ctx.db.get(second.eventId)))?.name).toBe("Survey Says · 11 Dec");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("a game can join the host's own event, never someone else's", async () => {
+    const t = newBackend();
+    const host = asHost(t, "host-1");
+    const other = asHost(t, "host-2");
+    const first = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
+    const second = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, eventId: first.eventId });
+    expect(second.eventId).toBe(first.eventId);
+    const rooms = await t.run((ctx) => ctx.db.query("rooms").withIndex("by_event", (q) => q.eq("eventId", first.eventId)).collect());
+    expect(rooms).toHaveLength(2);
+    await expect(other.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, eventId: first.eventId })).rejects.toThrow("Event not found");
+  });
+});
