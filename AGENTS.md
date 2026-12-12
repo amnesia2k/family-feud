@@ -75,6 +75,12 @@ the guide for the stack you are touching.
     with `useApplyLook` (`src/features/theme/`), so the TV and guests' phones
     match. Light/dark is per device (`localStorage`, never the account):
     put `<ModeToggle />` on every new screen.
+  - **UI pieces come from `src/components/ui/`** (button, chip, team badge,
+    avatar, room code, score counter, timer ring, field, empty state): typed
+    variant maps, no cva. Teams use the 8-slot palette with a shape each
+    (`team-palette.ts`), never colour alone. Every new component goes on the
+    dev-only `/dev/components` gallery in the same change. Motion uses the
+    tokens in `globals.css` / `src/lib/motion.ts`.
   - **Game state is one document.** `rooms.state` holds the engine's
     `GameState` (`v.any()`); the pure engine owns and validates its shape.
   - **Old code** (`src/shared/`, `src/components/`, `src/lib/`)

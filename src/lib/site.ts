@@ -38,7 +38,10 @@ export const PUBLIC_ROUTES = [
 ] as const;
 
 /** Per-room and tooling routes that should never show up in search results. */
-export const PRIVATE_PREFIXES = ["/host/", "/join/", "/display/", "/fixtures", "/api/"];
+export const PRIVATE_PREFIXES = ["/host/", "/join/", "/display/", "/fixtures", "/dev/", "/api/"];
+
+/** Dev-only routes (/dev/*, /fixtures). Never served in production unless SHOW_DEV_ROUTES=1 on a preview deploy. */
+export const showDevRoutes = process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_ROUTES === "1";
 
 /** The generated share card (src/app/opengraph-image.tsx). */
 export const SHARE_IMAGE = {
