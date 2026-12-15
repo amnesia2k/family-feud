@@ -133,7 +133,7 @@ export function GamePiecesSection() {
 
 export function FormsSection() {
   const [rounds, setRounds] = useState<"3" | "4" | "5" | "6">("4");
-  const [confirm, confirmDialog] = useConfirm();
+  const [confirm, confirmDialog, choose] = useConfirm();
   const [answer, setAnswer] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [filterTab, setFilterTab] = useState("all");
@@ -145,6 +145,11 @@ export function FormsSection() {
         : { title: "Start the next round?", body: "The board clears and the face-off begins.", confirmLabel: "Start round", tone: "primary" },
     );
     setAnswer(ok ? "Confirmed" : "Cancelled");
+  }
+
+  async function askThree() {
+    const choice = await choose({ title: "Leave without saving?", body: "Your changes aren't saved yet.", confirmLabel: "Leave", alternateLabel: "Save draft", cancelLabel: "Keep editing" });
+    setAnswer({ confirm: "Left", alternate: "Saved draft", cancel: "Kept editing" }[choice]);
   }
 
   return (
@@ -181,6 +186,9 @@ export function FormsSection() {
             </Button>
             <Button variant="secondary" onClick={() => void ask("primary")}>
               Start round…
+            </Button>
+            <Button variant="secondary" onClick={() => void askThree()}>
+              Three choices…
             </Button>
           </div>
           {confirmDialog}

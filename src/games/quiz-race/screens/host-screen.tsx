@@ -12,7 +12,8 @@ import type { Ack } from "@/platform/ack.ts";
 import type { HostScreenProps } from "@/platform/shells/screens.ts";
 import type { HostCommand } from "../types.ts";
 import type { HostView } from "../views.ts";
-import { OptionMark, PlayerFace, QuizClock } from "./quiz-parts.tsx";
+import { HostReport } from "./host-report.tsx";
+import { OptionMark, PlayerFace, POINTS_BADGE, QuizClock, teamName } from "./quiz-parts.tsx";
 import { useQuizHost } from "./use-quiz.ts";
 
 const CARD = "flex flex-col gap-4 rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-4 sm:p-6";
@@ -80,6 +81,20 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
               <a href={`/display/${room}`} target="_blank" rel="noopener" className={buttonClass("accent", "lg", "w-full sm:w-auto sm:self-start")}>
                 <SiteIcon name="tv" /> Open TV board
               </a>
+              <GameOptions view={view} />
+              {view.pattern && (
+                <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-surface-tint p-3">
+                  <p className="font-display font-bold">2-Step Join is on</p>
+                  <p className="text-sm text-muted">Guests tap this pattern (it&apos;s on the TV) before they can play.</p>
+                  <ol className="flex gap-2" aria-label="Join pattern">
+                    {view.pattern.map((n, i) => (
+                      <li key={i}>
+                        <OptionMark index={n} />
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               <Button size="lg" disabled={view.players.length === 0} onClick={() => command({ type: "start" })}>
                 {view.players.length === 0 ? "Waiting for the first player" : `Start with ${view.players.length} player${view.players.length === 1 ? "" : "s"}`}
               </Button>
@@ -90,7 +105,9 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
             <section className={CARD} aria-label="Question">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
-                  {view.question.category && <span className="label">{view.question.category}</span>}
+                  {(view.question.category || POINTS_BADGE[view.question.points]) && (
+                    <span className="label">{[view.question.category, POINTS_BADGE[view.question.points]].filter(Boolean).join(" · ")}</span>
+                  )}
                   <h2 className="font-display text-2xl leading-tight font-bold text-balance">{view.question.prompt}</h2>
                 </div>
                 {view.stage === "question" && <QuizClock opensAt={view.opensAt} deadline={view.deadline} total={view.question.seconds} serverNow={serverNow} size="4rem" />}
@@ -102,12 +119,12 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
                     {view.answeredCount} of {view.players.length} answered. Only you see the answer and the counts until the reveal.
                   </p>
                   <Button size="lg" onClick={() => command({ type: "reveal" })}>
-                    Reveal now
+                    Skip to results
                   </Button>
                 </>
               ) : (
                 <Button size="lg" onClick={() => command({ type: "next" })}>
-                  {view.number >= view.total ? "Show final results" : "Show standings"}
+                  {view.number >= view.total ? "Show the podium" : "Show the scoreboard"}
                 </Button>
               )}
             </section>
@@ -115,8 +132,8 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
 
           {view.stage === "standings" && (
             <section className={CARD} aria-label="Standings">
-              <h2 className="font-display text-2xl font-bold">Standings after question {view.number}</h2>
-              <p className="text-muted">The board shows the top five. Move on when the room is ready.</p>
+              <h2 className="font-display text-2xl font-bold">Scoreboard after question {view.number}</h2>
+              <p className="text-muted">{view.mode === "teams" ? "The board shows every team." : "The board shows the top five."} Move on when the room is ready.</p>
               <Button size="lg" onClick={() => command({ type: "next" })}>
                 Question {view.number + 1} of {view.total}
               </Button>
@@ -126,15 +143,34 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
           {view.stage === "final" && (
             <section className={CARD} aria-label="Game over">
               <h2 className="font-display text-2xl font-bold">Game over</h2>
-              <p className="text-muted">The board shows the podium. {view.players[0] ? `${view.players[0].name} won with ${view.players[0].score} points.` : ""}</p>
+              <p className="text-muted">The board shows the podium. {winnerLine(view)}</p>
               <Link href="/host/games/quiz-race" className={buttonClass("primary", "lg")}>
                 <SiteIcon name="plus" /> New quiz
               </Link>
             </section>
           )}
+
+          {view.stage === "final" && view.report.length > 0 && <HostReport view={view} />}
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
+          {view.pending.length > 0 && (
+            <section className={CARD} aria-label="Still joining">
+              <h2 className="font-display text-xl font-bold">Still joining ({view.pending.length})</h2>
+              <p className="text-sm text-muted">These phones haven&apos;t tapped the 2-Step Join pattern yet. Remove anyone you don&apos;t know.</p>
+              <ul className="flex flex-col gap-2">
+                {view.pending.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3">
+                    <PlayerFace name={p.name} avatar={p.avatar} seed={p.id} className="h-8 w-8 text-xl" />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                    <Button variant="ghost" size="sm" onClick={() => run(remove(p.id))} aria-label={`Remove ${p.name}`}>
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className={CARD} aria-label="Players">
             <h2 className="font-display text-xl font-bold">Players ({view.players.length})</h2>
             {view.players.length === 0 ? (
@@ -148,6 +184,7 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{p.name}</span>
                       <span className="text-sm text-muted">
+                        {p.team !== null && `${teamName(p.team)} · `}
                         {p.score} pts · {p.online ? "online" : "offline"}
                         {view.stage === "question" && (p.answered ? " · answered" : "")}
                       </span>
@@ -174,24 +211,50 @@ export default function QuizRaceHost({ room }: HostScreenProps) {
 function stageTitle(view: HostView): string {
   if (view.stage === "lobby") return "Waiting for players";
   if (view.stage === "final") return "Game over";
-  if (view.stage === "standings") return "Standings";
+  if (view.stage === "standings") return "Scoreboard";
   return `Question ${view.number} of ${view.total}`;
 }
 
-/** The options with the answer marked, and how many picked each (live while the question is open). */
+function winnerLine(view: HostView): string {
+  if (view.mode === "teams") {
+    const top = view.teams[0];
+    return top && top.members > 0 ? `The ${teamName(top.team)} won with ${top.score} points.` : "";
+  }
+  const top = view.players[0];
+  return top ? `${top.name} won with ${top.score} points.` : "";
+}
+
+/** What the host chose at setup, so they can tell the room. */
+function GameOptions({ view }: { view: HostView }) {
+  const chips = [
+    view.mode === "teams" ? `Team mode · ${view.teams.length} teams` : "Classic: everyone for themselves",
+    view.pattern ? "2-Step Join" : null,
+  ].filter((c): c is string => !!c);
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Game options">
+      {chips.map((c) => (
+        <li key={c} className="rounded-full border-2 border-line px-3 py-1 text-sm font-semibold">
+          {c}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The options with every right answer marked, and how many picked each (live while the question is open). */
 function Options({ view }: { view: HostView }) {
   if (!view.question) return null;
   const counts = view.counts ?? view.liveCounts ?? [];
   return (
     <ol className="flex flex-col gap-2">
       {view.question.options.map((option, i) => {
-        const right = view.answerKey === i;
+        const right = view.answerKey?.includes(i) ?? false;
         return (
           <li key={i} className={`flex items-center gap-3 rounded-[var(--radius-control)] border-2 px-3 py-2 ${right ? "border-success bg-success/10" : "border-line"}`}>
             <OptionMark index={i} />
             <span className="min-w-0 flex-1 font-semibold break-words">
-              {option}
-              {right && <span className="ml-2 text-sm font-bold text-success">✓ answer</span>}
+              {option || (view.question?.optionImages[i] ? "Picture answer" : "")}
+              {right && <span className="ml-2 text-sm font-bold text-success">✓ right</span>}
             </span>
             <span className="shrink-0 font-display text-xl font-bold tabular-nums">{counts[i] ?? 0}</span>
           </li>

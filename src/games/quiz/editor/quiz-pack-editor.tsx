@@ -9,8 +9,9 @@ import { Button, buttonClass } from "@/components/ui/button.tsx";
 import { downloadPackJson } from "@/features/packs/export-pack.ts";
 import { IssueList } from "@/features/packs/issue-list.tsx";
 import { SaveBar } from "@/features/packs/save-bar.tsx";
+import { ImageField } from "@/features/media/image-field.tsx";
 import { usePackDraft } from "@/features/packs/use-pack-draft.ts";
-import { blankQuestion, isQuizPackPlayable, validateQuizPack } from "../pack.ts";
+import { blankQuestion, blankQuizPack, isQuizPackPlayable, validateQuizPack } from "../pack.ts";
 import { DESCRIPTION_MAX, MAX_QUESTIONS, NAME_MAX, type QuizPack, type QuizQuestion } from "../types.ts";
 import { QuizQuestionCard } from "./quiz-question-card.tsx";
 
@@ -19,7 +20,7 @@ import { QuizQuestionCard } from "./quiz-question-card.tsx";
  * Live Trivia later): details, the questions in play order, a sticky save bar.
  */
 export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
-  const { pack, builtIn, save, dirty, loadError, update, saveDraft, duplicate } = usePackDraft<QuizPack>(id, { gameId, isPlayable: isQuizPackPlayable });
+  const { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, duplicate, leaveDialog } = usePackDraft<QuizPack>(id, { gameId, isPlayable: isQuizPackPlayable, blank: blankQuizPack });
   const issues = useMemo(() => (pack ? validateQuizPack(pack) : []), [pack]);
   const errorCount = issues.filter((i) => i.level === "error").length;
 
@@ -50,6 +51,7 @@ export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
 
   return (
     <AppShell>
+      {leaveDialog}
       <header className="flex flex-col gap-3">
         <Link href="/host/packs" className="flex items-center gap-1.5 self-start font-display font-bold text-muted hover:text-brand">
           <SiteIcon name="back" className="h-4 w-4" /> All packs
@@ -57,7 +59,7 @@ export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
         <PageTitle
           eyebrow={builtIn ? "Built-in quiz pack" : "Quiz pack builder"}
           title={pack.name.trim() || "Untitled pack"}
-          subtitle={builtIn ? "Built-in packs are read-only." : "Write each question, give up to four options and mark the right one. Questions play in this order."}
+          subtitle={builtIn ? "Built-in packs are read-only." : "Write each question (multiple choice or true or false), mark the right answers, and add pictures if you like. Questions play in this order."}
           actions={
             <>
               <Button variant="secondary" size="sm" onClick={() => downloadPackJson(pack)} icon={<SiteIcon name="download" className="h-4 w-4" />}>
@@ -98,6 +100,12 @@ export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
             <input id="qdesc" className="input" value={pack.description} maxLength={DESCRIPTION_MAX} disabled={builtIn} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
           </div>
         </div>
+        <div className="flex flex-col gap-1">
+          <p className="label">
+            Cover picture <span className="font-normal text-muted">(optional, shown on the TV while guests join)</span>
+          </p>
+          <ImageField value={pack.cover} label="Cover picture" disabled={builtIn} onChange={(cover) => update((p) => ({ ...p, cover: cover ?? undefined }))} />
+        </div>
         <p className="text-sm text-muted">
           {pack.questions.length} of {MAX_QUESTIONS} questions
         </p>
@@ -136,7 +144,7 @@ export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
         </section>
       )}
 
-      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={saveDraft} />}
+      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={() => void saveDraft()} isNew={isNew} />}
     </AppShell>
   );
 }

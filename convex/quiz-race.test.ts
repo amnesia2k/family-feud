@@ -55,11 +55,11 @@ describe("quiz race on the platform", () => {
     await t.finishInProgressScheduledFunctions();
     const after = await t.query(api.rooms.displayRoom, { roomId });
     if (after.status !== "ok") throw new Error(after.status);
-    expect(after.view).toMatchObject({ stage: "reveal", correct: 1, counts: [0, 1, 0, 0] });
+    expect(after.view).toMatchObject({ stage: "reveal", correct: [1], counts: [0, 1, 0, 0] });
     expect(after.view.players[0]).toMatchObject({ name: "Ada", rank: 1 });
 
     const [card] = await host.query(api.rooms.mine, {});
-    expect(card).toMatchObject({ gameId: "quiz-race", gameName: "Quiz Race", phase: "playing", label: "Question 1 of 12", detail: "Party Quiz: Naija Mix" });
+    expect(card).toMatchObject({ gameId: "quiz-race", gameName: "Quiz Race", phase: "playing", label: "Question 1 of 14", detail: "Party Quiz: Naija Mix" });
   });
 
   test("the next question opens on its own clock and takes answers", async () => {
@@ -87,7 +87,43 @@ describe("quiz race on the platform", () => {
     const open = await host.query(api.rooms.hostRoom, { roomId });
     if (open.status !== "ok") throw new Error(open.status);
     expect(open.view).toMatchObject({ stage: "question", number: 2 });
-    const choice = (open.view as { answerKey: number }).answerKey;
+    const [choice] = (open.view as { answerKey: number[] }).answerKey;
     expect(await t.mutation(api.participants.command, { roomId, token: ada.token, actionId: ACTION(4), command: { type: "answer", choice } })).toMatchObject({ ok: true });
+  });
+
+  test("with 2-Step Join and friendly names, a phone gets a party name and plays only after tapping the TV's pattern", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "quiz-race", packId: "quiz-general", settings: { twoStep: true, friendlyNames: true, mode: "teams", teams: 3 } });
+    const ada = await t.mutation(api.participants.join, { code, name: "Not A Nice Name" });
+    if (!ada.ok) throw new Error("join failed");
+
+    const waiting = await t.query(api.participants.view, { roomId, token: ada.token });
+    if (waiting.status !== "ok") throw new Error(waiting.status);
+    expect(waiting.view).toMatchObject({ pending: true, you: null });
+    expect(JSON.stringify(waiting.view)).not.toContain("pattern");
+
+    const board = await t.query(api.rooms.displayRoom, { roomId });
+    if (board.status !== "ok") throw new Error(board.status);
+    const pattern = (board.view as { pattern: number[] }).pattern;
+    expect(board.view).toMatchObject({ pendingCount: 1, players: [] });
+
+    const send = (n: number, p: number[]) => t.mutation(api.participants.command, { roomId, token: ada.token, actionId: ACTION(n), command: { type: "verify", pattern: p } });
+    expect((await send(1, pattern.map((n) => (n + 1) % 4))).code).toBe("wrong");
+    expect((await send(2, pattern)).ok).toBe(true);
+
+    const phone = await t.query(api.participants.view, { roomId, token: ada.token });
+    if (phone.status !== "ok") throw new Error(phone.status);
+    expect(phone.view).toMatchObject({ pending: false, you: { team: 1 } });
+    expect((phone.view as { you: { name: string } }).you.name).not.toBe("Not A Nice Name");
+  });
+});
+
+describe("pictures", () => {
+  test("without image keys the server says so, and only a signed-in host may ask to upload", async () => {
+    const t = newBackend();
+    expect(await t.query(api.media.config, {})).toBeNull();
+    await expect(t.action(api.media.signUpload, {})).rejects.toThrow(/Sign in/);
+    await expect(asHost(t).action(api.media.signUpload, {})).rejects.toThrow(/aren't set up/);
   });
 });

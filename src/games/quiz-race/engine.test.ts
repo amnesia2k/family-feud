@@ -4,7 +4,7 @@ import type { PlatformActor } from "../../platform/game-plugin.ts";
 import { isQuizPackPlayable } from "../quiz/pack.ts";
 import { MAX_POINTS, MIN_CORRECT_POINTS, STREAK_STEP } from "../quiz/scoring.ts";
 import type { QuizPack } from "../quiz/types.ts";
-import { applyRace, createRace } from "./engine.ts";
+import { applyRace, createRace, type RaceOptions } from "./engine.ts";
 import { quizRace } from "./plugin.ts";
 import { STARTER_PACKS } from "./starter-packs.ts";
 import { READ_SECONDS, type Command, type RaceState } from "./types.ts";
@@ -19,14 +19,15 @@ const SECONDS = 10;
 /** When the first question's options open after `start` at T0. */
 const OPEN = T0 + READ_SECONDS * 1000;
 const DEADLINE = OPEN + SECONDS * 1000;
+const OPTIONS: RaceOptions = { seconds: SECONDS, mode: "classic", teams: 0, shuffle: false, friendlyNames: false, twoStep: false };
 
 const PACK: QuizPack = {
   id: "p",
   name: "Test pack",
   description: "",
   questions: [
-    { id: "q1", prompt: "Capital of Nigeria?", options: ["Lagos", "Abuja", "Kano"], answer: 1 },
-    { id: "q2", prompt: "2 + 2?", options: ["3", "4"], answer: 1, seconds: 5 },
+    { id: "q1", prompt: "Capital of Nigeria?", options: ["Lagos", "Abuja", "Kano"], answers: [1] },
+    { id: "q2", prompt: "2 + 2?", options: ["3", "4"], answers: [1], seconds: 5 },
   ],
 };
 
@@ -44,14 +45,14 @@ function refused(s: RaceState, actor: PlatformActor, cmd: Command, now = T0): st
 
 /** Three players in and the first question started at T0. */
 function playing(): RaceState {
-  let s = createRace("room", "ABCDE", PACK, SECONDS);
+  let s = createRace("room", "ABCDE", PACK, OPTIONS);
   for (const [id, name] of [["p1", "Ada"], ["p2", "Bo"], ["p3", "Cy"]]) s = run(s, SYS, { type: "join", participantId: id, name, avatar: "fox" });
   return run(s, HOST, { type: "start" });
 }
 
 describe("quiz race: a question", () => {
   it("won't start without players", () => {
-    assert.equal(refused(createRace("room", "ABCDE", PACK, SECONDS), HOST, { type: "start" }), "empty");
+    assert.equal(refused(createRace("room", "ABCDE", PACK, OPTIONS), HOST, { type: "start" }), "empty");
   });
 
   it("shows the question first and opens answers after the read time", () => {
@@ -178,6 +179,7 @@ describe("quiz race: what each screen sees", () => {
       assert.ok(view.players.every((p) => p.gained === null));
       // No answer key anywhere in what is sent.
       assert.equal(JSON.stringify(view).includes('"answer"'), false);
+      assert.equal(JSON.stringify(view).includes('"answers"'), false);
     }
     assert.equal(phone.yourAnswer, null);
     assert.equal(phone.yourResult, null);
@@ -185,7 +187,7 @@ describe("quiz race: what each screen sees", () => {
     assert.equal(playerView(s, NOBODY, { participantId: "p1", seat: null }).yourAnswer, 1);
     // The host runs the room with the key and the live count.
     const host = hostView(s, NOBODY);
-    assert.equal(host.answerKey, 1);
+    assert.deepEqual(host.answerKey, [1]);
     assert.deepEqual(host.liveCounts, [0, 1, 0]);
   });
 
@@ -194,13 +196,108 @@ describe("quiz race: what each screen sees", () => {
     s = run(s, player("p1"), { type: "answer", choice: 1 }, OPEN);
     s = run(s, HOST, { type: "reveal" });
     const board = displayView(s, NOBODY);
-    assert.equal(board.correct, 1);
+    assert.deepEqual(board.correct, [1]);
     assert.deepEqual(board.counts, [0, 1, 0]);
     assert.equal(board.players[0].name, "Ada");
     assert.equal(board.players[0].gained, MAX_POINTS);
     const phone = playerView(s, NOBODY, { participantId: "p1", seat: null });
     assert.deepEqual(phone.yourResult, { correct: true, points: MAX_POINTS });
     assert.equal(phone.you?.rank, 1);
+  });
+});
+
+/** A race on `pack` with these options changed, three players in and question 1 open at T0. */
+function playingWith(options: Partial<RaceOptions>, pack: QuizPack = PACK): RaceState {
+  let s = createRace("room", "ABCDE", pack, { ...OPTIONS, ...options });
+  for (const [id, name] of [["p1", "Ada"], ["p2", "Bo"], ["p3", "Cy"]]) s = run(s, SYS, { type: "join", participantId: id, name });
+  return run(s, HOST, { type: "start" });
+}
+
+describe("quiz race: question types and points", () => {
+  const multi: QuizPack = { ...PACK, questions: [{ id: "m", prompt: "Which are in Africa?", options: ["Kenya", "Peru", "Ghana"], answers: [0, 2] }] };
+
+  it("counts any of several right answers as right", () => {
+    let s = playingWith({}, multi);
+    s = run(s, player("p1"), { type: "answer", choice: 0 }, OPEN);
+    s = run(s, player("p2"), { type: "answer", choice: 2 }, OPEN);
+    s = run(s, player("p3"), { type: "answer", choice: 1 }, OPEN);
+    assert.deepEqual([s.results.p1.correct, s.results.p2.correct, s.results.p3.correct], [true, true, false]);
+    assert.deepEqual(displayView(s, NOBODY).correct, [0, 2]);
+  });
+
+  it("doubles a double-points question and scores nothing on a no-points one, leaving the streak alone", () => {
+    const pack: QuizPack = { ...PACK, questions: PACK.questions.map((q, i) => ({ ...q, points: i === 0 ? "double" : "none" })) };
+    let s = playingWith({}, pack);
+    s = run(s, player("p1"), { type: "answer", choice: 1 }, OPEN);
+    s = run(s, HOST, { type: "reveal" });
+    assert.equal(s.results.p1.points, 2 * MAX_POINTS);
+    s = run(s, HOST, { type: "next" });
+    const t2 = T0 + 60_000;
+    s = run(s, HOST, { type: "next" }, t2);
+    s = run(s, player("p1"), { type: "answer", choice: 1 }, t2 + READ_SECONDS * 1000);
+    s = run(s, HOST, { type: "reveal" });
+    assert.deepEqual(s.results.p1, { correct: true, points: 0 });
+    assert.equal(s.scores.p1, 2 * MAX_POINTS);
+    assert.equal(s.streaks.p1, 1);
+    // Still counted for accuracy.
+    assert.equal(s.correct.p1, 2);
+  });
+
+  it("keeps a report: answered and right per question, right answers per player", () => {
+    let s = playingWith({});
+    s = run(s, player("p1"), { type: "answer", choice: 1 }, OPEN);
+    s = run(s, player("p2"), { type: "answer", choice: 0 }, OPEN);
+    s = run(s, HOST, { type: "finish" });
+    const host = hostView(s, NOBODY);
+    assert.deepEqual(host.report, [{ number: 1, prompt: "Capital of Nigeria?", players: 3, answered: 2, correct: 1 }]);
+    const ada = host.players.find((p) => p.name === "Ada");
+    assert.deepEqual([ada?.correctCount, ada?.played], [1, 1]);
+  });
+});
+
+describe("quiz race: host options", () => {
+  it("shuffles the questions once, at the start", () => {
+    const many: QuizPack = { ...PACK, questions: Array.from({ length: 6 }, (_, i) => ({ id: `q${i}`, prompt: `Q${i}?`, options: ["a", "b"], answers: [0] })) };
+    // A fixed "random" that always picks the first slot reverses the order.
+    const s = createRace("room", "ABCDE", many, { ...OPTIONS, shuffle: true }, () => 0);
+    assert.notDeepEqual(s.pack.questions.map((q) => q.id), many.questions.map((q) => q.id));
+    assert.equal(s.pack.questions.length, 6);
+    assert.equal(createRace("room", "ABCDE", many, OPTIONS).pack.questions[0].id, "q0");
+  });
+
+  it("gives every phone a different friendly name when asked", () => {
+    const s = playingWith({ friendlyNames: true });
+    const names = s.players.map((p) => p.name);
+    assert.equal(new Set(names).size, 3);
+    assert.ok(names.every((n) => /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(n)), names.join());
+  });
+
+  it("splits players into even teams and scores each team by its average", () => {
+    let s = playingWith({ mode: "teams", teams: 2 });
+    assert.deepEqual(s.players.map((p) => p.team), [1, 2, 1]);
+    s = run(s, player("p1"), { type: "answer", choice: 1 }, OPEN);
+    s = run(s, player("p2"), { type: "answer", choice: 1 }, OPEN);
+    s = run(s, HOST, { type: "reveal" });
+    const teams = displayView(s, NOBODY).teams;
+    // Team 2 (Bo alone, right) beats team 1 (Ada right, Cy silent: half the average).
+    assert.deepEqual(teams.map((t) => [t.team, t.score, t.rank]), [[2, MAX_POINTS, 1], [1, MAX_POINTS / 2, 2]]);
+    assert.equal(playerView(s, NOBODY, { participantId: "p2", seat: null }).yourTeam?.rank, 1);
+  });
+
+  it("holds a phone at 2-Step Join until it taps the TV's pattern, which phones never see", () => {
+    let s = createRace("room", "ABCDE", PACK, { ...OPTIONS, twoStep: true }, () => 0.6);
+    s = run(s, SYS, { type: "join", participantId: "p1", name: "Ada" });
+    assert.equal(s.players.length, 0);
+    assert.equal(refused(s, HOST, { type: "start" }), "empty");
+    const phone = playerView(s, NOBODY, { participantId: "p1", seat: null });
+    assert.equal(phone.pending, true);
+    assert.equal("pattern" in phone, false);
+    const pattern = displayView(s, NOBODY).pattern;
+    assert.ok(pattern);
+    assert.equal(refused(s, player("p1"), { type: "verify", pattern: pattern.map((n) => (n + 1) % 4) }), "wrong");
+    s = run(s, player("p1"), { type: "verify", pattern });
+    assert.deepEqual(s.players.map((p) => p.id), ["p1"]);
+    assert.equal(s.pending.length, 0);
   });
 });
 

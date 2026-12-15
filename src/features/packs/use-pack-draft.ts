@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { notify } from "@/components/toast.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { api } from "../../../convex/_generated/api";
+import { useLeaveGuard } from "./use-leave-guard.tsx";
 
 /** What every game's pack has; the rest is the game's own. */
 interface BasePack {
@@ -13,10 +14,18 @@ interface BasePack {
   name: string;
 }
 
-/** The game the draft belongs to, and how it decides a pack is ready to play. */
+/** The game the draft belongs to, how it decides a pack is ready to play, and its empty pack. */
 export interface DraftGame<P extends BasePack> {
   gameId: string;
   isPlayable: (pack: P) => boolean;
+  blank: () => P;
+}
+
+/** The builder's address for a pack that doesn't exist yet: /host/packs/new?game=… */
+export const NEW_PACK_ID = "new";
+
+export function newPackHref(gameId: string): string {
+  return `/host/packs/${NEW_PACK_ID}?game=${encodeURIComponent(gameId)}`;
 }
 
 export type SaveState = { kind: "idle" } | { kind: "dirty" } | { kind: "saving" } | { kind: "saved"; playable: boolean } | { kind: "error"; message: string };
@@ -25,14 +34,18 @@ const SAVE_FAILED = "Couldn't save. Check the connection and try again.";
 
 /**
  * The pack editor's local draft, for any game: loads the pack once, tracks
- * unsaved edits, saves on demand and duplicates built-in packs.
+ * unsaved edits, saves on demand and duplicates built-in packs. With the id
+ * NEW_PACK_ID it starts from the game's empty pack and creates it on the
+ * first save, so opening "New pack" and walking away creates nothing.
  */
-export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayable }: DraftGame<P>) {
+export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayable, blank }: DraftGame<P>) {
   const router = useRouter();
   const convex = useConvex();
   const savePack = useMutation(api.packs.save);
   const createPack = useMutation(api.packs.create);
-  const [pack, setPack] = useState<P | null>(null);
+  const isNew = id === NEW_PACK_ID;
+  // A new pack's draft starts at once; one that exists is fetched below.
+  const [pack, setPack] = useState<P | null>(() => (isNew ? blank() : null));
   const [builtIn, setBuiltIn] = useState(false);
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -40,6 +53,7 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
   // Loaded once, not subscribed: the editor holds a local draft, and a live
   // update must never overwrite edits the host hasn't saved yet.
   useEffect(() => {
+    if (isNew) return;
     convex.query(api.packs.get, { id, gameId }).then(
       (r) => {
         setPack(r.pack as P);
@@ -47,17 +61,13 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
       },
       (e: unknown) => setLoadError(errorMessage(e, "Couldn't load this pack.")),
     );
-  }, [convex, id, gameId]);
+  }, [convex, id, gameId, isNew]);
 
   const dirty = save.kind === "dirty" || save.kind === "error";
 
-  // Warn before leaving the page with edits that aren't saved.
-  useEffect(() => {
-    if (!dirty) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty]);
+  // Ask before leaving any builder the host can edit (links or Back), offering to save a draft first;
+  // reload or close only warns when edits aren't saved. Read-only built-in packs don't ask.
+  const leaveDialog = useLeaveGuard({ active: !builtIn && save.kind !== "saving", unsaved: dirty, saveDraft: () => saveDraft({ stay: false }) });
 
   /** Applies an edit to the draft. Built-in packs are read-only, so edits are ignored. */
   function update(fn: (p: P) => P) {
@@ -66,8 +76,30 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
     setSave({ kind: "dirty" });
   }
 
-  async function saveDraft() {
-    if (!pack) return;
+  /** Creates the pack; `stay` reopens the builder on its new id, otherwise the caller is leaving. */
+  async function createFromDraft(draft: P, stay: boolean): Promise<boolean> {
+    setSave({ kind: "saving" });
+    try {
+      const r = await notify.promise(createPack({ gameId, from: { kind: "draft", pack: draft } }), {
+        loading: "Creating your pack…",
+        success: (res) => (isPlayable(res.pack as P) ? `${(res.pack as P).name} created` : `${(res.pack as P).name} created. Fix the issues before playing.`),
+        error: (e) => errorMessage(e, SAVE_FAILED),
+      });
+      const saved = r.pack as P;
+      setSave({ kind: "saved", playable: isPlayable(saved) });
+      // Now it has a real id: the builder reopens on it, so later saves update this pack.
+      if (stay) router.replace(`/host/packs/${saved.id}`);
+      return true;
+    } catch (e) {
+      setSave({ kind: "error", message: errorMessage(e, SAVE_FAILED) });
+      return false;
+    }
+  }
+
+  /** Saves (or, for a new pack, creates) the draft. Resolves whether it saved. */
+  async function saveDraft({ stay = true }: { stay?: boolean } = {}): Promise<boolean> {
+    if (!pack) return false;
+    if (isNew) return createFromDraft(pack, stay);
     setSave({ kind: "saving" });
     try {
       const r = await notify.promise(savePack({ id: pack.id, pack }), {
@@ -78,8 +110,10 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
       const saved = r.pack as P;
       setPack(saved);
       setSave({ kind: "saved", playable: isPlayable(saved) });
+      return true;
     } catch (e) {
       setSave({ kind: "error", message: errorMessage(e, SAVE_FAILED) });
+      return false;
     }
   }
 
@@ -97,5 +131,5 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
     }
   }
 
-  return { pack, builtIn, save, dirty, loadError, update, saveDraft, duplicate };
+  return { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, duplicate, leaveDialog };
 }

@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/select.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
+import { newPackHref } from "@/features/packs/use-pack-draft.ts";
 import { GAMES, type GameInfo } from "@/features/games/catalog.ts";
 import { PACK_GAME_IDS, packToolsFor } from "@/games/client-registry.tsx";
 import type { PackSummary } from "@/platform/game-plugin.ts";
@@ -51,7 +52,8 @@ export function PacksList() {
     if (value !== ALL) setMakeFor(value);
   }
 
-  async function create(from: Parameters<typeof createPack>[0]["from"]) {
+  // A blank pack isn't made here: "New pack" opens the builder, which creates it on Create.
+  async function create(from: { kind: "copy"; id: string } | { kind: "import"; json: unknown }) {
     const copy = CREATE_COPY[from.kind];
     try {
       const r = await notify.promise(createPack({ gameId: makeFor, from }), {
@@ -130,7 +132,8 @@ export function PacksList() {
           <button
             className="group flex items-center gap-4 rounded-[var(--radius-sheet)] bg-brand p-5 text-left text-on-brand transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
             style={{ boxShadow: "0 6px 0 var(--color-brand-edge)" }}
-            onClick={() => create({ kind: "blank" })}
+            // Opens an empty builder; the pack is only created when the host presses Create there.
+            onClick={() => router.push(newPackHref(makeFor))}
           >
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-on-brand/15" aria-hidden="true">
               <SiteIcon name="plus" className="h-7 w-7" />
@@ -255,7 +258,6 @@ const nameOf = (pack: unknown) => (pack as { name: string }).name;
 
 /** Toast wording for each way of making a pack. */
 const CREATE_COPY = {
-  blank: { loading: "Creating a new pack…", success: () => "New pack created", error: "Couldn't create the pack. Check the connection and try again." },
   copy: { loading: "Duplicating…", success: (name: string) => `${name} created`, error: "Couldn't duplicate the pack. Try again." },
   import: { loading: "Importing the pack…", success: (name: string) => `${name} imported`, error: "Couldn't import that pack. Check the file and try again." },
 } as const;

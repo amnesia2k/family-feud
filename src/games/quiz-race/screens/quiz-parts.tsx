@@ -2,6 +2,7 @@
 
 import { TeamShape } from "@/components/ui/team-shape.tsx";
 import { TEAM_STYLE, type TeamSlot } from "@/components/ui/team-palette.ts";
+import type { PointsMode } from "@/games/quiz/types.ts";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
 import { useServerClock } from "@/features/game/clock.ts";
 import { secondsLeft } from "@/platform/deadline.ts";
@@ -28,6 +29,19 @@ export function OptionMark({ index, className = "h-8 w-8", iconClassName = "h-5 
     </span>
   );
 }
+
+/** A team's palette style (team mode): slot 1 to 8, each a colour and a shape. */
+export function teamStyle(team: number) {
+  return TEAM_STYLE[(team >= 1 && team <= 8 ? team : 1) as TeamSlot];
+}
+
+/** "Blue team", said and shown the same everywhere. */
+export function teamName(team: number): string {
+  return `${teamStyle(team).colour} team`;
+}
+
+/** The badge for a question worth more or nothing; null for a standard one. */
+export const POINTS_BADGE: Record<PointsMode, string | null> = { standard: null, double: "Double points", none: "No points" };
 
 /** Seconds since the question went up, while it is still being read. */
 function readingLeft(opensAt: number | null, now: number): number {

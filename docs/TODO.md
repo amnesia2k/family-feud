@@ -101,7 +101,7 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Game registry + typed plugin contract (`src/games/<id>`; Convex dispatches through the registry, no `convex/games/<id>` needed) (step 2)
 - [x] Move Family Feud into `src/games/survey-says` as the first plugin (steps 1–2)
 - [x] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId` (step 5)
-- [ ] Packs page for every game (decided): one sidebar item "Packs" with a game tab row (`/host/packs?game=<id>`), shown only once a second game has packs; New/Import/AI helper act on the selected game; each game's pack schema and validator live with its engine; existing packs become `survey-says`. Build with Quiz Race
+- [x] Packs page for every game: one Packs page with a game filter; New/Import/AI helper act on the game picked in "Make a pack for". "New pack" opens an unsaved builder (`/host/packs/new?game=<id>`) and only creates the pack on Create; every builder asks before you leave (links and the Back button, with Save draft / Leave / Keep editing)
 - [x] Stub second game proves no Feud code is copied: Quick Poll, dev only (step 7)
 - [ ] Drop `teamSessions` once rooms from before M3 have aged out (deletes data: ask first)
 
@@ -113,7 +113,10 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Starter packs (Party Quiz: General, Party Quiz: Naija Mix); engine tests, a Convex test and the hidden-data test
 - [x] Quiz packs in the Packs page with an editor, import and the AI helper: one Packs page for every game (filter by game; "Make a pack for" picks the game), each game's builder and AI prompt reached through `packToolsFor` in the client registry
 - [x] Host sidebar: Home, Games (`/host/games`), My Rooms (`/host/rooms`, paged), Packs, Settings; "See all" on the home page's Games and Your rooms
-- [ ] Team mode: any number of teams, players pick or are dealt a team
+- [x] Kahoot-style play: multiple choice (2–4) or true/false, one or more right answers, per-question time and points (standard, double, none); the TV shows an answer counter, then a results bar chart, then the scoreboard; phones show shape-only answer buttons; the host can skip the clock and gets an end-of-game report (score and accuracy per player, right % per question, CSV download)
+- [x] Host options: Classic or Team mode (2–8 teams, dealt evenly, a team scores its players' average), shuffle questions, friendly nicknames, 2-Step Join (tap the TV's shape pattern); a dice button for a random name on the join screen
+- [x] Pictures: pack cover, question picture and picture answers, uploaded straight to Cloudinary with a signature from `media.signUpload` (behind `convex/model/images.ts`), stored as image IDs and resized per screen. Env (Convex, dev and prod): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; a signed upload preset `partydeck_quiz` in the Cloudinary console (folder `partydeck/quiz`, overwrite off)
+- [ ] Delete a pack's pictures from Cloudinary when the pack (or the host's account) is deleted
 ### Heads Up & Charades
 - [ ] One engine, two modes (Guess the Word / Charades)
 - [ ] Private prompt to the active player's phone; timer; correct/pass

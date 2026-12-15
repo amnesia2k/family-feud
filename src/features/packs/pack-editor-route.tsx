@@ -7,11 +7,24 @@ import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { buttonClass } from "@/components/ui/button.tsx";
 import { packToolsFor } from "@/games/client-registry.tsx";
 import { api } from "../../../convex/_generated/api";
+import { NEW_PACK_ID } from "./use-pack-draft.ts";
 
-/** Finds which game a pack belongs to, then opens that game's pack builder. */
-export function PackEditorRoute({ params }: { params: Promise<{ id: string }> }) {
+interface PackEditorRouteProps {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/**
+ * Finds which game a pack belongs to, then opens that game's pack builder.
+ * A new pack (`/host/packs/new?game=…`) isn't saved yet, so its game comes
+ * from the address instead.
+ */
+export function PackEditorRoute({ params, searchParams }: PackEditorRouteProps) {
   const { id } = use(params);
-  const gameId = useQuery(api.packs.gameOf, { id });
+  const { game } = use(searchParams);
+  const isNew = id === NEW_PACK_ID;
+  const saved = useQuery(api.packs.gameOf, isNew ? "skip" : { id });
+  const gameId = isNew ? (typeof game === "string" ? game : null) : saved;
   if (gameId === undefined) return <LoadingScreen label="Opening the pack" />;
   const tools = gameId ? packToolsFor(gameId) : null;
   if (!tools) {

@@ -110,7 +110,11 @@ export const get = query({
   },
 });
 
-/** A new pack: blank, a copy of one the host can read, or imported JSON. */
+/**
+ * A new pack: blank, a copy of one the host can read, imported JSON, or a
+ * draft written in the pack builder (the builder only creates the pack when
+ * the host presses Create, so an abandoned "New pack" leaves nothing behind).
+ */
 export const create = mutation({
   args: {
     gameId: gameIdArg,
@@ -118,6 +122,7 @@ export const create = mutation({
       v.object({ kind: v.literal("blank") }),
       v.object({ kind: v.literal("copy"), id: v.string() }),
       v.object({ kind: v.literal("import"), json: v.any() }),
+      v.object({ kind: v.literal("draft"), pack: v.any() }),
     ),
   },
   handler: async (ctx, { gameId, from }) => {
@@ -128,6 +133,9 @@ export const create = mutation({
     else if (from.kind === "copy") {
       const src = (await loadGamePack(ctx, host._id, game, from.id)) as { name: string };
       base = { ...src, name: `${src.name} (copy)` };
+    } else if (from.kind === "draft") {
+      // Parsing needs an id; the real one is the new document's.
+      base = from.pack && typeof from.pack === "object" && !Array.isArray(from.pack) ? { ...(from.pack as object), id: "draft" } : from.pack;
     } else {
       const json = format.importDefaults ? format.importDefaults(from.json) : from.json;
       // Parsing needs an id; the real one is the new document's.

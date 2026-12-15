@@ -16,6 +16,17 @@ async function errorCode(p: Promise<unknown>): Promise<number | undefined> {
 }
 
 describe("packs per game", () => {
+  test("the builder creates a pack from its draft only when asked, with a real id", async () => {
+    const host = asHost(newBackend());
+    const draft = { id: "new", name: "Lagos Quiz", description: "", questions: [{ id: "q1", prompt: "Capital?", options: ["Abuja", "Lagos"], answers: [0] }] };
+    const made = await host.mutation(api.packs.create, { gameId: "quiz-race", from: { kind: "draft", pack: draft } });
+    const pack = made.pack as { id: string; name: string };
+    expect(pack.name).toBe("Lagos Quiz");
+    expect(pack.id).not.toBe("new");
+    expect((await host.query(api.packs.list, { gameId: "quiz-race" })).find((p) => p.id === pack.id)?.playable).toBe(true);
+    await expect(host.mutation(api.packs.create, { gameId: "quiz-race", from: { kind: "draft", pack: { ...draft, cover: "javascript:alert(1)" } } })).rejects.toThrow();
+  });
+
   test("new packs belong to their game; pre-M3 packs with no gameId list under Survey Says", async () => {
     const t = newBackend();
     const host = asHost(t);

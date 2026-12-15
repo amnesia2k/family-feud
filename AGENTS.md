@@ -107,6 +107,14 @@ the guide for the stack you are touching.
     type in `src/platform/pack-tools.ts`). Quiz games share one pack format and scoring in
     `src/games/quiz/` (Live Trivia will reuse it); a game reaches it through
     its own plugin, never through another game.
+  - **Pictures go through the image store.** Packs keep image IDs, never
+    URLs (`src/platform/images.ts` checks them). Hosts upload straight to
+    Cloudinary with a signature from `media.signUpload`; screens build URLs
+    with `useImageUrl`/`CloudImage` (`src/features/media/`) from the template
+    `media.config` returns. Cloudinary sits behind `convex/model/images.ts`
+    (rule 2). Convex env: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+    `CLOUDINARY_API_SECRET`. Convex module names can't contain hyphens, so
+    files under `convex/` that hold functions are one word.
   - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches

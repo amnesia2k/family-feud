@@ -43,7 +43,7 @@ export const quizRace: GamePlugin<RaceState, Command, Settings, QuizPack, HostVi
   create: ({ roomId, code, settings: chosen, pack }) => {
     // checkStart has already refused a missing or unplayable pack.
     if (!pack) throw new Error("Quiz Race needs a pack.");
-    return createRace(roomId, code, pack, chosen.seconds);
+    return createRace(roomId, code, pack, chosen);
   },
   apply: applyRace,
   revision: (s) => s.revision,

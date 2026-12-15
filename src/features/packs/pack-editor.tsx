@@ -6,7 +6,7 @@ import { AppShell, PageTitle } from "@/components/app-shell";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { Button, buttonClass } from "@/components/ui/button.tsx";
-import { SECTION_LABEL, SECTION_REQUIREMENTS, blankQuestion, isPlayable, validatePack, type Section } from "@/games/survey-says/pack.ts";
+import { SECTION_LABEL, SECTION_REQUIREMENTS, blankPack, blankQuestion, isPlayable, validatePack, type Section } from "@/games/survey-says/pack.ts";
 import type { Pack, Question } from "@/games/survey-says/types.ts";
 import { downloadPackJson } from "./export-pack.ts";
 import { IssueList } from "./issue-list.tsx";
@@ -19,11 +19,11 @@ import { SURVEY_SAYS_ID } from "./survey-says-packs.ts";
 import { usePackDraft } from "./use-pack-draft.ts";
 
 /** How the shared draft hook saves and checks a Survey Says pack. */
-const SURVEY_SAYS_DRAFT = { gameId: SURVEY_SAYS_ID, isPlayable };
+const SURVEY_SAYS_DRAFT = { gameId: SURVEY_SAYS_ID, isPlayable, blank: () => blankPack() };
 
 /** The pack builder: details, then one section of questions at a time, with a sticky save bar. */
 export function PackEditor({ id }: { id: string }) {
-  const { pack, builtIn, save, dirty, loadError, update, saveDraft, duplicate } = usePackDraft<Pack>(id, SURVEY_SAYS_DRAFT);
+  const { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, duplicate, leaveDialog } = usePackDraft<Pack>(id, SURVEY_SAYS_DRAFT);
   const [section, setSection] = useState<Section>("main");
   const issues = useMemo(() => (pack ? validatePack(pack) : []), [pack]);
   const errorCount = issues.filter((i) => i.level === "error").length;
@@ -51,6 +51,7 @@ export function PackEditor({ id }: { id: string }) {
 
   return (
     <AppShell>
+      {leaveDialog}
       <header className="flex flex-col gap-3">
         <Link href="/host/packs" className="flex items-center gap-1.5 self-start font-display font-bold text-muted hover:text-brand">
           <SiteIcon name="back" className="h-4 w-4" /> All packs
@@ -119,7 +120,7 @@ export function PackEditor({ id }: { id: string }) {
         </section>
       )}
 
-      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={saveDraft} />}
+      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={() => void saveDraft()} isNew={isNew} />}
     </AppShell>
   );
 }

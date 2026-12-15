@@ -18,6 +18,7 @@ export const ErrorCode = {
   packNotFound: 3002,
   packReadOnly: 3003,
   eventNotFound: 3004,
+  imagesNotConfigured: 9002,
   roomCodesExhausted: 9001,
 } as const;
 

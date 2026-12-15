@@ -8,7 +8,7 @@ const PACK: QuizPack = {
   id: "p",
   name: "Test",
   description: "",
-  questions: [{ id: "q1", prompt: "Capital of Nigeria?", options: ["Lagos", "Abuja"], answer: 1, category: "Geography" }],
+  questions: [{ id: "q1", prompt: "Capital of Nigeria?", options: ["Lagos", "Abuja"], answers: [1], category: "Geography" }],
 };
 
 describe("quiz scoring", () => {
@@ -34,7 +34,7 @@ describe("quiz packs", () => {
     const parsed = parseQuizPack(PACK);
     assert.ok("pack" in parsed);
     assert.equal(isQuizPackPlayable(PACK), true);
-    assert.deepEqual(quizPackDetail(PACK), { questions: 1, categories: ["Geography"] });
+    assert.deepEqual(quizPackDetail(PACK), { questions: 1, categories: ["Geography"], cover: null });
   });
 
   it("parses a half-written draft but won't play it", () => {
@@ -43,11 +43,11 @@ describe("quiz packs", () => {
     assert.equal(isQuizPackPlayable(draft), false);
     const messages = validateQuizPack(draft).map((i) => i.message);
     assert.ok(messages.some((m) => m.includes("write the question")));
-    assert.ok(messages.some((m) => m.includes("fill in every option")));
+    assert.ok(messages.some((m) => m.includes("give every option text or a picture")));
   });
 
   it("refuses a right answer that points past the options, and an empty pack", () => {
-    const wrong = { ...PACK, questions: [{ ...PACK.questions[0], answer: 3 }] };
+    const wrong = { ...PACK, questions: [{ ...PACK.questions[0], answers: [3] }] };
     assert.ok(validateQuizPack(wrong).some((i) => i.level === "error" && i.message.includes("which option is right")));
     assert.equal(isQuizPackPlayable({ ...PACK, questions: [] }), false);
   });
@@ -70,12 +70,48 @@ describe("quiz packs", () => {
     const fixed = fillQuizImportDefaults(raw) as QuizPack;
     assert.equal(fixed.name, "Imported quiz");
     assert.deepEqual(
-      fixed.questions.map((q) => q.answer),
-      [1, 2, 0],
+      fixed.questions.map((q) => q.answers),
+      [[1], [2], [0]],
     );
     const ids = fixed.questions.map((q) => q.id);
     assert.equal(new Set(ids).size, 3);
     assert.ok("pack" in parseQuizPack({ ...fixed, id: "import" }));
+  });
+});
+
+describe("quiz question types", () => {
+  it("still loads a pack saved with one `answer` index", () => {
+    const parsed = parseQuizPack({ ...PACK, questions: [{ id: "old", prompt: "A?", options: ["x", "y"], answer: 1 }] });
+    assert.ok("pack" in parsed);
+    assert.deepEqual(parsed.pack.questions[0].answers, [1]);
+  });
+
+  it("plays a question with several right answers, and warns when every option is right", () => {
+    const multi = { ...PACK, questions: [{ ...PACK.questions[0], options: ["a", "b", "c"], answers: [0, 2] }] };
+    assert.equal(isQuizPackPlayable(multi), true);
+    const all = { ...PACK, questions: [{ ...PACK.questions[0], answers: [0, 1] }] };
+    assert.ok(validateQuizPack(all).some((i) => i.level === "warning" && i.message.includes("every option")));
+  });
+
+  it("holds a true or false question to True and False with one answer", () => {
+    const tf = { id: "tf", kind: "truefalse" as const, prompt: "Water is wet.", options: ["True", "False"], answers: [0] };
+    assert.equal(isQuizPackPlayable({ ...PACK, questions: [tf] }), true);
+    assert.equal(isQuizPackPlayable({ ...PACK, questions: [{ ...tf, options: ["Yes", "No"] }] }), false);
+    assert.equal(isQuizPackPlayable({ ...PACK, questions: [{ ...tf, answers: [0, 1] }] }), false);
+  });
+
+  it("lets a picture stand in for an option's text, and refuses a picture that isn't an uploaded ID", () => {
+    const pictured = { ...PACK, questions: [{ ...PACK.questions[0], options: ["", "Abuja"], optionImages: ["partydeck/quiz/abc123", null] }] };
+    assert.equal(isQuizPackPlayable(pictured), true);
+    assert.ok("error" in parseQuizPack({ ...PACK, cover: "https://evil.example/x.png" }));
+  });
+
+  it("turns imported True/False options and several answers into the stored shape", () => {
+    const fixed = fillQuizImportDefaults({ questions: [{ prompt: "Sky is blue?", options: ["true", "FALSE"], answer: "True" }, { prompt: "Pick two", options: ["a", "b", "c"], answers: ["a", "C"] }] }) as QuizPack;
+    assert.equal(fixed.questions[0].kind, "truefalse");
+    assert.deepEqual(fixed.questions[0].options, ["True", "False"]);
+    assert.deepEqual(fixed.questions[0].answers, [0]);
+    assert.deepEqual(fixed.questions[1].answers, [0, 2]);
   });
 });
 
@@ -94,5 +130,26 @@ describe("quiz AI prompt", () => {
     assert.match(prompt, /exactly 15 questions/);
     assert.match(prompt, /TOPICS: Afrobeats, Lagos/);
     assert.match(buildQuizAiPrompt(), new RegExp(QUIZ_TOPICS_PLACEHOLDER.replace(/[[\]]/g, "\\$&")));
+  });
+});
+
+describe("quiz question edits", () => {
+  it("keeps right answers and pictures on the same options when one is removed", async () => {
+    const { removeOption } = await import("./editor/question-edits.ts");
+    const q = { id: "q", prompt: "?", options: ["a", "b", "c"], answers: [0, 2], optionImages: ["img-a", null, "img-c"] };
+    const out = removeOption(q, 1);
+    assert.deepEqual(out.options, ["a", "c"]);
+    assert.deepEqual(out.answers, [0, 1]);
+    assert.deepEqual(out.optionImages, ["img-a", "img-c"]);
+  });
+
+  it("switches between multiple choice and true or false without leaving a broken question", async () => {
+    const { setKind, toggleAnswer } = await import("./editor/question-edits.ts");
+    const tf = setKind({ id: "q", prompt: "?", options: ["a", "b", "c"], answers: [2], optionImages: ["x", null, null] }, "truefalse");
+    assert.deepEqual([tf.options, tf.answers, tf.optionImages], [["True", "False"], [0], undefined]);
+    assert.deepEqual(toggleAnswer(tf, 1).answers, [1]);
+    const back = setKind(tf, "quiz");
+    assert.equal(back.kind, undefined);
+    assert.equal(back.options.length, 4);
   });
 });

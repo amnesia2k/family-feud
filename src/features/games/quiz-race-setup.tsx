@@ -13,7 +13,8 @@ import { errorMessage } from "@/features/game/to-ack.ts";
 import { GameRulesButton } from "@/features/how-to-play/game-rules-button.tsx";
 import type { QuizPackDetail } from "@/games/quiz/types.ts";
 import { QUIZ_RACE_ID } from "@/games/quiz-race/plugin.ts";
-import { DEFAULT_SECONDS } from "@/games/quiz-race/types.ts";
+import { DEFAULT_SECONDS, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS, type Mode } from "@/games/quiz-race/types.ts";
+import { QuizRaceOptions, type RaceToggles } from "./quiz-race-options.tsx";
 import type { PackSummary } from "@/platform/game-plugin.ts";
 import { api } from "../../../convex/_generated/api";
 
@@ -29,6 +30,9 @@ export function QuizRaceSetup() {
   const createRoom = useMutation(api.rooms.create);
   const [chosenPack, setChosenPack] = useState("");
   const [seconds, setSeconds] = useState<number>(DEFAULT_SECONDS);
+  const [mode, setMode] = useState<Mode>("classic");
+  const [teams, setTeams] = useState<number>(DEFAULT_TEAMS);
+  const [toggles, setToggles] = useState<RaceToggles>({ shuffle: false, friendlyNames: false, twoStep: false });
   const [busy, setBusy] = useState(false);
   // Until the host picks one, preselect the first pack that can start a game.
   const packId = chosenPack || packs?.find((p) => p.playable)?.id || "";
@@ -38,7 +42,7 @@ export function QuizRaceSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ gameId: QUIZ_RACE_ID, packId, settings: { seconds }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
+      const r = await notify.promise(createRoom({ gameId: QUIZ_RACE_ID, packId, settings: { seconds, mode, teams, ...toggles }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
@@ -60,7 +64,7 @@ export function QuizRaceSetup() {
           <div>
             <p className="font-display font-bold text-brand">Set up a game</p>
             <h1 className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Quiz Race</h1>
-            <p className="mt-2 max-w-2xl text-lg text-pretty text-muted">Pick the questions and how long people get to answer. Everyone plays from their own phone.</p>
+            <p className="mt-2 max-w-2xl text-lg text-pretty text-muted">Pick the questions, the answer time and how the room plays. Everyone answers on their own phone.</p>
           </div>
           <GameRulesButton gameId={QUIZ_RACE_ID} className="flex items-center gap-1.5 font-display font-bold text-brand hover:underline">
             <SiteIcon name="help" className="h-5 w-5" /> How to play
@@ -136,6 +140,10 @@ export function QuizRaceSetup() {
               })}
             </div>
           </Step>
+
+          <Step number={3} title="How the room plays" hint="Every phone for itself, or teams, plus a few extras.">
+            <QuizRaceOptions mode={mode} onMode={setMode} teams={teams} onTeams={setTeams} teamRange={[MIN_TEAMS, MAX_TEAMS]} toggles={toggles} onToggles={setToggles} />
+          </Step>
         </div>
 
         <aside className="flex flex-col gap-4 rounded-[var(--radius-sheet)] bg-scene p-6 text-on-scene lg:sticky lg:top-8" style={{ boxShadow: "0 6px 0 var(--color-scene-screen)" }} aria-label="Game summary">
@@ -143,6 +151,8 @@ export function QuizRaceSetup() {
           <dl className="flex flex-col gap-3 text-sm">
             <SummaryRow label="Questions">{selected ? `${selected.name} (${selected.detail.questions})` : "Pick a pack"}</SummaryRow>
             <SummaryRow label="Answer time">{seconds} seconds a question</SummaryRow>
+            <SummaryRow label="Mode">{mode === "teams" ? `${teams} teams, scored on their players' average` : "Classic: everyone for themselves"}</SummaryRow>
+            <SummaryRow label="Extras">{extrasLine(toggles)}</SummaryRow>
             <SummaryRow label="Players">Up to 100, each on their own phone</SummaryRow>
           </dl>
           <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel="Creating…" disabled={!packId} icon={<SiteIcon name="play" className="h-5 w-5" />}>
@@ -181,4 +191,9 @@ function SummaryRow({ label, children }: { label: string; children: ReactNode })
       <dd className="mt-0.5 text-pretty">{children}</dd>
     </div>
   );
+}
+
+function extrasLine(t: RaceToggles): string {
+  const on = [t.shuffle && "shuffled questions", t.friendlyNames && "friendly names", t.twoStep && "2-Step Join"].filter(Boolean);
+  return on.length ? on.join(", ") : "None";
 }

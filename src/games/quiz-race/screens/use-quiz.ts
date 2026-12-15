@@ -38,7 +38,7 @@ export function useQuizDisplay(room: string) {
   return { view: result?.status === "ok" ? result.view : null, serverNow: useServerTime() };
 }
 
-/** A joined phone: its view, its answer command and a presence heartbeat under its participant ID. */
+/** A joined phone: its view, its answer and 2-Step Join commands, and a presence heartbeat under its participant ID. */
 export function useQuizPlayer(roomId: string, token: string, presenceId: string) {
   const id = roomId as Id<"rooms">;
   const result = useQuery(api.participants.view, { roomId: id, token }) as Viewed<FunctionReturnType<typeof api.participants.view>, PlayerView> | undefined;
@@ -48,5 +48,9 @@ export function useQuizPlayer(roomId: string, token: string, presenceId: string)
     (choice: number): Promise<Ack> => toAck(command({ roomId: id, token, actionId: actionId(), command: { type: "answer", choice } })),
     [command, id, token],
   );
-  return { result, online: useOnline(), serverNow: useServerTime(), answer };
+  const verify = useCallback(
+    (pattern: number[]): Promise<Ack> => toAck(command({ roomId: id, token, actionId: actionId(), command: { type: "verify", pattern } })),
+    [command, id, token],
+  );
+  return { result, online: useOnline(), serverNow: useServerTime(), answer, verify };
 }

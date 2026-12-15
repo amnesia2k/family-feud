@@ -2,10 +2,13 @@
 
 // In-app replacement for window.confirm().
 //
-//   const [confirm, confirmDialog] = useConfirm();
+//   const [confirm, confirmDialog, choose] = useConfirm();
 //   if (!(await confirm({ title: "Delete pack?", confirmLabel: "Delete" }))) return;
 //   ...
 //   return <>{...}{confirmDialog}</>;
+//
+// `choose` is the same dialog with a third, middle button (`alternateLabel`),
+// for "Leave / Save draft / Keep editing"; it resolves to which was pressed.
 //
 // Uses a native <dialog> opened with showModal(), so focus is trapped, the
 // page behind is inert, Escape cancels, and focus returns to the button that
@@ -23,31 +26,37 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** "danger" for destructive or irreversible actions. */
   tone?: "danger" | "primary";
+  /** A third choice between cancel and confirm (only with `choose`). */
+  alternateLabel?: string;
 }
 
-type Request = ConfirmOptions & { resolve: (ok: boolean) => void };
+export type ConfirmChoice = "confirm" | "alternate" | "cancel";
+
+type Request = ConfirmOptions & { resolve: (choice: ConfirmChoice) => void };
 
 export function useConfirm() {
   const [request, setRequest] = useState<Request | null>(null);
 
-  const confirm = (opts: ConfirmOptions) =>
-    new Promise<boolean>((resolve) => {
+  const choose = (opts: ConfirmOptions) =>
+    new Promise<ConfirmChoice>((resolve) => {
       setRequest((prev) => {
-        prev?.resolve(false);
+        prev?.resolve("cancel");
         return { ...opts, resolve };
       });
     });
 
-  const settle = (ok: boolean) => {
-    request?.resolve(ok);
+  const confirm = (opts: ConfirmOptions) => choose({ ...opts, alternateLabel: undefined }).then((c) => c === "confirm");
+
+  const settle = (choice: ConfirmChoice) => {
+    request?.resolve(choice);
     setRequest(null);
   };
 
   const dialog = request ? createPortal(<ConfirmDialog request={request} onSettle={settle} />, document.body) : null;
-  return [confirm, dialog] as const;
+  return [confirm, dialog, choose] as const;
 }
 
-function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok: boolean) => void }) {
+function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (choice: ConfirmChoice) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const bodyId = useId();
@@ -63,10 +72,10 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
     }
   }, []);
 
-  function finish(ok: boolean) {
+  function finish(choice: ConfirmChoice) {
     // close() first so the browser hands focus back to the opener.
     ref.current?.close();
-    onSettle(ok);
+    onSettle(choice);
   }
 
   return (
@@ -79,10 +88,10 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
       aria-describedby={request.body ? bodyId : undefined}
       onCancel={(e) => {
         e.preventDefault();
-        finish(false);
+        finish("cancel");
       }}
       // A click that lands on the <dialog> itself (not its panel) is the backdrop.
-      onClick={(e) => e.target === e.currentTarget && finish(false)}
+      onClick={(e) => e.target === e.currentTarget && finish("cancel")}
       className="m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible bg-transparent p-0 text-ink backdrop:bg-stage/70"
     >
       <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-line bg-paper p-5 shadow-[0_4px_0_var(--color-line)]">
@@ -106,12 +115,17 @@ function ConfirmDialog({ request, onSettle }: { request: Request; onSettle: (ok:
             )}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid gap-3 ${request.alternateLabel ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}>
           {/* Cancel takes initial focus so Enter never confirms by accident. */}
-          <button type="button" autoFocus className="btn-secondary" onClick={() => finish(false)}>
+          <button type="button" autoFocus className="btn-secondary" onClick={() => finish("cancel")}>
             {request.cancelLabel ?? "Cancel"}
           </button>
-          <button type="button" className={danger ? "btn-danger" : "btn-primary"} onClick={() => finish(true)}>
+          {request.alternateLabel && (
+            <button type="button" className="btn-primary" onClick={() => finish("alternate")}>
+              {request.alternateLabel}
+            </button>
+          )}
+          <button type="button" className={danger ? "btn-danger" : "btn-primary"} onClick={() => finish("confirm")}>
             {request.confirmLabel ?? "Confirm"}
           </button>
         </div>
