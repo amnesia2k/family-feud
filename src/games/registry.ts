@@ -1,4 +1,5 @@
 import type { AnyGamePlugin } from "../platform/game-plugin.ts";
+import { GUESS_THE_WORD_ID, guessTheWordPlugin } from "./guess-the-word/plugin.ts";
 import { QUICK_POLL_ID, quickPollPlugin } from "./quick-poll/plugin.ts";
 import { QUIZ_RACE_ID, quizRacePlugin } from "./quiz-race/plugin.ts";
 import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
@@ -10,6 +11,7 @@ import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
 const GAMES: Record<string, AnyGamePlugin> = {
   [SURVEY_SAYS_ID]: surveySaysPlugin,
   [QUIZ_RACE_ID]: quizRacePlugin,
+  [GUESS_THE_WORD_ID]: guessTheWordPlugin,
   // Dev-only stub (devOnly): proves a second game plugs in. See docs/m3-plan.md step 7.
   [QUICK_POLL_ID]: quickPollPlugin,
 };

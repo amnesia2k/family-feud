@@ -73,7 +73,7 @@ describe("packs across games", () => {
     const survey = await host.mutation(api.packs.create, { gameId: "survey-says", from: { kind: "blank" } });
     const all = await host.query(api.packs.listAll, {});
     const ids = (p: { id: string }) => p.id;
-    expect(all.filter((p) => p.builtIn).map(ids)).toEqual([STARTER_PACK_ID, "quiz-general", "quiz-naija"]);
+    expect(all.filter((p) => p.builtIn).map(ids)).toEqual([STARTER_PACK_ID, "quiz-general", "quiz-naija", "words-party", "words-naija"]);
     const own = all.filter((p) => !p.builtIn);
     // Newest first.
     expect(own.map((p) => [p.id, p.gameId])).toEqual([

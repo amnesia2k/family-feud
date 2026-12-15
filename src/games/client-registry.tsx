@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import type { PackTools } from "@/platform/pack-tools.ts";
 import type { GameScreens } from "@/platform/shells/screens.ts";
+import { wordPackFacts } from "./guess-the-word/pack-facts.ts";
 import { quizPackFacts } from "./quiz/pack-facts.ts";
 import { surveySaysPackFacts } from "./survey-says/pack-facts.ts";
 /** Rooms made before M3 have no gameId; they are Survey Says (registry.ts › LEGACY_GAME_ID). Not imported, so the server plugins stay out of the browser bundle. */
@@ -24,6 +25,11 @@ const SCREENS: Record<string, GameScreens> = {
     Host: dynamic(() => import("./quiz-race/screens/host-screen.tsx"), { loading: () => <LoadingScreen label="Opening your room" /> }),
     Display: dynamic(() => import("./quiz-race/screens/display-screen.tsx"), { loading: () => <LoadingScreen label="Setting up the board" tone="dark" /> }),
     Player: dynamic(() => import("./quiz-race/screens/player-screen.tsx"), { loading: () => <LoadingScreen label="Finding the game" /> }),
+  },
+  "guess-the-word": {
+    Host: dynamic(() => import("./guess-the-word/screens/host-screen.tsx"), { loading: () => <LoadingScreen label="Opening your room" /> }),
+    Display: dynamic(() => import("./guess-the-word/screens/display-screen.tsx"), { loading: () => <LoadingScreen label="Setting up the board" tone="dark" /> }),
+    Player: dynamic(() => import("./guess-the-word/screens/player-screen.tsx"), { loading: () => <LoadingScreen label="Finding the game" /> }),
   },
   // Dev-only test game: the server refuses to create its rooms in production.
   "quick-poll": {
@@ -70,6 +76,20 @@ const PACK_TOOLS: Record<string, PackTools> = {
     ),
     AiHelper: dynamic(() => import("./quiz/editor/quiz-ai-helper.tsx").then((m) => m.QuizAiHelper), { loading: loadingAiHelper }),
     newPackHint: "Write multiple-choice questions and mark the right answer.",
+  },
+  "guess-the-word": {
+    describe: wordPackFacts,
+    Editor: dynamic(
+      () =>
+        import("./guess-the-word/editor/word-pack-editor.tsx").then(({ WordPackEditor }) =>
+          function GuessTheWordPackEditor({ id }: { id: string }) {
+            return <WordPackEditor id={id} gameId="guess-the-word" />;
+          },
+        ),
+      { loading: openingPack },
+    ),
+    AiHelper: dynamic(() => import("./guess-the-word/editor/word-ai-helper.tsx").then((m) => m.WordAiHelper), { loading: loadingAiHelper }),
+    newPackHint: "List words and phrases to describe or act out, one per line.",
   },
 };
 
