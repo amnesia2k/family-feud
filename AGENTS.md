@@ -13,8 +13,8 @@ the guide for the stack you are touching.
 - **What it is:** a party and event games platform. Hosts run games at
   weddings, birthdays, parties and corporate events. Guests join from their
   phones with a QR or room code, and a TV or projector shows the board.
-  Family Feud (Survey Says) is the live flagship and Quiz Race is live too;
-  33 more games are planned in five releases. Direction: [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md).
+  Family Feud (Survey Says) is the live flagship, and Quiz Race and Guess
+  the Word are live too; 32 more games are planned in five releases. Direction: [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md).
   Working plan: [docs/platform-plan.md](docs/platform-plan.md). Tasks: [docs/TODO.md](docs/TODO.md).
 - **Stack:** Next.js 16 (App Router, React 19, React Compiler, Tailwind 4 through
   Turbopack), Convex (data, server functions, realtime, scheduled functions),
@@ -100,8 +100,11 @@ the guide for the stack you are touching.
     (`src/games/quick-poll/`) is a dev-only test game (`devOnly`): rooms need
     `PARTYDECK_DEV_GAMES=1` on the Convex deployment (set on dev only) and its
     setup page 404s in production. Plan and status: [docs/m3-plan.md](docs/m3-plan.md).
-    Live games: Survey Says (`src/games/survey-says/`) and Quiz Race
-    (`src/games/quiz-race/`). Packs are per game but share one Packs page: the server lists them with
+    Live games: Survey Says (`src/games/survey-says/`), Quiz Race
+    (`src/games/quiz-race/`) and Guess the Word (`src/games/guess-the-word/`:
+    the plan's "Heads Up & Charades", renamed because "Heads Up" is someone
+    else's name; Describe and Charades modes, the word only ever on the
+    clue giver's phone). Packs are per game but share one Packs page: the server lists them with
     `packs.listAll`, and the page reaches each game's pack builder, AI helper
     and card facts through `packToolsFor` (`src/games/client-registry.tsx`,
     type in `src/platform/pack-tools.ts`). Quiz games share one pack format and scoring in

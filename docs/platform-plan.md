@@ -167,7 +167,7 @@ Move persistence, actions, views and timers to Convex. Users should see no chang
 ### M4. Release 1 games (roadmap Phase 3)
 Build these in order. Each one is a plugin with an engine, tests, a host panel, a player controller and a display stage.
 1. **Kahoot-style Quiz Race.** Build the shared quiz engine and question-pack format here; Live Trivia reuses them later.
-2. **Heads Up & Charades.** One engine with two modes, private prompts, a timer, correct/pass and team rotation.
+2. **Heads Up & Charades** (live as Guess the Word). One engine with two modes, private prompts, a timer, correct/pass and team rotation.
 3. **Never Have I Ever.** Statement packs, individual responses, tallies and optional lives.
 4. **Pictionary.** Drawing canvas, stroke streaming to the display, guess matching and turn rotation. This one carries the highest technical risk (see R2).
 

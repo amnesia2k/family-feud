@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SiteIcon } from "@/components/site-icon";
 import { notify } from "@/components/toast.tsx";
@@ -14,6 +14,7 @@ import { GameRulesButton } from "@/features/how-to-play/game-rules-button.tsx";
 import type { QuizPackDetail } from "@/games/quiz/types.ts";
 import { QUIZ_RACE_ID } from "@/games/quiz-race/plugin.ts";
 import { DEFAULT_SECONDS, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS, type Mode } from "@/games/quiz-race/types.ts";
+import { Step, SummaryRow } from "./setup-parts.tsx";
 import { QuizRaceOptions, type RaceToggles } from "./quiz-race-options.tsx";
 import type { PackSummary } from "@/platform/game-plugin.ts";
 import { api } from "../../../convex/_generated/api";
@@ -159,34 +160,6 @@ export function QuizRaceSetup() {
         </aside>
       </form>
     </AppShell>
-  );
-}
-
-function Step({ number, title, hint, children }: { number: number; title: string; hint: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-5 sm:p-6" aria-labelledby={`step-${number}`}>
-      <div className="flex items-start gap-4">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand font-display text-lg font-bold text-on-brand" style={{ boxShadow: "0 3px 0 var(--color-brand-edge)" }} aria-hidden="true">
-          {number}
-        </span>
-        <div>
-          <h2 id={`step-${number}`} className="font-display text-xl font-bold">
-            {title}
-          </h2>
-          <p className="text-sm text-muted">{hint}</p>
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="font-display text-xs font-bold tracking-wide uppercase opacity-70">{label}</dt>
-      <dd className="mt-0.5 text-pretty">{children}</dd>
-    </div>
   );
 }
 

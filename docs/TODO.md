@@ -119,10 +119,11 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Host options: Classic or Team mode (2–8 teams, dealt evenly, a team scores its players' average), shuffle questions, friendly nicknames, 2-Step Join (tap the TV's shape pattern); a dice button for a random name on the join screen
 - [x] Pictures: pack cover, question picture and picture answers, uploaded straight to Cloudinary with a signature from `media.signUpload` (behind `convex/model/images.ts`), stored as image IDs and resized per screen. Env (Convex, dev and prod): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; a signed upload preset `partydeck_quiz` in the Cloudinary console (folder `partydeck/quiz`, overwrite off)
 - [x] Delete unused pictures from Cloudinary: every signed upload is recorded under an ID the server picks, and an hourly job (`media.collect`) deletes any picture no pack or recent room mentions after a 2-day grace (removed questions, deleted packs, unsaved uploads, deleted accounts). Uploads are capped at 120 per host per hour
-### Heads Up & Charades
-- [ ] One engine, two modes (Guess the Word / Charades)
-- [ ] Private prompt to the active player's phone; timer; correct/pass
-- [ ] Team rotation and scoring; starter prompt packs; engine tests
+### Heads Up & Charades (shipped as Guess the Word)
+- [x] One engine, two modes (Describe / Charades): `src/games/guess-the-word/`. Named Guess the Word because "Heads Up" belongs to someone else
+- [x] Private prompt to the active player's phone only (not the TV, host or guessers; the turn's words show once the clock stops); timer; got it / pass with a per-turn pass limit (0, 1, 3 or none); a double tap can't score twice
+- [x] Team rotation and scoring: 2–4 teams dealt evenly, every team plays once a round, the clue giver rotates through each team; the host can hand a turn on, skip it, stop the clock or flip a word in the review
+- [x] Word packs in the Packs page (one word per line, import, AI helper); starter packs (Party Words: Everyday, Party Words: Naija Mix); engine tests, a Convex test and the hidden-data test
 ### Never Have I Ever
 - [ ] Statement packs (family-friendly / adult categories)
 - [ ] "I have / I haven't" responses, projected tallies, optional lives
