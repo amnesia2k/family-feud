@@ -9,29 +9,25 @@ import { AdminPanel, DataTable, formatCount } from "./admin-parts.tsx";
 /** Which games and packs get played, from recent rooms. */
 export function GamesPanel({ now }: { now: number }) {
   const data = useQuery(api.admin.games, { now });
-  const subtitle = data?.capped
-    ? `From the latest ${formatCount(data.sampled)} rooms in the last 30 days.`
-    : "From every room active in the last 30 days.";
+  if (!data) return <SkeletonGrid count={2} gridClassName="grid gap-4" itemClassName="h-40 rounded-[var(--radius-panel)]" label="Loading games" />;
+  if (data.games.length === 0) return <EmptyState icon="game" title="No games yet" body="Rooms from the last 30 days show up here." />;
 
+  const sample = data.capped ? `From the latest ${formatCount(data.sampled)} rooms in the last 30 days.` : "From every room active in the last 30 days.";
   return (
-    <AdminPanel id="admin-games" title="Games" subtitle={subtitle}>
-      {!data ? (
-        <SkeletonGrid count={2} gridClassName="grid gap-3" itemClassName="h-32 rounded-[var(--radius-control)]" label="Loading games" />
-      ) : data.games.length === 0 ? (
-        <EmptyState icon="sparkle" title="No games yet" body="Rooms from the last 30 days show up here." />
-      ) : (
-        <>
-          <DataTable
-            caption="Games by rooms made"
-            head={["Game", "Rooms", "Started", "Finished", "Average length"]}
-            rows={data.games.map((g) => [g.name, formatCount(g.rooms), formatCount(g.started), formatCount(g.finished), g.averageMinutes === null ? "–" : `${g.averageMinutes} min`])}
-          />
-          {data.packs.length > 0 && (
-            <DataTable caption="Packs played most" head={["Pack", "Game", "Rooms"]} numbersFrom={2} rows={data.packs.map((p) => [p.name, p.gameName, formatCount(p.rooms)])} />
-          )}
-          <p className="text-sm text-muted">Start and end times are recorded from Dec 2026, so older rooms count as made but not started.</p>
-        </>
+    <div className="flex flex-col gap-6">
+      <AdminPanel id="admin-games-by-game" title="By game" subtitle={sample}>
+        <DataTable
+          caption="Games by rooms made"
+          head={["Game", "Rooms", "Started", "Ended", "Average length"]}
+          rows={data.games.map((g) => [g.name, formatCount(g.rooms), formatCount(g.started), formatCount(g.finished), g.averageMinutes === null ? "–" : g.averageMinutes < 1 ? "under 1 min" : `${g.averageMinutes} min`])}
+        />
+        <p className="text-sm text-muted">Start and end times are recorded from Dec 2026, so older rooms count as made but not started.</p>
+      </AdminPanel>
+      {data.packs.length > 0 && (
+        <AdminPanel id="admin-games-packs" title="Packs played most" subtitle="Hosts' own packs are grouped, never named.">
+          <DataTable caption="Packs played most" head={["Pack", "Game", "Rooms"]} numbersFrom={2} rows={data.packs.map((p) => [p.name, p.gameName, formatCount(p.rooms)])} />
+        </AdminPanel>
       )}
-    </AdminPanel>
+    </div>
   );
 }

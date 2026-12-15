@@ -38,7 +38,7 @@ function isActive(item: NavItem, pathname: string) {
 }
 
 /** The signed-in host, with the light/dark toggle and sign out, at the foot of the sidebar. */
-function HostCard() {
+export function HostCard() {
   const { user } = useUser();
   const { signOut } = useClerk();
   if (!user) return null;

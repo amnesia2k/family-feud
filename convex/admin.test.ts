@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { asHost, newBackend } from "./test.setup";
 
 // The admin dashboard's functions: only listed admins get anything, and
@@ -21,7 +21,7 @@ describe("admin dashboard", () => {
     await expect(asHost(t, "host-1").query(api.admin.live, { now })).rejects.toThrow(/Not found/);
     await expect(asHost(t, "host-1").mutation(api.admin.noteVisit, {})).rejects.toThrow(/Not found/);
     vi.stubEnv("PARTYDECK_ADMIN_CLERK_IDS", "");
-    await expect(asHost(t, "admin-1").query(api.admin.visits, {})).rejects.toThrow(/Not found/);
+    await expect(asHost(t, "admin-1").query(api.admin.visits, { now })).rejects.toThrow(/Not found/);
   });
 
   test("shows live rooms, growth and games as counts, and logs the visit", async () => {
@@ -52,9 +52,21 @@ describe("admin dashboard", () => {
     expect(games.games).toEqual([expect.objectContaining({ id: "quick-poll", rooms: 1, started: 1, finished: 0 })]);
 
     await admin.mutation(api.admin.noteVisit, {});
-    expect(await admin.query(api.admin.visits, {})).toEqual([expect.objectContaining({ clerkId: "admin-1", name: null })]);
+    await admin.mutation(api.admin.noteVisit, {});
+    let visits = await admin.query(api.admin.visits, { now });
+    // One row per person, however many times they came.
+    expect(visits.admins).toEqual([expect.objectContaining({ clerkId: "admin-1", visits: 2, name: null })]);
+    expect(visits.recent).toHaveLength(2);
     // Once the admin has an account row, the log names them.
     await t.withIdentity({ subject: "admin-1", tokenIdentifier: "https://clerk.test|admin-1", givenName: "Ada", familyName: "Admin", email: "ada@example.com" }).mutation(api.users.ensure, {});
-    expect((await admin.query(api.admin.visits, {}))[0]).toMatchObject({ name: "Ada Admin", email: "ada@example.com" });
+    visits = await admin.query(api.admin.visits, { now });
+    expect(visits.admins[0]).toMatchObject({ name: "Ada Admin", email: "ada@example.com" });
+
+    // Visits older than 90 days are cleaned up.
+    await t.run(async (ctx) => {
+      for (const row of await ctx.db.query("adminVisits").collect()) await ctx.db.patch(row._id, { at: row.at - 91 * 24 * 60 * 60 * 1000 });
+    });
+    await t.mutation(internal.admin.pruneVisits, {});
+    expect(await t.run(async (ctx) => (await ctx.db.query("adminVisits").collect()).length)).toBe(0);
   });
 });

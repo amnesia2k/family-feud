@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { allGames, gameOf } from "../src/games/registry.ts";
-import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { requireAdmin } from "./model/auth";
 import { metricDays, metricNames } from "./model/metrics";
 import { roomOnline } from "./model/rooms";
@@ -22,7 +23,15 @@ const GAMES_SAMPLE = 200;
 const GAMES_WINDOW_MS = 30 * DAY_MS;
 /** Hosts are counted by reading rows until the daily rollups exist; past this the panel says "5,000+". */
 const HOSTS_COUNT_CAP = 5000;
-const VISITS_SHOWN = 10;
+/** Latest visits listed one by one. */
+const RECENT_VISITS = 6;
+/** Visits are summed per admin over this window. */
+const VISIT_WINDOW_MS = 30 * DAY_MS;
+/** Most visit rows read for the summary; far above one person's month. */
+const VISIT_SCAN = 500;
+/** The log keeps visits this long, then the daily clean-up deletes them. */
+const VISIT_KEEP_MS = 90 * DAY_MS;
+const PRUNE_BATCH = 500;
 const PACKS_SHOWN = 8;
 
 /**
@@ -148,19 +157,53 @@ export const games = query({
   },
 });
 
-/** The latest admin visits, newest first, with each visitor's name and email so an unknown one stands out. */
+/**
+ * Who opened the dashboard in the last 30 days: one row per person with
+ * their visit count and last visit, so a stranger stands out, and the latest
+ * few visits for a timeline. Names and emails come from the account rows.
+ */
 export const visits = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { now: nowArg },
+  handler: async (ctx, args) => {
     await requireAdmin(ctx);
-    const rows = await ctx.db.query("adminVisits").withIndex("by_at").order("desc").take(VISITS_SHOWN);
-    return Promise.all(
-      rows.map(async (r) => {
-        const user = await userByClerkId(ctx, r.clerkId);
-        const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || null;
-        return { clerkId: r.clerkId, at: r.at, name, email: user?.email ?? null };
-      }),
-    );
+    const now = trusted(args.now);
+    const rows = await ctx.db
+      .query("adminVisits")
+      .withIndex("by_at", (q) => q.gt("at", now - VISIT_WINDOW_MS))
+      .order("desc")
+      .take(VISIT_SCAN);
+
+    const people = new Map<string, { clerkId: string; visits: number; lastAt: number }>();
+    for (const row of rows) {
+      const person = people.get(row.clerkId) ?? { clerkId: row.clerkId, visits: 0, lastAt: row.at };
+      person.visits += 1;
+      people.set(row.clerkId, person);
+    }
+    const names = new Map<string, { name: string | null; email: string | null }>();
+    for (const clerkId of people.keys()) {
+      const user = await userByClerkId(ctx, clerkId);
+      const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || null;
+      names.set(clerkId, { name, email: user?.email ?? null });
+    }
+    return {
+      admins: [...people.values()].map((p) => ({ ...p, ...names.get(p.clerkId)! })),
+      recent: rows.slice(0, RECENT_VISITS).map((r) => ({ at: r.at, clerkId: r.clerkId, name: names.get(r.clerkId)?.name ?? null })),
+      total: rows.length,
+    };
+  },
+});
+
+/** Deletes visits older than 90 days, so the log never grows without end. Run daily by convex/crons.ts. */
+export const pruneVisits = internalMutation({
+  args: { before: v.optional(v.number()) },
+  handler: async (ctx, { before }): Promise<void> => {
+    const cutoff = before ?? Date.now() - VISIT_KEEP_MS;
+    const old = await ctx.db
+      .query("adminVisits")
+      .withIndex("by_at", (q) => q.lt("at", cutoff))
+      .take(PRUNE_BATCH);
+    for (const row of old) await ctx.db.delete(row._id);
+    if (old.length === PRUNE_BATCH) await ctx.scheduler.runAfter(0, internal.admin.pruneVisits, { before: cutoff });
   },
 });
 

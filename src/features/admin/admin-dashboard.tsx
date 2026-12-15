@@ -1,13 +1,14 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
-import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
+import { PageTitle } from "@/components/app-shell";
 import { api } from "../../../convex/_generated/api";
-import { AdminPanel, DataTable } from "./admin-parts.tsx";
+import { ADMIN_SECTIONS, AdminShell, type AdminSection } from "./admin-shell.tsx";
 import { GamesPanel } from "./games-panel.tsx";
 import { GrowthPanel } from "./growth-panel.tsx";
 import { LivePanel } from "./live-panel.tsx";
+import { VisitsPanel } from "./visits-panel.tsx";
 
 const MINUTE_MS = 60_000;
 
@@ -25,9 +26,24 @@ function useMinuteClock(): number {
   return now;
 }
 
+/** The section in the address's #hash, so a reload or a bookmark opens the same view. */
+function useSection(): [AdminSection, (s: AdminSection) => void] {
+  const [section, setSection] = useState<AdminSection>(() => {
+    if (typeof window === "undefined") return "now";
+    const hash = window.location.hash.slice(1);
+    return ADMIN_SECTIONS.some((s) => s.id === hash) ? (hash as AdminSection) : "now";
+  });
+  const choose = (s: AdminSection) => {
+    setSection(s);
+    window.history.replaceState(null, "", `#${s}`);
+  };
+  return [section, choose];
+}
+
 /** The admin dashboard (docs/admin-plan.md). Only reachable through the proxy's secret path. */
 export function AdminDashboard() {
   const now = useMinuteClock();
+  const [section, setSection] = useSection();
   const noteVisit = useMutation(api.admin.noteVisit);
   // One log row per page open: dev mode runs effects twice.
   const noted = useRef(false);
@@ -37,35 +53,14 @@ export function AdminDashboard() {
     noteVisit().catch(() => {});
   }, [noteVisit]);
 
+  const current = ADMIN_SECTIONS.find((s) => s.id === section)!;
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-display font-bold text-brand">Admin</p>
-          <h1 className="font-display text-4xl leading-tight font-bold tracking-tight">How the platform is doing</h1>
-        </div>
-        <ModeToggle />
-      </header>
-      <LivePanel now={now} />
-      <GrowthPanel now={now} />
-      <GamesPanel now={now} />
-      <VisitsPanel />
-    </main>
-  );
-}
-
-/** Who opened this page lately: a visit nobody expected means the path or a login leaked. */
-function VisitsPanel() {
-  const visits = useQuery(api.admin.visits, {});
-  if (!visits) return null;
-  return (
-    <AdminPanel id="admin-visits" title="Recent admin visits" subtitle="If you don't recognise one, change PARTYDECK_ADMIN_PATH and check the admin list.">
-      <DataTable
-        caption="Recent admin visits"
-        head={["When", "Who", "Email", "Clerk user"]}
-        numbersFrom={4}
-        rows={visits.map((v) => [new Date(v.at).toLocaleString(), v.name ?? "Unknown account", v.email ?? "–", <span key="id" className="text-muted">{v.clerkId}</span>])}
-      />
-    </AdminPanel>
+    <AdminShell section={section} onSection={setSection}>
+      <PageTitle eyebrow="Admin" title={current.title} subtitle={current.subtitle} />
+      {section === "now" && <LivePanel now={now} />}
+      {section === "growth" && <GrowthPanel now={now} />}
+      {section === "games" && <GamesPanel now={now} />}
+      {section === "security" && <VisitsPanel now={now} />}
+    </AdminShell>
   );
 }
