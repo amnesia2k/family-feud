@@ -2,12 +2,14 @@
 
 import { useReverification } from "@clerk/nextjs";
 import type { UserResource } from "@clerk/nextjs/types";
-import { useState } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
-import { checkFilled, checkNewPassword } from "@/features/auth/form-checks.ts";
 import { PasswordStrength } from "@/features/auth/password-strength.tsx";
+import { useZodForm } from "@/features/forms/use-zod-form.ts";
+import { passwordChangeSchema } from "./schemas/account-schemas.ts";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
 import { withToast } from "./with-toast.ts";
+
+const EMPTY = { current: "", password: "", confirm: "", signOutOthers: true };
 
 /**
  * Change the password, or set one for a host who signed up with Google (so
@@ -15,33 +17,18 @@ import { withToast } from "./with-toast.ts";
  */
 export function PasswordSection({ user, onNeedsReverification }: { user: UserResource; onNeedsReverification: OnNeedsReverification }) {
   const hasPassword = user.passwordEnabled;
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [signOutOthers, setSignOutOthers] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const form = useZodForm(passwordChangeSchema(hasPassword), EMPTY);
+  const { isSubmitting } = form.formState;
   const updatePassword = useReverification((params: Parameters<UserResource["updatePassword"]>[0]) => user.updatePassword(params), { onNeedsReverification });
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    if (hasPassword && !checkFilled({ "your current password": current })) return;
-    if (!checkNewPassword(next, confirm)) return;
-    setBusy(true);
-    const done = await withToast(
-      () => updatePassword({ newPassword: next, currentPassword: hasPassword ? current : undefined, signOutOfOtherSessions: signOutOthers }),
-      {
-        loading: hasPassword ? "Changing your password…" : "Setting your password…",
-        success: hasPassword ? "Password changed" : "Password set. You can sign in with it too.",
-        error: "Couldn't change your password. Try again.",
-      },
-    );
-    if (done) {
-      setCurrent("");
-      setNext("");
-      setConfirm("");
-    }
-    setBusy(false);
-  }
+  const save = form.submit(async ({ current, password, signOutOthers }) => {
+    const done = await withToast(() => updatePassword({ newPassword: password, currentPassword: hasPassword ? current : undefined, signOutOfOtherSessions: signOutOthers }), {
+      loading: hasPassword ? "Changing your password…" : "Setting your password…",
+      success: hasPassword ? "Password changed" : "Password set. You can sign in with it too.",
+      error: "Couldn't change your password. Try again.",
+    });
+    if (done) form.reset(EMPTY);
+  });
 
   return (
     <form onSubmit={save} className="panel flex flex-col gap-4" noValidate>
@@ -54,7 +41,7 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
           <label className="label" htmlFor="current-password">
             Current password
           </label>
-          <PasswordInput id="current-password" className="input" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
+          <PasswordInput id="current-password" className="input" {...form.field("current")} autoComplete="current-password" required />
         </div>
       )}
       <div className="auth-field-row">
@@ -62,29 +49,22 @@ export function PasswordSection({ user, onNeedsReverification }: { user: UserRes
           <label className="label" htmlFor="new-password">
             New password
           </label>
-          <PasswordInput
-            id="new-password"
-            className="input"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
+          <PasswordInput id="new-password" className="input" {...form.field("password")} autoComplete="new-password" required />
         </div>
         <div>
           <label className="label" htmlFor="confirm-new-password">
             Confirm new password
           </label>
-          <PasswordInput id="confirm-new-password" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+          <PasswordInput id="confirm-new-password" className="input" {...form.field("confirm")} autoComplete="new-password" required />
         </div>
       </div>
-      <PasswordStrength password={next} />
+      <PasswordStrength password={form.watch("password")} />
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={signOutOthers} onChange={(e) => setSignOutOthers(e.target.checked)} />
+        <input type="checkbox" {...form.register("signOutOthers")} />
         Sign out of every other device
       </label>
-      <button className="btn-primary self-start" disabled={busy}>
-        {busy ? "Saving…" : hasPassword ? "Change password" : "Set password"}
+      <button className="btn-primary self-start" disabled={isSubmitting}>
+        {isSubmitting ? "Saving…" : hasPassword ? "Change password" : "Set password"}
       </button>
     </form>
   );

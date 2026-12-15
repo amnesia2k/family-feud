@@ -6,9 +6,10 @@ import { useState } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { authStep, startAuthToast } from "./auth-toast.ts";
-import { checkFilled, checkNewPassword } from "./form-checks.ts";
+import { useZodForm } from "@/features/forms/use-zod-form.ts";
 import { PasswordStrength } from "./password-strength.tsx";
 import { DEFAULT_AFTER_AUTH } from "./redirect-target.ts";
+import { codeSchema, findAccountSchema, resetPasswordSchema } from "./schemas/auth-schemas.ts";
 import { useFinishAuth } from "./use-finish-auth.ts";
 
 /**
@@ -18,64 +19,13 @@ import { useFinishAuth } from "./use-finish-auth.ts";
  * where the host left off.
  */
 export function ForgotPasswordForm() {
-  const { signIn, fetchStatus } = useSignIn();
-  const finish = useFinishAuth(DEFAULT_AFTER_AUTH);
-  const [identifier, setIdentifier] = useState("");
+  const { signIn } = useSignIn();
   const [codeSent, setCodeSent] = useState(false);
-  const [code, setCode] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [signOutOthers, setSignOutOthers] = useState(true);
   const [needsSignIn, setNeedsSignIn] = useState(false);
-  const busy = fetchStatus === "fetching";
-
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "your email or username": identifier })) return;
-    const toast = startAuthToast("Finding your account…");
-    const { error } = await signIn.create({ identifier: identifier.trim() });
-    if (error) return toast.fail(error, "Couldn't find that account");
-    const sent = await signIn.resetPasswordEmailCode.sendCode();
-    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
-    toast.inform("Check your email", "We sent you a code to reset your password.");
-    setCodeSent(true);
-  }
-
-  async function verifyCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "the code from your email": code })) return;
-    await authStep(() => signIn.resetPasswordEmailCode.verifyCode({ code: code.trim() }), {
-      loading: "Checking your code…",
-      success: "Code accepted",
-      description: "Now choose a new password.",
-      error: "That code didn't work",
-    });
-  }
-
-  function resendCode() {
-    void authStep(() => signIn.resetPasswordEmailCode.sendCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
-  }
-
-  async function savePassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkNewPassword(password, confirm)) return;
-    const toast = startAuthToast("Saving your new password…");
-    const { error } = await signIn.resetPasswordEmailCode.submitPassword({ password, signOutOfOtherSessions: signOutOthers });
-    if (error) return toast.fail(error, "Couldn't save your password");
-    if (signIn.status === "complete") {
-      toast.succeed("Password changed", "You're signed in.");
-      await signIn.finalize({ navigate: finish });
-      return;
-    }
-    // Accounts with an extra sign-in step finish on the sign-in screen.
-    toast.succeed("Password changed", "Sign in with your new password to finish.");
-    setNeedsSignIn(true);
-  }
 
   function startOver() {
     signIn.reset();
     setCodeSent(false);
-    setCode("");
   }
 
   if (needsSignIn) {
@@ -92,82 +42,28 @@ export function ForgotPasswordForm() {
       </div>
     );
   }
+  if (signIn.status === "needs_new_password") return <NewPasswordStep onNeedsSignIn={() => setNeedsSignIn(true)} />;
+  if (codeSent) return <CodeStep onStartOver={startOver} />;
+  return <FindAccountStep onCodeSent={() => setCodeSent(true)} />;
+}
 
-  if (signIn.status === "needs_new_password") {
-    return (
-      <form className="auth-card" onSubmit={savePassword} noValidate>
-        <div className="auth-card-head">
-          <SiteIcon name="key" />
-          <h1>Choose a new password</h1>
-          <p>Use 8 or more characters with upper and lowercase letters, a number and a symbol.</p>
-        </div>
-        <div>
-          <label className="label" htmlFor="password">
-            New password
-          </label>
-          <PasswordInput
-            id="password"
-            className="input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
-          <PasswordStrength password={password} />
-        </div>
-        <div>
-          <label className="label" htmlFor="confirm">
-            Confirm new password
-          </label>
-          <PasswordInput
-            id="confirm"
-            className="input"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={signOutOthers} onChange={(e) => setSignOutOthers(e.target.checked)} />
-          Sign out of every other device
-        </label>
-        <button className="btn-primary w-full" disabled={busy}>
-          Save and sign in
-        </button>
-      </form>
-    );
-  }
+function FindAccountStep({ onCodeSent }: { onCodeSent: () => void }) {
+  const { signIn, fetchStatus } = useSignIn();
+  const form = useZodForm(findAccountSchema, { identifier: "" });
+  const busy = fetchStatus === "fetching";
 
-  if (codeSent) {
-    return (
-      <form className="auth-card" onSubmit={verifyCode} noValidate>
-        <div className="auth-card-head">
-          <SiteIcon name="key" />
-          <h1>Check your email</h1>
-          <p>We sent a code to the email on your account. It may take a minute to arrive.</p>
-        </div>
-        <div>
-          <label className="label" htmlFor="code">
-            Code
-          </label>
-          <input id="code" className="input tracking-[0.3em]" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required />
-        </div>
-        <button className="btn-primary w-full" disabled={busy || !code.trim()}>
-          Continue
-        </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
-          Send a new code
-        </button>
-        <button type="button" className="text-sm text-muted underline" onClick={startOver}>
-          Use a different account
-        </button>
-      </form>
-    );
-  }
+  const submit = form.submit(async ({ identifier }) => {
+    const toast = startAuthToast("Finding your account…");
+    const { error } = await signIn.create({ identifier });
+    if (error) return toast.fail(error, "Couldn't find that account");
+    const sent = await signIn.resetPasswordEmailCode.sendCode();
+    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
+    toast.inform("Check your email", "We sent you a code to reset your password.");
+    onCodeSent();
+  });
 
   return (
-    <form className="auth-card" onSubmit={sendCode} noValidate>
+    <form className="auth-card" onSubmit={submit} noValidate>
       <div className="auth-card-head">
         <SiteIcon name="key" />
         <h1>Forgot your password?</h1>
@@ -177,16 +73,7 @@ export function ForgotPasswordForm() {
         <label className="label" htmlFor="identifier">
           Email or username
         </label>
-        <input
-          id="identifier"
-          className="input"
-          value={identifier}
-          onChange={(e) => setIdentifier(e.target.value)}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-        />
+        <input id="identifier" className="input" {...form.field("identifier")} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </div>
       <button className="btn-primary w-full" disabled={busy}>
         Email me a code
@@ -197,6 +84,101 @@ export function ForgotPasswordForm() {
           Back to sign in
         </Link>
       </p>
+    </form>
+  );
+}
+
+function CodeStep({ onStartOver }: { onStartOver: () => void }) {
+  const { signIn, fetchStatus } = useSignIn();
+  const form = useZodForm(codeSchema, { code: "" });
+  const busy = fetchStatus === "fetching";
+
+  const submit = form.submit(async ({ code }) => {
+    await authStep(() => signIn.resetPasswordEmailCode.verifyCode({ code }), {
+      loading: "Checking your code…",
+      success: "Code accepted",
+      description: "Now choose a new password.",
+      error: "That code didn't work",
+    });
+  });
+
+  function resendCode() {
+    void authStep(() => signIn.resetPasswordEmailCode.sendCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
+  }
+
+  return (
+    <form className="auth-card" onSubmit={submit} noValidate>
+      <div className="auth-card-head">
+        <SiteIcon name="key" />
+        <h1>Check your email</h1>
+        <p>We sent a code to the email on your account. It may take a minute to arrive.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="code">
+          Code
+        </label>
+        <input id="code" className="input tracking-[0.3em]" {...form.field("code")} inputMode="numeric" autoComplete="one-time-code" required />
+      </div>
+      <button className="btn-primary w-full" disabled={busy}>
+        Continue
+      </button>
+      <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
+        Send a new code
+      </button>
+      <button type="button" className="text-sm text-muted underline" onClick={onStartOver}>
+        Use a different account
+      </button>
+    </form>
+  );
+}
+
+function NewPasswordStep({ onNeedsSignIn }: { onNeedsSignIn: () => void }) {
+  const { signIn, fetchStatus } = useSignIn();
+  const finish = useFinishAuth(DEFAULT_AFTER_AUTH);
+  const form = useZodForm(resetPasswordSchema, { password: "", confirm: "", signOutOthers: true });
+  const busy = fetchStatus === "fetching";
+
+  const submit = form.submit(async ({ password, signOutOthers }) => {
+    const toast = startAuthToast("Saving your new password…");
+    const { error } = await signIn.resetPasswordEmailCode.submitPassword({ password, signOutOfOtherSessions: signOutOthers });
+    if (error) return toast.fail(error, "Couldn't save your password");
+    if (signIn.status === "complete") {
+      toast.succeed("Password changed", "You're signed in.");
+      await signIn.finalize({ navigate: finish });
+      return;
+    }
+    // Accounts with an extra sign-in step finish on the sign-in screen.
+    toast.succeed("Password changed", "Sign in with your new password to finish.");
+    onNeedsSignIn();
+  });
+
+  return (
+    <form className="auth-card" onSubmit={submit} noValidate>
+      <div className="auth-card-head">
+        <SiteIcon name="key" />
+        <h1>Choose a new password</h1>
+        <p>Use 8 or more characters with upper and lowercase letters, a number and a symbol.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="password">
+          New password
+        </label>
+        <PasswordInput id="password" className="input" {...form.field("password")} autoComplete="new-password" required />
+        <PasswordStrength password={form.watch("password")} />
+      </div>
+      <div>
+        <label className="label" htmlFor="confirm">
+          Confirm new password
+        </label>
+        <PasswordInput id="confirm" className="input" {...form.field("confirm")} autoComplete="new-password" required />
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" {...form.register("signOutOthers")} />
+        Sign out of every other device
+      </label>
+      <button className="btn-primary w-full" disabled={busy}>
+        Save and sign in
+      </button>
     </form>
   );
 }

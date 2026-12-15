@@ -5,7 +5,8 @@ import type { EmailAddressResource, UserResource } from "@clerk/nextjs/types";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
-import { checkFilled } from "@/features/auth/form-checks.ts";
+import { useZodForm } from "@/features/forms/use-zod-form.ts";
+import { addEmailSchema, verifyEmailSchema } from "./schemas/account-schemas.ts";
 import { withToast } from "./with-toast.ts";
 
 /**
@@ -13,10 +14,9 @@ import { withToast } from "./with-toast.ts";
  * it can become the main address; the main one is where codes and resets go.
  */
 export function EmailSection({ user, onNeedsReverification }: { user: UserResource; onNeedsReverification: OnNeedsReverification }) {
-  const [newEmail, setNewEmail] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [code, setCode] = useState("");
-  const [makePrimary, setMakePrimary] = useState(true);
+  const addForm = useZodForm(addEmailSchema, { email: "" });
+  const verifyForm = useZodForm(verifyEmailSchema, { code: "", makePrimary: true });
   const [busy, setBusy] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -37,7 +37,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
   async function sendCodeTo(address: EmailAddressResource) {
     await address.prepareVerification({ strategy: "email_code" });
     setPendingId(address.id);
-    setCode("");
+    verifyForm.reset({ code: "", makePrimary: true });
     return address;
   }
 
@@ -49,23 +49,20 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
     });
   }
 
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "an email address": newEmail })) return;
-    const sent = await run(async () => sendCodeTo(await addEmail(newEmail.trim())), {
+  const add = addForm.submit(async ({ email }) => {
+    const sent = await run(async () => sendCodeTo(await addEmail(email)), {
       loading: "Adding your email…",
       success: (address) => `Code sent to ${address.emailAddress}`,
       error: "Couldn't add that email. Try again.",
     });
-    if (sent) setNewEmail("");
-  }
+    if (sent) addForm.reset({ email: "" });
+  });
 
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
-    if (!pending || !checkFilled({ "the code from your email": code })) return;
+  const verify = verifyForm.submit(async ({ code, makePrimary }) => {
+    if (!pending) return;
     const verified = await run(
       async () => {
-        const address = await pending.attemptVerification({ code: code.trim() });
+        const address = await pending.attemptVerification({ code });
         if (makePrimary) await setPrimary(address.id);
         return address;
       },
@@ -76,7 +73,7 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
       },
     );
     if (verified) setPendingId(null);
-  }
+  });
 
   function makeMain(address: EmailAddressResource) {
     return run(() => setPrimary(address.id), {
@@ -138,14 +135,14 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
             <label className="label" htmlFor="email-code">
               Code
             </label>
-            <input id="email-code" className="input tracking-[0.3em]" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required />
+            <input id="email-code" className="input tracking-[0.3em]" {...verifyForm.field("code")} inputMode="numeric" autoComplete="one-time-code" required />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
+            <input type="checkbox" {...verifyForm.register("makePrimary")} />
             Make this my main email
           </label>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" disabled={busy || !code.trim()}>
+            <button className="btn-primary" disabled={busy}>
               Confirm email
             </button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPendingId(null)}>
@@ -159,9 +156,9 @@ export function EmailSection({ user, onNeedsReverification }: { user: UserResour
             <label className="label" htmlFor="new-email">
               Add an email
             </label>
-            <input id="new-email" type="email" className="input" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} autoComplete="email" required />
+            <input id="new-email" type="email" className="input" {...addForm.field("email")} autoComplete="email" required />
           </div>
-          <button className="btn-secondary" disabled={busy || !newEmail.trim()}>
+          <button className="btn-secondary" disabled={busy}>
             Send code
           </button>
         </form>
