@@ -161,4 +161,10 @@ export default defineSchema({
     shard: v.number(),
     count: v.number(),
   }).index("by_name_day_shard", ["name", "day", "shard"]),
+
+  /** Every opening of the admin dashboard: who and when, so a visit nobody expected shows up. */
+  adminVisits: defineTable({
+    clerkId: v.string(),
+    at: v.number(),
+  }).index("by_at", ["at"]),
 });

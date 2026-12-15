@@ -128,6 +128,15 @@ the guide for the stack you are touching.
     `convex/convex.config.ts` and read through the typed `env` from
     `_generated/server`. A new key goes in the schema, `.env.example` and the
     README env table in the same change.
+  - **The admin dashboard is hidden** (`src/app/admin/`, `convex/admin.ts`,
+    plan in [docs/admin-plan.md](docs/admin-plan.md)). `proxy.ts` serves it
+    only at the secret `PARTYDECK_ADMIN_PATH` to Clerk IDs in
+    `PARTYDECK_ADMIN_CLERK_IDS`; `/admin` itself and everyone else get the
+    normal 404. Every admin Convex function calls `requireAdmin` first (the
+    same list, in Convex env). Never link to it or list it in the sitemap or
+    `robots.txt`, and never write the secret path in code or docs. Usage
+    counters go through `countEvent` (`convex/model/metrics.ts`) in the same
+    mutation as the event.
   - **Loading, empty and error states** use `SkeletonGrid`/`ErrorPanel`
     (`src/components/ui/state-panels.tsx`), `EmptyState` and `LoadingScreen`;
     `app/error.tsx`, `global-error.tsx` and `not-found.tsx` catch the rest.

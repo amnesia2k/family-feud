@@ -13,6 +13,7 @@ export const ErrorCode = {
   notSignedIn: 1001,
   notRoomHost: 1003,
   notTeamPhone: 1004,
+  notAdmin: 1005,
   invalidInput: 2001,
   tooManyUploads: 2002,
   roomNotFound: 3001,

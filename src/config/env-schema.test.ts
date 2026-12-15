@@ -34,3 +34,10 @@ test("never echoes a value, so secrets stay out of build logs", () => {
 test("dev routes switch is only ever \"1\"", () => {
   assert.throws(() => parseEnv(serverEnvSchema, { ...GOOD, SHOW_DEV_ROUTES: "true" }), /SHOW_DEV_ROUTES/);
 });
+
+test("the admin path must be long and plain, and the admin list must be Clerk user IDs", () => {
+  const env = parseEnv(serverEnvSchema, { ...GOOD, PARTYDECK_ADMIN_PATH: "/ops-k3v9q2m8x7w4", PARTYDECK_ADMIN_CLERK_IDS: "user_abc, user_def" });
+  assert.equal(env.PARTYDECK_ADMIN_PATH, "/ops-k3v9q2m8x7w4");
+  assert.throws(() => parseEnv(serverEnvSchema, { ...GOOD, PARTYDECK_ADMIN_PATH: "/admin" }), /PARTYDECK_ADMIN_PATH/);
+  assert.throws(() => parseEnv(serverEnvSchema, { ...GOOD, PARTYDECK_ADMIN_CLERK_IDS: "someone@example.com" }), /PARTYDECK_ADMIN_CLERK_IDS/);
+});

@@ -64,6 +64,8 @@ missing. App code reads env only through `src/config/` (Next.js) or the typed
 | `PUBLIC_URL` | Vercel; locally only for tunnels | QR codes and join links (`src/lib/public-url.ts`) | runtime | no (dev uses the laptop's Wi-Fi address) |
 | `SITE_URL` | Vercel | Canonical links, sitemap, share images (`src/lib/site.ts`) | build | no (falls back to `PUBLIC_URL`) |
 | `SHOW_DEV_ROUTES` | Preview deploys only | Serves `/dev` and `/fixtures` on a production build | build + runtime | no (`1` or unset) |
+| `PARTYDECK_ADMIN_PATH` | `.env.local`, Vercel | `proxy.ts`: the admin dashboard's secret address | runtime | no (unset turns the dashboard off; `/` + 16–64 of `a-z0-9-`) |
+| `PARTYDECK_ADMIN_CLERK_IDS` | `.env.local`, Vercel **and** Convex | `proxy.ts` (who sees the page), `convex/model/auth.ts` `requireAdmin` (who gets data) | runtime | no (comma-separated `user_…`; set the same list in both) |
 | `CLERK_JWT_ISSUER_DOMAIN` | Convex (`bunx convex env set`) | `convex/auth.config.ts` | deploy | yes |
 | `CLERK_WEBHOOK_SECRET` | Convex | `convex/http.ts` (Clerk webhook) | runtime | yes |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Convex | `convex/model/cloudinary.ts` (uploads, URLs, clean-up) | runtime | no (pictures say "not set up" without them) |

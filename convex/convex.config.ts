@@ -19,6 +19,9 @@ const app = defineApp({
     CLOUDINARY_API_SECRET: v.optional(v.string()),
     // "1" lets rooms use dev-only test games (Quick Poll). Set on dev only, never prod.
     PARTYDECK_DEV_GAMES: v.optional(v.literal("1")),
+    // Clerk user IDs (user_...) allowed into the admin dashboard, comma-separated.
+    // Unset means no one: every admin function refuses. See docs/admin-plan.md.
+    PARTYDECK_ADMIN_CLERK_IDS: v.optional(v.string()),
   },
 });
 

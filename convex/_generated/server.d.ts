@@ -35,6 +35,7 @@ type Env = {
   readonly CLOUDINARY_API_KEY: string | undefined;
   readonly CLOUDINARY_API_SECRET: string | undefined;
   readonly CLOUDINARY_CLOUD_NAME: string | undefined;
+  readonly PARTYDECK_ADMIN_CLERK_IDS: string | undefined;
   readonly PARTYDECK_DEV_GAMES: "1" | undefined;
 };
 

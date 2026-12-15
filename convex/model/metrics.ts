@@ -36,3 +36,15 @@ export async function countEvent(ctx: MutationCtx, name: MetricName, now = Date.
   if (row) await ctx.db.patch(row._id, { count: row.count + 1 });
   else await ctx.db.insert("metrics", { name, day, shard, count: 1 });
 }
+
+/** Every counter name the dashboard charts, for the given games. */
+export function metricNames(gameIds: string[]): MetricName[] {
+  const perGame = gameIds.flatMap((id) => [`rooms.created.${id}`, `rooms.started.${id}`, `rooms.finished.${id}`] as const);
+  return ["accounts.created", "accounts.deleted", "join.opened", "guests.joined", ...perGame];
+}
+
+/** The `count` UTC days ending on `now`'s day, oldest first. */
+export function metricDays(now: number, count: number): string[] {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  return Array.from({ length: count }, (_, i) => metricDay(now - (count - 1 - i) * DAY_MS));
+}

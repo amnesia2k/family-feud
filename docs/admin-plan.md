@@ -48,8 +48,8 @@ and from what the codebase stores today.
      pages. Responses carry `X-Robots-Tag: noindex`,
      `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, so the
      path doesn't leak to sites the admin page links to.
-  5. **Extras:** every admin page view is logged (who, when), and a session
-     older than a set age has to sign in again before the page opens (Clerk's
+  5. **Extras:** every admin page view is logged (who, when), and a sign-in
+     older than 12 hours has to be done again before the page opens (Clerk's
      free plan has no second factor to ask for).
 - Admin queries are read-only. Any admin *action* added later (for example,
   removing an abusive pack) is its own mutation, is logged, and is asked
@@ -213,7 +213,7 @@ the Quiz Race host report).
 | # | Phase | When |
 |---|---|---|
 | 1 | Start recording the missing data (list above) | Done, Dec 2026 |
-| 2 | `requireAdmin`, the hidden admin page (see "Who can open it"), Now + Growth + Games panels from live queries and counters | Before M7 pilots, so the pilots can be watched live |
+| 2 | `requireAdmin`, the hidden admin page (see "Who can open it"), Now + Growth + Games panels from live queries and counters | Done, Dec 2026 |
 | 3 | `dailyStats` cron, backfill, trend charts, Health panel, free-tier warnings | During M7 |
 | 4 | Money panel | With billing (roadmap Phase 7) |
 
