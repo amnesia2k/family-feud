@@ -27,7 +27,7 @@ export function GamesPanel({ now }: { now: number }) {
             rows={data.games.map((g) => [g.name, formatCount(g.rooms), formatCount(g.started), formatCount(g.finished), g.averageMinutes === null ? "–" : `${g.averageMinutes} min`])}
           />
           {data.packs.length > 0 && (
-            <DataTable caption="Packs played most" head={["Pack", "Game", "Rooms"]} rows={data.packs.map((p) => [p.name, p.gameName, formatCount(p.rooms)])} />
+            <DataTable caption="Packs played most" head={["Pack", "Game", "Rooms"]} numbersFrom={2} rows={data.packs.map((p) => [p.name, p.gameName, formatCount(p.rooms)])} />
           )}
           <p className="text-sm text-muted">Start and end times are recorded from Dec 2026, so older rooms count as made but not started.</p>
         </>

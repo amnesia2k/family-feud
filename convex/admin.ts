@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./model/auth";
 import { metricDays, metricNames } from "./model/metrics";
 import { roomOnline } from "./model/rooms";
+import { userByClerkId } from "./model/users";
 
 // The admin dashboard (docs/admin-plan.md). Every function here starts with
 // requireAdmin: this, not the hidden page, is what keeps the numbers private.
@@ -147,13 +148,19 @@ export const games = query({
   },
 });
 
-/** The latest admin visits, newest first. */
+/** The latest admin visits, newest first, with each visitor's name and email so an unknown one stands out. */
 export const visits = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const rows = await ctx.db.query("adminVisits").withIndex("by_at").order("desc").take(VISITS_SHOWN);
-    return rows.map((r) => ({ clerkId: r.clerkId, at: r.at }));
+    return Promise.all(
+      rows.map(async (r) => {
+        const user = await userByClerkId(ctx, r.clerkId);
+        const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || null;
+        return { clerkId: r.clerkId, at: r.at, name, email: user?.email ?? null };
+      }),
+    );
   },
 });
 

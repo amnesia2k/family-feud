@@ -29,6 +29,7 @@ export function LivePanel({ now }: { now: number }) {
             <DataTable
               caption="Live rooms"
               head={["Game", "Stage", "Running for", "Phones", "TV"]}
+              numbersFrom={3}
               rows={live.rooms.map((r) => [
                 r.gameName,
                 <Chip key="phase" tone={r.phase === "playing" ? "success" : "neutral"}>
