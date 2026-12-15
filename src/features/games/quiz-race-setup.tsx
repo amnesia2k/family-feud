@@ -17,6 +17,7 @@ import { DEFAULT_SECONDS, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS, type Mode } from 
 import { QuizRaceOptions, type RaceToggles } from "./quiz-race-options.tsx";
 import type { PackSummary } from "@/platform/game-plugin.ts";
 import { api } from "../../../convex/_generated/api";
+import { SkeletonGrid } from "@/components/ui/state-panels.tsx";
 
 /** Answer times a host can pick, in seconds. Questions that set their own keep it. */
 const SECONDS_CHOICES = [10, DEFAULT_SECONDS, 30] as const;
@@ -76,11 +77,7 @@ export function QuizRaceSetup() {
         <div className="flex min-w-0 flex-col gap-6">
           <Step number={1} title="Choose the questions" hint="Built-in packs are ready to go.">
             {packs === undefined ? (
-              <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
-                {[0, 1].map((i) => (
-                  <div key={i} className="h-24 animate-pulse rounded-[var(--radius-control)] bg-surface-tint" />
-                ))}
-              </div>
+              <SkeletonGrid count={2} label="Loading question packs" />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Question pack">
                 {packs.map((p) => {
