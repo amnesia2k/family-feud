@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isProduction, serverEnv } from "@/config/server-env.ts";
 
 // One source for everything search engines and link previews read.
 
@@ -31,7 +32,7 @@ export const SITE_KEYWORDS = [
  * share images. Set SITE_URL (or PUBLIC_URL) when the image is built; pages
  * are prerendered, so the value is baked in at build time.
  */
-export const SITE_URL = new URL((process.env.SITE_URL || process.env.PUBLIC_URL || "http://localhost:3000").replace(/\/$/, ""));
+export const SITE_URL = new URL((serverEnv.SITE_URL || serverEnv.PUBLIC_URL || "http://localhost:3000").replace(/\/$/, ""));
 
 /** Routes worth finding in search. Everything else is a private game screen. */
 export const PUBLIC_ROUTES = [
@@ -45,7 +46,7 @@ export const PUBLIC_ROUTES = [
 export const PRIVATE_PREFIXES = ["/host/", "/join/", "/display/", "/fixtures", "/dev/", "/api/"];
 
 /** Dev-only routes (/dev/*, /fixtures). Never served in production unless SHOW_DEV_ROUTES=1 on a preview deploy. */
-export const showDevRoutes = process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_ROUTES === "1";
+export const showDevRoutes = !isProduction || serverEnv.SHOW_DEV_ROUTES === "1";
 
 // Share images are not set here: each route folder has its own
 // opengraph-image.tsx (features/share-card), and Next adds the nearest one to

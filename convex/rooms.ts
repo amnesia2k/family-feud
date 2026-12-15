@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { findGame, LEGACY_GAME_ID } from "../src/games/registry.ts";
 import type { Ack } from "../src/platform/ack.ts";
 import { internal } from "./_generated/api";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { env, internalMutation, mutation, query } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
 import { loadGamePack } from "./model/packs";
 import { getOwnedRoom, getRoom, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
@@ -40,7 +40,7 @@ export const create = mutation({
     const game = findGame(args.gameId);
     if (!game) fail(ErrorCode.invalidInput, "No such game.");
     // Test games run only where the deployment opts in (dev), never in production.
-    if (game.devOnly && process.env.PARTYDECK_DEV_GAMES !== "1") fail(ErrorCode.invalidInput, "No such game.");
+    if (game.devOnly && env.PARTYDECK_DEV_GAMES !== "1") fail(ErrorCode.invalidInput, "No such game.");
     const parsed = game.settings.safeParse(args.settings ?? {});
     if (!parsed.success) fail(ErrorCode.invalidInput, parsed.error.issues[0]?.message ?? "Invalid game settings.");
 

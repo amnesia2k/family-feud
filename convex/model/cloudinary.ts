@@ -1,4 +1,5 @@
 import { IMAGE_FORMATS } from "../../src/platform/images.ts";
+import { env } from "../_generated/server";
 import type { ImageStore, SignedUpload } from "./images";
 
 // Cloudinary as the image store. Uploads are signed here with the API secret,
@@ -7,7 +8,7 @@ import type { ImageStore, SignedUpload } from "./images";
 // no overwrites), picture formats only, and the public ID we picked, so every
 // picture in the account is one we recorded and can clean up.
 //
-// Env (Convex): CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET.
+// Env (Convex, declared in convex.config.ts): CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET.
 
 /** The signed upload preset set up in the Cloudinary console (see docs/TODO.md › Images). */
 const UPLOAD_PRESET = "partydeck_quiz";
@@ -17,9 +18,9 @@ const PRESET_FOLDER = "partydeck/quiz";
 const DELETE_BATCH = 100;
 
 export function cloudinaryImageStore(): ImageStore | null {
-  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
-  const key = process.env.CLOUDINARY_API_KEY;
-  const secret = process.env.CLOUDINARY_API_SECRET;
+  const cloud = env.CLOUDINARY_CLOUD_NAME;
+  const key = env.CLOUDINARY_API_KEY;
+  const secret = env.CLOUDINARY_API_SECRET;
   if (!cloud || !key || !secret) return null;
   return {
     async signUpload(now: number, publicId: string): Promise<SignedUpload> {

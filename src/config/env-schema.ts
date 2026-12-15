@@ -1,0 +1,51 @@
+import { z } from "zod";
+
+// Every env key the Next.js app reads, checked in one place. next.config.ts
+// runs `parseEnv(serverEnvSchema, process.env)` when dev, build or start
+// boots, so a missing or mistyped key stops the app with a list of what's
+// wrong instead of failing later on a guest's phone. Convex's own keys are
+// declared in convex/convex.config.ts, which checks them on every deploy.
+
+/** Values left over from a template, which would otherwise pass as "set". */
+const PLACEHOLDER = /^(replace-me|changeme|todo|x{3,}|<[^>]*>)$/i;
+
+/** An unset key and an empty `KEY=` line mean the same thing. */
+const blankToUndefined = (value: unknown) => (value === "" ? undefined : value);
+
+const realValue = z.string().refine((value) => !PLACEHOLDER.test(value), "is still a placeholder");
+
+const httpUrl = realValue.pipe(z.url({ protocol: /^https?$/, error: "must be an http(s) URL" }));
+
+const optionalHttpUrl = z.preprocess(blankToUndefined, httpUrl.optional());
+
+/** Keys the browser bundle needs. Public by design: never put a secret in one. */
+export const publicEnvSchema = z.object({
+  NEXT_PUBLIC_CONVEX_URL: httpUrl,
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: realValue.regex(/^pk_(test|live)_/, "must start with pk_test_ or pk_live_"),
+});
+
+/** Everything the server reads, public keys included. */
+export const serverEnvSchema = publicEnvSchema.extend({
+  CLERK_SECRET_KEY: realValue.regex(/^sk_(test|live)_/, "must start with sk_test_ or sk_live_"),
+  /** Address phones open (QR codes). Unset in dev: the laptop's Wi-Fi address is used. */
+  PUBLIC_URL: optionalHttpUrl,
+  /** Address for canonical links and share images. Falls back to PUBLIC_URL. */
+  SITE_URL: optionalHttpUrl,
+  /** "1" serves /dev and /fixtures on a production build (preview deploys only). */
+  SHOW_DEV_ROUTES: z.preprocess(blankToUndefined, z.literal("1", { error: 'must be "1" or unset' }).optional()),
+});
+
+export type PublicEnv = z.infer<typeof publicEnvSchema>;
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+/**
+ * Parses env against a schema, or throws one error listing every bad key.
+ * The message names keys and rules only, never values, so a secret can't
+ * end up in a build log.
+ */
+export function parseEnv<S extends z.ZodType>(schema: S, source: Record<string, string | undefined>): z.infer<S> {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((issue) => `  - ${issue.path.join(".")}: ${issue.code === "invalid_type" ? "is not set" : issue.message}`);
+  throw new Error(`Environment is not set up correctly:\n${problems.join("\n")}\nSee .env.example for what each key is.`);
+}
