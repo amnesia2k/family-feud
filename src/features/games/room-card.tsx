@@ -33,7 +33,7 @@ function ago(at: number, now: number) {
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
-/** One open room on the games home: its code, its game, the scores. */
+/** One room on the games home: its code, its game, the scores. An ended game offers its details, not a resume. */
 export function RoomCard({ room, now }: { room: RoomSummary; now: number }) {
   return (
     <Link
@@ -57,7 +57,7 @@ export function RoomCard({ room, now }: { room: RoomSummary; now: number }) {
           {room.detail} · {ago(room.updatedAt, now)}
         </span>
         <span className="flex shrink-0 items-center gap-1 font-display font-bold text-brand">
-          Resume <SiteIcon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          {room.phase === "finished" ? "View details" : "Resume"} <SiteIcon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
     </Link>

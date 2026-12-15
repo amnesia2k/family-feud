@@ -60,7 +60,7 @@ export function timerDeadline(state: GameState, kind: TimerKind): number | null 
 /** Where the game is, in the words a host would use. */
 function phaseOf(stage: Stage): Pick<RoomSummary, "phase" | "label"> {
   if (stage === "lobby") return { phase: "lobby", label: "Waiting for teams" };
-  if (stage === "final") return { phase: "finished", label: "Finished" };
+  if (stage === "final") return { phase: "finished", label: "Ended" };
   if (stage.startsWith("fm")) return { phase: "playing", label: "Fast Money" };
   if (stage === "roundResult") return { phase: "playing", label: "Between rounds" };
   return { phase: "playing", label: "Round in play" };
