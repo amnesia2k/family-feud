@@ -23,7 +23,7 @@ const SURVEY_SAYS_DRAFT = { gameId: SURVEY_SAYS_ID, isPlayable, blank: () => bla
 
 /** The pack builder: details, then one section of questions at a time, with a sticky save bar. */
 export function PackEditor({ id }: { id: string }) {
-  const { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, duplicate, leaveDialog } = usePackDraft<Pack>(id, SURVEY_SAYS_DRAFT);
+  const { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, createAndFinish, duplicate, leaveDialog } = usePackDraft<Pack>(id, SURVEY_SAYS_DRAFT);
   const [section, setSection] = useState<Section>("main");
   const issues = useMemo(() => (pack ? validatePack(pack) : []), [pack]);
   const errorCount = issues.filter((i) => i.level === "error").length;
@@ -120,7 +120,7 @@ export function PackEditor({ id }: { id: string }) {
         </section>
       )}
 
-      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={() => void saveDraft()} isNew={isNew} />}
+      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={() => void saveDraft()} isNew={isNew} onCreate={() => void createAndFinish()} />}
     </AppShell>
   );
 }

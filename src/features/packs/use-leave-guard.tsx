@@ -27,43 +27,35 @@ interface LeaveGuardOptions {
   active: boolean;
   /** There are edits that leaving would lose. */
   unsaved: boolean;
-  /** Saves the draft for "Save draft and leave"; resolves false if it didn't save (the host stays). */
-  saveDraft: () => Promise<boolean>;
 }
 
-export function useLeaveGuard({ active, unsaved, saveDraft }: LeaveGuardOptions) {
+export function useLeaveGuard({ active, unsaved }: LeaveGuardOptions) {
   const router = useRouter();
-  const [, dialog, choose] = useConfirm();
+  const [confirm, dialog] = useConfirm();
   // Read inside the listeners, so they see the latest without re-registering.
   const activeRef = useRef(active);
   const unsavedRef = useRef(unsaved);
-  const chooseRef = useRef(choose);
-  const saveRef = useRef(saveDraft);
+  const confirmRef = useRef(confirm);
   useEffect(() => {
     activeRef.current = active;
     unsavedRef.current = unsaved;
-    chooseRef.current = choose;
-    saveRef.current = saveDraft;
+    confirmRef.current = confirm;
   });
 
   useEffect(() => {
-    /** True when the host chose to go: straight away, or once the draft has saved. */
-    async function ask(): Promise<boolean> {
-      if (!unsavedRef.current) {
-        const choice = await chooseRef.current({ title: "Leave the pack builder?", body: "Everything is saved. You can come back to this pack from Packs.", confirmLabel: "Leave", cancelLabel: "Stay", tone: "primary" });
-        return choice === "confirm";
-      }
-      const choice = await chooseRef.current({
-        title: "Leave without saving?",
-        body: "Your changes to this pack aren't saved yet. Save them as a draft to finish later, or leave and lose them.",
-        confirmLabel: "Leave",
-        alternateLabel: "Save draft",
-        cancelLabel: "Keep editing",
-        tone: "danger",
-      });
-      if (choice === "alternate") return saveRef.current();
-      return choice === "confirm";
-    }
+    /** True when the host chose to go. Unsaved work gets a warning that points at Save draft. */
+    const ask = () =>
+      confirmRef.current(
+        unsavedRef.current
+          ? {
+              title: "Leave without saving?",
+              body: "Your changes to this pack aren't saved yet. Keep editing and press Save draft to finish it later, or leave and lose them.",
+              confirmLabel: "Leave",
+              cancelLabel: "Keep editing",
+              tone: "danger",
+            }
+          : { title: "Leave the pack builder?", body: "Everything is saved. You can come back to this pack from Packs.", confirmLabel: "Leave", cancelLabel: "Stay", tone: "primary" },
+      );
     // The builder's own history entry, to put back when Back is cancelled.
     const here = { url: location.href, state: history.state as unknown };
     let leaving = false;

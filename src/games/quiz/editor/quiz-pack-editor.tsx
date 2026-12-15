@@ -20,7 +20,7 @@ import { QuizQuestionCard } from "./quiz-question-card.tsx";
  * Live Trivia later): details, the questions in play order, a sticky save bar.
  */
 export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
-  const { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, duplicate, leaveDialog } = usePackDraft<QuizPack>(id, { gameId, isPlayable: isQuizPackPlayable, blank: blankQuizPack });
+  const { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, createAndFinish, duplicate, leaveDialog } = usePackDraft<QuizPack>(id, { gameId, isPlayable: isQuizPackPlayable, blank: blankQuizPack });
   const issues = useMemo(() => (pack ? validateQuizPack(pack) : []), [pack]);
   const errorCount = issues.filter((i) => i.level === "error").length;
 
@@ -144,7 +144,7 @@ export function QuizPackEditor({ id, gameId }: { id: string; gameId: string }) {
         </section>
       )}
 
-      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={() => void saveDraft()} isNew={isNew} />}
+      {!builtIn && <SaveBar save={save} dirty={dirty} errorCount={errorCount} onSave={() => void saveDraft()} isNew={isNew} onCreate={() => void createAndFinish()} />}
     </AppShell>
   );
 }

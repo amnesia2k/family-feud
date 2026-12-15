@@ -65,9 +65,9 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
 
   const dirty = save.kind === "dirty" || save.kind === "error";
 
-  // Ask before leaving any builder the host can edit (links or Back), offering to save a draft first;
-  // reload or close only warns when edits aren't saved. Read-only built-in packs don't ask.
-  const leaveDialog = useLeaveGuard({ active: !builtIn && save.kind !== "saving", unsaved: dirty, saveDraft: () => saveDraft({ stay: false }) });
+  // Ask before leaving any builder the host can edit (links or Back); reload or close only warns
+  // when edits aren't saved. Read-only built-in packs don't ask.
+  const leaveDialog = useLeaveGuard({ active: !builtIn && save.kind !== "saving", unsaved: dirty });
 
   /** Applies an edit to the draft. Built-in packs are read-only, so edits are ignored. */
   function update(fn: (p: P) => P) {
@@ -76,8 +76,11 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
     setSave({ kind: "dirty" });
   }
 
-  /** Creates the pack; `stay` reopens the builder on its new id, otherwise the caller is leaving. */
-  async function createFromDraft(draft: P, stay: boolean): Promise<boolean> {
+  /**
+   * Creates the pack. "draft" reopens the builder on its new id so the host
+   * keeps editing; "done" goes back to the Packs page.
+   */
+  async function createFromDraft(draft: P, then: "draft" | "done"): Promise<boolean> {
     setSave({ kind: "saving" });
     try {
       const r = await notify.promise(createPack({ gameId, from: { kind: "draft", pack: draft } }), {
@@ -88,7 +91,8 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
       const saved = r.pack as P;
       setSave({ kind: "saved", playable: isPlayable(saved) });
       // Now it has a real id: the builder reopens on it, so later saves update this pack.
-      if (stay) router.replace(`/host/packs/${saved.id}`);
+      if (then === "draft") router.replace(`/host/packs/${saved.id}`);
+      else router.push("/host/packs");
       return true;
     } catch (e) {
       setSave({ kind: "error", message: errorMessage(e, SAVE_FAILED) });
@@ -96,10 +100,15 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
     }
   }
 
-  /** Saves (or, for a new pack, creates) the draft. Resolves whether it saved. */
-  async function saveDraft({ stay = true }: { stay?: boolean } = {}): Promise<boolean> {
+  /** A new pack's "Create pack": creates it and goes back to Packs. */
+  async function createAndFinish(): Promise<boolean> {
+    return pack ? createFromDraft(pack, "done") : false;
+  }
+
+  /** Saves the draft, issues and all (a new pack is created as a draft). Resolves whether it saved. */
+  async function saveDraft(): Promise<boolean> {
     if (!pack) return false;
-    if (isNew) return createFromDraft(pack, stay);
+    if (isNew) return createFromDraft(pack, "draft");
     setSave({ kind: "saving" });
     try {
       const r = await notify.promise(savePack({ id: pack.id, pack }), {
@@ -131,5 +140,5 @@ export function usePackDraft<P extends BasePack>(id: string, { gameId, isPlayabl
     }
   }
 
-  return { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, duplicate, leaveDialog };
+  return { pack, builtIn, isNew, save, dirty, loadError, update, saveDraft, createAndFinish, duplicate, leaveDialog };
 }
