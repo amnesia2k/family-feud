@@ -77,6 +77,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 1: `src/components/ui/` first set (button, chip, team badge + shapes, avatar, room code, score counter, timer ring, field, empty state) and the dev-only `/dev/components` gallery
 - [x] Phase 1: stage and phone `ui/` pieces (QR card, reveal tile, leaderboard row, podium, phase transition, celebration, buzzer, code tiles, phone shell), on `/dev/components`
 - [x] Phase 1: dialog and select moved into `ui/`; avatar picker (16 emoji avatars, `teams[].avatar` in the engine; picked on the join form, changeable in the phone lobby, shown on the TV, console and badges)
+- [x] Avatars are Noto Color Emoji SVGs (`public/emoji/noto/`, Apache 2.0, licence in `public/emoji/LICENSES.md`), drawn by `AvatarImage` so every device shows the same picture instead of its own system emoji
 - [x] New favicon and app icons in the PartyDeck mark and Midnight & Mint colours
 - [x] A share card per screen (`features/share-card`): PartyDeck for the platform, plus how-to-play, join, invite (with the room code), host, packs, Survey Says, the board and sign-in/up. Link-preview bots skip the host sign-in redirect so host links preview as themselves
 - [x] Phase 1: screens moved onto `ui/` components and the team palette (Team A slot 1, Team B slot 2 everywhere)
@@ -106,10 +107,12 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 
 ## M4. Release 1 games
 ### Kahoot-style Quiz Race
-- [ ] Shared quiz engine + question-pack format (reused by Live Trivia)
-- [ ] Projected question/options, colour/shape answer buttons on phones
-- [ ] Speed-based points, streaks, podium between questions and at the end
-- [ ] Starter packs (general + Nigerian categories); engine tests
+- [x] Shared quiz engine + question-pack format (reused by Live Trivia): `src/games/quiz/` (pack format, validation, import fixes, speed and streak scoring)
+- [x] Projected question/options, colour/shape answer buttons on phones (options use team slots 1–4, so each has a shape as well as a colour)
+- [x] Speed-based points, streaks, standings between questions and a podium at the end
+- [x] Starter packs (Party Quiz: General, Party Quiz: Naija Mix); engine tests, a Convex test and the hidden-data test
+- [ ] Quiz packs in the Packs page (game tab row) with an editor, import and the AI helper
+- [ ] Team mode: any number of teams, players pick or are dealt a team
 ### Heads Up & Charades
 - [ ] One engine, two modes (Guess the Word / Charades)
 - [ ] Private prompt to the active player's phone; timer; correct/pass

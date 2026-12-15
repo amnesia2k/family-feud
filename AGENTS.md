@@ -13,8 +13,8 @@ the guide for the stack you are touching.
 - **What it is:** a party and event games platform. Hosts run games at
   weddings, birthdays, parties and corporate events. Guests join from their
   phones with a QR or room code, and a TV or projector shows the board.
-  Family Feud is the live flagship; 34 more games are planned in five
-  releases. Direction: [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md).
+  Family Feud (Survey Says) is the live flagship and Quiz Race is live too;
+  33 more games are planned in five releases. Direction: [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md).
   Working plan: [docs/platform-plan.md](docs/platform-plan.md). Tasks: [docs/TODO.md](docs/TODO.md).
 - **Stack:** Next.js 16 (App Router, React 19, React Compiler, Tailwind 4 through
   Turbopack), Convex (data, server functions, realtime, scheduled functions),
@@ -100,6 +100,10 @@ the guide for the stack you are touching.
     (`src/games/quick-poll/`) is a dev-only test game (`devOnly`): rooms need
     `PARTYDECK_DEV_GAMES=1` on the Convex deployment (set on dev only) and its
     setup page 404s in production. Plan and status: [docs/m3-plan.md](docs/m3-plan.md).
+    Live games: Survey Says (`src/games/survey-says/`) and Quiz Race
+    (`src/games/quiz-race/`). Quiz games share one pack format and scoring in
+    `src/games/quiz/` (Live Trivia will reuse it); a game reaches it through
+    its own plugin, never through another game.
   - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches

@@ -3,11 +3,13 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Modal } from "@/components/ui/modal.tsx";
 import { hasRules, type RulesGameId } from "./game-rules.ts";
+import { QuizRaceRules } from "./quiz-race-rules.tsx";
 import { SurveySaysRules } from "./survey-says-rules.tsx";
 
 /** Each game's rules, keyed by the ids in game-rules.ts. */
 const GAME_RULES: Record<RulesGameId, { title: string; content: () => ReactNode }> = {
   "survey-says": { title: "How to play Survey Says", content: () => <SurveySaysRules /> },
+  "quiz-race": { title: "How to play Quiz Race", content: () => <QuizRaceRules /> },
 };
 
 interface GameRulesButtonProps {
