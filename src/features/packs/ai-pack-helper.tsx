@@ -3,25 +3,47 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SiteIcon } from "@/components/site-icon";
 import { Button } from "@/components/ui/button.tsx";
-import { buildAiPackPrompt } from "@/games/survey-says/ai-prompt.ts";
 import { copyText } from "./copy-text.ts";
 
 /** How long "Copied" stays on the button before it reads "Copy prompt" again. */
 const COPIED_FLASH_MS = 2500;
 
+/** The topics and audience the host typed; every game's prompt starts from these. */
+export interface AiPromptInput {
+  topics: string;
+  notes: string;
+}
+
+interface AiPackHelperProps {
+  onImport: (text: string) => Promise<void>;
+  /** The game's prompt, built from what the host typed (plus the game's own extras). */
+  buildPrompt: (input: AiPromptInput) => string;
+  /** The game's own options in step 1 (rounds to include, how many questions...). */
+  extras?: ReactNode;
+  /** Puts the game's own options back to their defaults when the form starts over. */
+  onReset?: () => void;
+  /** A word of caution under the copy button (e.g. the counts are estimates). */
+  footnote?: ReactNode;
+  /** Names the kind of pack in the summary line ("survey questions", "quiz questions"). */
+  what?: string;
+}
+
 /**
  * Builds a copy-paste prompt for any AI chat assistant, then takes the
- * assistant's JSON reply and hands it to the importer.
+ * assistant's JSON reply and hands it to the importer. Game-neutral: each
+ * game passes its prompt and its own options.
  */
-export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise<void> }) {
+export function AiPackHelper({ onImport, buildPrompt, extras, onReset, footnote, what = "a pack" }: AiPackHelperProps) {
   const [topics, setTopics] = useState("");
   const [notes, setNotes] = useState("");
-  const [withSd, setWithSd] = useState(true);
-  const [withFm, setWithFm] = useState(true);
   const [reply, setReply] = useState("");
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   const [importing, setImporting] = useState(false);
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const resetRef = useRef(onReset);
+  useLayoutEffect(() => {
+    resetRef.current = onReset;
+  });
 
   // Next.js keeps this page alive (hidden) after navigating away, which would
   // bring back the open panel and whatever was typed on the next visit. When
@@ -32,13 +54,12 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
       if (details) details.open = false;
       setTopics("");
       setNotes("");
-      setWithSd(true);
-      setWithFm(true);
       setReply("");
       setCopied("idle");
+      resetRef.current?.();
     };
   }, []);
-  const prompt = buildAiPackPrompt({ topics, notes, suddenDeath: withSd, fastMoney: withFm });
+  const prompt = buildPrompt({ topics, notes });
 
   async function copy() {
     setCopied((await copyText(prompt)) ? "copied" : "failed");
@@ -61,7 +82,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
           <SiteIcon name="sparkle" className="h-6 w-6" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-xl font-bold">Make a pack with AI</span>
+          <span className="font-display text-xl font-bold">Make {what} with AI</span>
           <span className="text-sm text-muted">Get a ready-made prompt for ChatGPT, Claude, Gemini, or any chat assistant, then paste its reply here.</span>
         </span>
         <SiteIcon name="arrow" className="h-5 w-5 shrink-0 rotate-90 text-muted transition-transform group-open:-rotate-90" />
@@ -99,23 +120,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
               maxLength={300}
             />
           </div>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="label">
-              Optional rounds <span className="font-normal text-muted">(10 main questions are always included)</span>
-            </legend>
-            <label className="flex min-h-11 items-start gap-3">
-              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={withSd} onChange={(e) => setWithSd(e.target.checked)} />
-              <span className="text-sm">
-                <strong>Sudden Death.</strong> Tie-breakers if nobody reaches the target. Without them, the moderator writes one on the spot if it&rsquo;s needed.
-              </span>
-            </label>
-            <label className="flex min-h-11 items-start gap-3">
-              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand" checked={withFm} onChange={(e) => setWithFm(e.target.checked)} />
-              <span className="text-sm">
-                <strong>Fast Money.</strong> The bonus round for the winning team. Without it, the game ends when a team wins.
-              </span>
-            </label>
-          </fieldset>
+          {extras}
         </Step>
 
         <Step n={2} title="Copy the prompt into your AI assistant">
@@ -123,9 +128,7 @@ export function AiPackHelper({ onImport }: { onImport: (text: string) => Promise
           <Button className="w-full" onClick={copy} icon={<SiteIcon name={copied === "copied" ? "check" : "copy"} className="h-5 w-5" />}>
             {copied === "copied" ? "Copied" : copied === "failed" ? "Couldn't copy. Select the text above and copy it." : "Copy prompt"}
           </Button>
-          <p className="text-sm text-muted">
-            The counts are the AI&rsquo;s best estimate, not a survey you ran, so the pack is marked &ldquo;Practice counts&rdquo;. Check the answers before game night.
-          </p>
+          {footnote && <p className="text-sm text-muted">{footnote}</p>}
         </Step>
 
         <Step n={3} title="Paste the AI’s reply here">

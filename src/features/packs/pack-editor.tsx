@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { Button, buttonClass } from "@/components/ui/button.tsx";
-import { SECTION_LABEL, SECTION_REQUIREMENTS, blankQuestion, validatePack, type Section } from "@/games/survey-says/pack.ts";
-import type { Question } from "@/games/survey-says/types.ts";
+import { SECTION_LABEL, SECTION_REQUIREMENTS, blankQuestion, isPlayable, validatePack, type Section } from "@/games/survey-says/pack.ts";
+import type { Pack, Question } from "@/games/survey-says/types.ts";
 import { downloadPackJson } from "./export-pack.ts";
 import { IssueList } from "./issue-list.tsx";
 import { PackDetailsCard } from "./pack-details-card.tsx";
@@ -15,12 +15,15 @@ import { QuestionCard } from "./question-card.tsx";
 import { SaveBar } from "./save-bar.tsx";
 import { SectionHelp } from "./section-help.tsx";
 import { SectionTabs } from "./section-tabs.tsx";
+import { SURVEY_SAYS_ID } from "./survey-says-packs.ts";
 import { usePackDraft } from "./use-pack-draft.ts";
 
+/** How the shared draft hook saves and checks a Survey Says pack. */
+const SURVEY_SAYS_DRAFT = { gameId: SURVEY_SAYS_ID, isPlayable };
+
 /** The pack builder: details, then one section of questions at a time, with a sticky save bar. */
-export function PackEditor({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const { pack, builtIn, save, dirty, loadError, update, saveDraft, duplicate } = usePackDraft(id);
+export function PackEditor({ id }: { id: string }) {
+  const { pack, builtIn, save, dirty, loadError, update, saveDraft, duplicate } = usePackDraft<Pack>(id, SURVEY_SAYS_DRAFT);
   const [section, setSection] = useState<Section>("main");
   const issues = useMemo(() => (pack ? validatePack(pack) : []), [pack]);
   const errorCount = issues.filter((i) => i.level === "error").length;

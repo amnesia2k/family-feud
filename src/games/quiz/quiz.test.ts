@@ -78,3 +78,21 @@ describe("quiz packs", () => {
     assert.ok("pack" in parseQuizPack({ ...fixed, id: "import" }));
   });
 });
+
+describe("quiz AI prompt", () => {
+  it("its example imports as a playable pack, so a reply that copies the shape works", async () => {
+    const { AI_QUIZ_EXAMPLE } = await import("./ai-prompt.ts");
+    const fixed = fillQuizImportDefaults(structuredClone(AI_QUIZ_EXAMPLE));
+    const parsed = parseQuizPack({ ...(fixed as object), id: "import" });
+    assert.ok("pack" in parsed);
+    assert.equal(isQuizPackPlayable(parsed.pack), true);
+  });
+
+  it("asks for the chosen number of questions and the host's topics", async () => {
+    const { buildQuizAiPrompt, QUIZ_TOPICS_PLACEHOLDER } = await import("./ai-prompt.ts");
+    const prompt = buildQuizAiPrompt({ topics: "Afrobeats, Lagos", count: 15, level: "easy" });
+    assert.match(prompt, /exactly 15 questions/);
+    assert.match(prompt, /TOPICS: Afrobeats, Lagos/);
+    assert.match(buildQuizAiPrompt(), new RegExp(QUIZ_TOPICS_PLACEHOLDER.replace(/[[\]]/g, "\\$&")));
+  });
+});

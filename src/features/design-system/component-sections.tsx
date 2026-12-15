@@ -12,6 +12,7 @@ import { Field, fieldDescribedBy } from "@/components/ui/field.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
 import { Select, type SelectOption } from "@/components/ui/select.tsx";
+import { FilterTabs } from "@/components/ui/filter-tabs.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TEAM_SLOTS } from "@/components/ui/team-palette.ts";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
@@ -135,6 +136,7 @@ export function FormsSection() {
   const [confirm, confirmDialog] = useConfirm();
   const [answer, setAnswer] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [filterTab, setFilterTab] = useState("all");
 
   async function ask(tone: "danger" | "primary") {
     const ok = await confirm(
@@ -184,6 +186,18 @@ export function FormsSection() {
           {confirmDialog}
         </Specimen>
       </div>
+      <Specimen label="Filter tabs (narrow a list; toggle buttons with aria-pressed, scroll sideways on a phone)">
+        <FilterTabs
+          label="Show packs for"
+          options={[
+            { value: "all", label: "All games", count: 5 },
+            { value: "survey-says", label: "Survey Says", count: 2 },
+            { value: "quiz-race", label: "Quiz Race", count: 3 },
+          ]}
+          value={filterTab}
+          onChange={setFilterTab}
+        />
+      </Specimen>
       <Specimen label="Modal (long content: a game's rules). Escape, the backdrop or the close button shuts it.">
         <Button variant="secondary" onClick={() => setModalOpen(true)}>
           Open the modal

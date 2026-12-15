@@ -101,7 +101,10 @@ the guide for the stack you are touching.
     `PARTYDECK_DEV_GAMES=1` on the Convex deployment (set on dev only) and its
     setup page 404s in production. Plan and status: [docs/m3-plan.md](docs/m3-plan.md).
     Live games: Survey Says (`src/games/survey-says/`) and Quiz Race
-    (`src/games/quiz-race/`). Quiz games share one pack format and scoring in
+    (`src/games/quiz-race/`). Packs are per game but share one Packs page: the server lists them with
+    `packs.listAll`, and the page reaches each game's pack builder, AI helper
+    and card facts through `packToolsFor` (`src/games/client-registry.tsx`,
+    type in `src/platform/pack-tools.ts`). Quiz games share one pack format and scoring in
     `src/games/quiz/` (Live Trivia will reuse it); a game reaches it through
     its own plugin, never through another game.
   - **Old code** (`src/components/`, `src/lib/`)

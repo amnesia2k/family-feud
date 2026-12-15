@@ -219,3 +219,17 @@ describe("events", () => {
     await expect(other.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, eventId: first.eventId })).rejects.toThrow("Event not found");
   });
 });
+
+describe("my rooms", () => {
+  test("pages through every room the host made, newest first", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const made: string[] = [];
+    for (let i = 0; i < 5; i++) made.push((await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID })).roomId);
+    const first = await host.query(api.rooms.page, { paginationOpts: { numItems: 3, cursor: null } });
+    expect(first.page.map((r) => r.id)).toEqual(made.slice(-3).reverse());
+    const rest = await host.query(api.rooms.page, { paginationOpts: { numItems: 3, cursor: first.continueCursor } });
+    expect(rest.page.map((r) => r.id)).toEqual(made.slice(0, 2).reverse());
+    expect(rest.isDone).toBe(true);
+  });
+});

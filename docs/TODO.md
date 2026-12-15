@@ -111,7 +111,8 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Projected question/options, colour/shape answer buttons on phones (options use team slots 1–4, so each has a shape as well as a colour)
 - [x] Speed-based points, streaks, standings between questions and a podium at the end
 - [x] Starter packs (Party Quiz: General, Party Quiz: Naija Mix); engine tests, a Convex test and the hidden-data test
-- [ ] Quiz packs in the Packs page (game tab row) with an editor, import and the AI helper
+- [x] Quiz packs in the Packs page with an editor, import and the AI helper: one Packs page for every game (filter by game; "Make a pack for" picks the game), each game's builder and AI prompt reached through `packToolsFor` in the client registry
+- [x] Host sidebar: Home, Games (`/host/games`), My Rooms (`/host/rooms`, paged), Packs, Settings; "See all" on the home page's Games and Your rooms
 - [ ] Team mode: any number of teams, players pick or are dealt a team
 ### Heads Up & Charades
 - [ ] One engine, two modes (Guess the Word / Charades)

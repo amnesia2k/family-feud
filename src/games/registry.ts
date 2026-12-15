@@ -29,6 +29,16 @@ export function gameOf(row: { gameId?: string }): AnyGamePlugin {
   return game;
 }
 
+/** Games that take question packs, in registry order (the Packs page lists them all). */
+export function packGames(): AnyGamePlugin[] {
+  return Object.values(GAMES).filter((g) => g.packs !== undefined && !g.devOnly);
+}
+
+/** The game that ships the built-in pack `packId`, or null if no game does. */
+export function builtInPackGame(packId: string): AnyGamePlugin | null {
+  return Object.values(GAMES).find((g) => g.packs !== undefined && packId in g.packs.builtIn) ?? null;
+}
+
 /** Whether `packId` names a pack some game ships with (those are read-only). */
 export function isBuiltInPack(packId: string): boolean {
   return Object.values(GAMES).some((g) => g.packs !== undefined && packId in g.packs.builtIn);

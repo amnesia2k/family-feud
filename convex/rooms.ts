@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { findGame, LEGACY_GAME_ID } from "../src/games/registry.ts";
 import type { Ack } from "../src/platform/ack.ts";
@@ -88,13 +89,35 @@ export const mine = query({
     // A room whose game this deployment doesn't run (a game removed, or an
     // older build pushed to dev) is left out, so one stray room can't break
     // the host's whole list.
-    return rooms.flatMap((room) => {
-      const game = findGame(room.gameId ?? LEGACY_GAME_ID);
-      if (!game) return [];
-      return [{ id: room._id, code: room.code, gameId: game.id, gameName: game.name, updatedAt: room.updatedAt, ...game.summary(room.state) }];
-    });
+    return rooms.flatMap(roomCard);
   },
 });
+
+/**
+ * Every room the host has made, newest first, a page at a time (the My Rooms
+ * page). Rooms whose game this deployment doesn't run are dropped from the
+ * page, as in `mine`, so a page can come back a little short.
+ */
+export const page = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const host = await currentUser(ctx);
+    if (host === null) return { page: [], isDone: true, continueCursor: "" };
+    const result = await ctx.db
+      .query("rooms")
+      .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", host._id))
+      .order("desc")
+      .paginate(paginationOpts);
+    return { ...result, page: result.page.flatMap(roomCard) };
+  },
+});
+
+/** One room as a card on the host's lists, or nothing if its game isn't registered. */
+function roomCard(room: RoomDoc) {
+  const game = findGame(room.gameId ?? LEGACY_GAME_ID);
+  if (!game) return [];
+  return [{ id: room._id, code: room.code, gameId: game.id, gameName: game.name, updatedAt: room.updatedAt, ...game.summary(room.state) }];
+}
 
 /**
  * Everything the host console shows, including hidden answers. Only the

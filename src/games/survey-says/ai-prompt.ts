@@ -148,13 +148,5 @@ Use exactly this JSON shape. ${shapeNote}
 ${formatExample(example)}`;
 }
 
-/**
- * Pulls the JSON object out of an AI reply: drops ```json fences and any
- * chatter before the first "{" or after the last "}".
- */
-export function extractJsonObject(text: string): string {
-  const unfenced = text.replace(/```(?:json)?/gi, "");
-  const start = unfenced.indexOf("{");
-  const end = unfenced.lastIndexOf("}");
-  return start >= 0 && end > start ? unfenced.slice(start, end + 1) : text.trim();
-}
+// Kept here for older imports; it is game-neutral and lives in the platform.
+export { extractJsonObject } from "../../platform/extract-json.ts";
