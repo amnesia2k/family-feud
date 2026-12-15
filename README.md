@@ -42,6 +42,36 @@ Open `/fixtures` in development to review every board, Fast Money, and team-phon
 
 Phones must be on the same network as the laptop running the dev server. When the board is opened at `localhost`, the QR code swaps in the machine's LAN address automatically. Set `PUBLIC_URL` to override this (for example, behind a proxy).
 
+## Environment
+
+Every key, where it's set and what reads it. `.env.example` has the same list
+with comments. The Next.js keys are checked when `dev`, `build` or `start`
+boots (`src/config/env-schema.ts`, called from `next.config.ts`): a missing or
+mistyped key stops the app with a list of what's wrong. The Convex keys are
+declared in `convex/convex.config.ts`, so a deploy fails if a required one is
+missing. App code reads env only through `src/config/` (Next.js) or the typed
+`env` from `convex/_generated/server` (Convex).
+
+| Key | Set in | Read by | When | Required |
+|---|---|---|---|---|
+| `NEXT_PUBLIC_CONVEX_URL` | `.env.local` (written by `bunx convex dev`); on Vercel, set by `convex deploy` | Browser Convex client | build (inlined) | yes |
+| `CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_SITE_URL` | `.env.local` (written by the Convex CLI) | Convex CLI only | — | dev only |
+| `CONVEX_DEPLOY_KEY` | Vercel | `convex deploy` in the build | build | prod |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` (`bunx clerk@latest env pull`), Vercel | `ClerkProvider` | build (inlined) | yes (`pk_…`) |
+| `CLERK_SECRET_KEY` | `.env.local`, Vercel | `proxy.ts`, Clerk server helpers | runtime | yes (`sk_…`) |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `…_SIGN_UP_URL`, `…_SIGN_IN_FALLBACK_REDIRECT_URL`, `…_SIGN_UP_FALLBACK_REDIRECT_URL` | `.env.local`, Vercel | Clerk redirects | build | values in `.env.example` |
+| `CLERK_DISABLE_AUTO_PROXY` | Vercel | `@clerk/nextjs` | build + runtime | prod: `1` |
+| `PUBLIC_URL` | Vercel; locally only for tunnels | QR codes and join links (`src/lib/public-url.ts`) | runtime | no (dev uses the laptop's Wi-Fi address) |
+| `SITE_URL` | Vercel | Canonical links, sitemap, share images (`src/lib/site.ts`) | build | no (falls back to `PUBLIC_URL`) |
+| `SHOW_DEV_ROUTES` | Preview deploys only | Serves `/dev` and `/fixtures` on a production build | build + runtime | no (`1` or unset) |
+| `CLERK_JWT_ISSUER_DOMAIN` | Convex (`bunx convex env set`) | `convex/auth.config.ts` | deploy | yes |
+| `CLERK_WEBHOOK_SECRET` | Convex | `convex/http.ts` (Clerk webhook) | runtime | yes |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Convex | `convex/model/cloudinary.ts` (uploads, URLs, clean-up) | runtime | no (pictures say "not set up" without them) |
+| `PARTYDECK_DEV_GAMES` | Convex **dev only** | `convex/rooms.ts` (dev-only test games) | runtime | no (`1` or unset; never on prod) |
+
+The Convex functions (the backend's "endpoints") are listed in
+[docs/convex-functions.md](docs/convex-functions.md).
+
 ## Playing on phones during development
 
 **Same Wi-Fi (simplest):** run `bun run dev`, then open the board on the laptop at `http://localhost:3000`. The QR code points at the laptop's Wi-Fi address (for example `http://192.168.1.12:3000`), so phones on the same network can scan and play. Windows must allow Node.js through the firewall. Guest or venue Wi-Fi often blocks devices from reaching each other; use a tunnel there.
@@ -69,6 +99,7 @@ Production is Vercel + Convex + Clerk at https://party-game.edumatrix.xyz. Every
 | Vercel (Production) | `CLERK_DISABLE_AUTO_PROXY` | `1`: Clerk loads from its own domain, not `/__clerk` on ours (see docs/production-setup.md) |
 | Convex prod | `CLERK_JWT_ISSUER_DOMAIN` | `https://clerk.party-game.edumatrix.xyz` |
 | Convex prod | `CLERK_WEBHOOK_SECRET` | signing secret of the Clerk prod webhook to `https://silent-fly-992.convex.site/clerk-users-webhook` |
+| Convex prod | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | the Cloudinary account's API keys (secret is sensitive); the signed upload preset `partydeck_quiz` must exist |
 
 Production Clerk keys only work on the production domain; keep using the dev keys locally.
 

@@ -119,6 +119,19 @@ the guide for the stack you are touching.
     never fills with orphans: never upload around `media.signUpload`.
     Convex module names can't contain hyphens, so
     files under `convex/` that hold functions are one word.
+  - **Forms use `useZodForm`** (`src/features/forms/`): react-hook-form with
+    a zod schema from `features/<domain>/schemas/`; the first problem is a
+    toast and the field gets `aria-invalid`. Pack builders keep their draft
+    model (validated by each game's pack schema).
+  - **Env is read only through `src/config/`** (`publicEnv`, `serverEnv`),
+    checked at boot by `next.config.ts`. Convex keys are declared in
+    `convex/convex.config.ts` and read through the typed `env` from
+    `_generated/server`. A new key goes in the schema, `.env.example` and the
+    README env table in the same change.
+  - **Loading, empty and error states** use `SkeletonGrid`/`ErrorPanel`
+    (`src/components/ui/state-panels.tsx`), `EmptyState` and `LoadingScreen`;
+    `app/error.tsx`, `global-error.tsx` and `not-found.tsx` catch the rest.
+    Backend functions are listed in [docs/convex-functions.md](docs/convex-functions.md).
   - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches

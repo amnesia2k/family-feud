@@ -5,11 +5,11 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 ## M0. Baseline and setup
 - [x] Run `bun run test`, `bun run type-check` and `bun run lint`; fix anything red
 - [ ] List engine/integration coverage gaps (reconnects, duplicate actions, timers after restart)
-- [ ] Check current Clerk and Convex pricing and free-tier limits; note them in the plan
+- [x] Check current Clerk and Convex pricing and free-tier limits; note them in the plan (platform-plan.md §5.1, with Cloudinary and Vercel; checked 2026-12-15)
 - [x] Create a Clerk dev application (`party-game`, `app_3NLINc642FgqfVwyySBYHw6yhjQ`): first and last name (both required), username (required; sign-in with email or username), email + password with email-code verification, Google on Clerk's shared dev credentials
 - [x] Create a Convex dev project (`party-game`, EU West)
 - [x] Connect the Clerk MCP server in Claude Code and confirm it lists the app
-- [ ] Connect the Convex MCP server in Claude Code and confirm `status` works
+- [x] Connect the Convex MCP server in Claude Code and confirm `status` works
 - [x] Copy the playbook docs in and fill in "This project" in `AGENTS.md`
 - [x] Decide D1: email + password and Google
 - [x] Decide D2 (no data migrates) and D3 (Vercel)
@@ -55,7 +55,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Account control in the host top bar: sign in link, or name + sign out (`user-menu.tsx`)
 - [x] Profile/settings page (`/host/account`): name and username, emails (add, confirm by code, make main, remove), password (change, or set one for Google sign-ups), connect/disconnect Google; our own "confirm it's you" dialog for Clerk's reverification
 - [x] Field errors from `errors.fields.*`; disable buttons during `fetchStatus === 'fetching'`
-- [ ] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
+- [x] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
 - [x] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId` (a `users` row)
 - [x] `users` table synced by the Clerk webhook (`convex/http.ts`, `/clerk-users-webhook`), created on first visit if the webhook is late; deleting the account purges the host's packs and games
 - [x] Production webhook: endpoint on the Clerk production instance, its `CLERK_WEBHOOK_SECRET` on Convex prod
@@ -89,13 +89,15 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 4: how-to-play on the new public layout; "Family Feud" copy renamed to Survey Says
 - [x] `/how-to-play` is the platform overview (three screens, a night step by step, what you need, host tips); each game's rules open in a modal from its card or its setup screen (`#rules-<game id>` opens it from a link). A new game adds its rules in `features/how-to-play/game-rules*.ts(x)`
 - [x] Phase 5 (part): contrast audit of every token pair in both palettes, light and dark (brand shades adjusted to pass AA); reduced-motion hydration fixes; Midnight & Mint is the default look
-- [ ] Phase 5: axe and Lighthouse runs, real-party playtest
+- [x] Phase 5: axe and Lighthouse runs (2026-12-15). Lighthouse (mobile) on the public pages: accessibility 100, SEO 100 (auth pages are noindex on purpose). axe (WCAG 2.1 AA + best practice) on every host page, the pack builders, the Quiz Race console, TV board and phone join: no violations after the fixes (a `<main>` landmark and labelled navs in the host shell, a name for the Packs game picker, full-strength text on coloured cards, light-mode `strike` darkened to #c8281e for 4.6:1 on its tint). Clerk's prebuilt UI bundle is no longer loaded (`prefetchUI={false}`): page weight 837 → 571 KB
+- [ ] Performance: Lighthouse mobile scores 50–60, mostly React DOM and the Clerk/Convex clients under its 4× CPU slowdown. Next step: keep ClerkProvider and the Convex client off the public marketing pages, and measure on a real mid-range phone
+- [ ] Real-party playtest (Olatilewa's tester, after this ships)
 
 ## M3. Platform layer
 Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] `events` table; a room belongs to an event (step 6)
 - [x] Generic `participants`: team seats or players, per game (step 3)
-- [ ] Any number of teams and solo play in a team game: waits for the first game that needs it (Quiz Race teams)
+- [x] Any number of teams: Quiz Race's team mode takes 2–8 teams. Survey Says stays two teams by its rules; solo play waits for a game that needs it
 - [x] One join flow: QR / room code → name → current game's controller (steps 3–4)
 - [x] Shared shells: host console, player controller, display stage (step 4)
 - [x] Game registry + typed plugin contract (`src/games/<id>`; Convex dispatches through the registry, no `convex/games/<id>` needed) (step 2)
@@ -169,18 +171,18 @@ Plan: [admin-plan.md](admin-plan.md). Not started; build before or during M7 pil
 ## Playbook alignment
 Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `stacks/`). Fix each one when its code is next touched, in its own commit. Don't sweep unrelated code.
 - [x] Folder layout: new code goes in `src/features/<domain>/` and `src/games/<game-id>/`; `src/shared/*` moved to `src/games/survey-says/` and `src/platform/` (M3 step 1)
-- [ ] UI primitives into `src/components/ui/`: `confirm-dialog.tsx` and `select.tsx` done; `state-panels.tsx` for empty/error/loading still to do
-- [ ] Forms (pack editor, auth screens): react-hook-form + zod, schemas in `features/<d>/schemas/`
+- [x] UI primitives into `src/components/ui/`: `confirm-dialog.tsx`, `select.tsx`, and `state-panels.tsx` (`SkeletonGrid`, `ErrorPanel`; empty is `empty-state.tsx`), with `app/error.tsx`, `global-error.tsx` and `not-found.tsx` built on them
+- [x] Forms: auth screens and account settings on react-hook-form + zod (`useZodForm` in `src/features/forms/`, schemas in `features/auth/schemas/` and `features/account/schemas/`). Pack builders stay on their draft model on purpose: they already validate through each game's pack schema (zod) with a live issue list, drafts and the leave guard. One-field in-game inputs (answers, join codes) stay plain
 - [ ] Tests: `node --test` → Vitest (`*.test.ts` next to the code); CI keeps running them
 - [ ] Scripts: add `format`; keep `type-check` (done), `dev`, `build`, `start`, `lint`, `test`
 - [x] ~~`output: "standalone"`~~ not needed: hosting is Vercel
 - [x] ~~Docker image~~ not needed: hosting is Vercel
-- [ ] Remove `console.*` from app code (4 calls in `src/` and `server/`), or move them to scripts
-- [ ] Env: validate at startup and fail fast (zod), one typed config module instead of scattered `process.env` reads
+- [x] Remove `console.*` from app code (none left; `server/` was removed with the Socket.IO server)
+- [x] Env: validated at startup (`next.config.ts` → `src/config/env-schema.ts`), read only through `src/config/`; Convex keys declared in `convex/convex.config.ts`
 - [ ] JSDoc one-liner on every exported function, constant and schema field in new code
 - [x] Brand kit: brand fonts via `next/font`, `::selection`, focus ring, themed scrollbars, form `accent-color` (personalization §8)
 - [x] Dev-only `/dev/components` gallery gated by `showDevRoutes` (personalization §9); it links `/fixtures`, which shares its theme switcher
-- [ ] `README.md` env table and setup that match `.env.example`; a function list for Convex (the playbook's `ENDPOINTS.md` equivalent)
+- [x] `README.md` env table and setup that match `.env.example`; a function list for Convex ([convex-functions.md](convex-functions.md), the playbook's `ENDPOINTS.md` equivalent)
 - [ ] Git: branches `olatilewa/dev`, `feat/<topic>`, `fix/<topic>` through PRs; commit scopes as plain topics (`feat(convex): …`)
 
 ## Later (only with evidence from pilots)

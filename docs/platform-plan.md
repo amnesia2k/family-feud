@@ -206,13 +206,30 @@ Release 2 comes first because it reuses the quiz, prompt and voting engines. Mon
 |---|---|---|
 | R1 | Cut-over breaks the live flagship | Keep the old deployment running, use staging rehearsals, test rollback and back up data before migrating |
 | R2 | Pictionary stroke volume is too high for a Convex write per point | Batch strokes (about every 100 ms) into a few documents per turn; prototype early in M4 |
-| R3 | Convex or Clerk free-tier limits reached on event day | Check pricing and limits in M0; watch usage during pilots |
+| R3 | Convex or Clerk free-tier limits reached on event day | Limits are in §5.1; watch usage during pilots (the admin dashboard's Health panel warns at 80%) |
 | R4 | Hidden data leaks to clients | Views are filtered on the server only; add a test per game that asserts what the display and player views must not contain |
 | R5 | Over-generalising the game contract | Extract the platform layer from two real games (Feud plus a stub), not from theory |
 | R6 | Venue networks are unreliable | Reconnect tests on throttled mobile data; deadline-based timers; idempotent actions |
 | R7 | Trademarked game names | Choose generic public names before a public or paid launch |
 
 ---
+
+### 5.1 Free-tier limits (checked 2026-12-15)
+
+Read from each vendor's own pricing and limits pages. Check them again before
+the pilots and before any paid launch, since they change.
+
+| Service | Plan | What matters for us | When exceeded |
+|---|---|---|---|
+| **Convex** | Free | 1M function calls/month; 0.5 GB database; 1 GB database I/O/month; 1 GB file storage and 1 GB egress; 20 GB-hours action compute; 1,000 concurrent sessions; 16 concurrent queries and 16 mutations; 8 scheduled jobs at once | No charges. Convex emails as you near a cap; past it, writes may fail, and a deployment that stays over may return errors. "Starter" has the same allowance but bills overage instead of capping. |
+| **Clerk** | Hobby | 50,000 monthly *retained* users per app (users who come back 24h+ after sign-up); custom domain included. Not included: removing "Secured by Clerk", MFA, passkeys, SMS codes, custom email templates; sessions fixed at 7 days; up to 3 social logins | One month's grace, then Pro ($25/month + $0.02 per user over 50,000). |
+| **Cloudinary** | Free | 25 credits/month, where 1 credit = 1 GB stored, or 1 GB delivered, or 1,000 transformations; 10 MB per image (we cap uploads at 5 MB); Admin API 500 calls/hour (the clean-up job uses at most ~10) | Soft limit: Cloudinary contacts you to upgrade. |
+| **Vercel** | Hobby | 1M function invocations, 100 GB data transfer, 1M edge requests, 5,000 image optimisations per month; 45 min per build | The project is **paused** until the next cycle or an upgrade. Also: Hobby is for **personal, non-commercial use only** (terms §4). Paid events or charging hosts need Vercel Pro first. |
+
+Where an event day hurts first: Convex's 1,000 concurrent sessions (every
+phone, TV and host tab holds one) and 16 concurrent mutations. A 200-guest
+wedding is well inside them. Vercel's commercial-use rule is the one that
+blocks a paid launch, not a usage number.
 
 ## 6. Open decisions
 
