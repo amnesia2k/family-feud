@@ -116,7 +116,7 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Kahoot-style play: multiple choice (2–4) or true/false, one or more right answers, per-question time and points (standard, double, none); the TV shows an answer counter, then a results bar chart, then the scoreboard; phones show shape-only answer buttons; the host can skip the clock and gets an end-of-game report (score and accuracy per player, right % per question, CSV download)
 - [x] Host options: Classic or Team mode (2–8 teams, dealt evenly, a team scores its players' average), shuffle questions, friendly nicknames, 2-Step Join (tap the TV's shape pattern); a dice button for a random name on the join screen
 - [x] Pictures: pack cover, question picture and picture answers, uploaded straight to Cloudinary with a signature from `media.signUpload` (behind `convex/model/images.ts`), stored as image IDs and resized per screen. Env (Convex, dev and prod): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; a signed upload preset `partydeck_quiz` in the Cloudinary console (folder `partydeck/quiz`, overwrite off)
-- [ ] Delete a pack's pictures from Cloudinary when the pack (or the host's account) is deleted
+- [x] Delete unused pictures from Cloudinary: every signed upload is recorded under an ID the server picks, and an hourly job (`media.collect`) deletes any picture no pack or recent room mentions after a 2-day grace (removed questions, deleted packs, unsaved uploads, deleted accounts). Uploads are capped at 120 per host per hour
 ### Heads Up & Charades
 - [ ] One engine, two modes (Guess the Word / Charades)
 - [ ] Private prompt to the active player's phone; timer; correct/pass

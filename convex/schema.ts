@@ -122,4 +122,20 @@ export default defineSchema({
     .index("by_owner_and_updated", ["ownerId", "updatedAt"])
     // A game's pack list. Rows without a gameId (pre-M3) match `gameId: undefined`.
     .index("by_owner_game_and_updated", ["ownerId", "gameId", "updatedAt"]),
+
+  /**
+   * Every picture a host was allowed to upload to the image store. The
+   * hourly collector (`media.collect`) deletes the ones no pack or recent
+   * room uses, so the image host's free tier never fills with orphans.
+   */
+  images: defineTable({
+    publicId: v.string(),
+    /** Who uploaded it. May point at a deleted user: their pictures are then collected too. */
+    ownerId: v.id("users"),
+    createdAt: v.number(),
+    /** When the collector last found it in use (starts at `createdAt`). It looks again a grace period later. */
+    checkedAt: v.number(),
+  })
+    .index("by_checked", ["checkedAt"])
+    .index("by_owner_and_created", ["ownerId", "createdAt"]),
 });

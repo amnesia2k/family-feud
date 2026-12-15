@@ -15,14 +15,20 @@ export interface SignedUpload {
 }
 
 export interface ImageStore {
-  /** A signed upload, good for a few minutes. */
-  signUpload(now: number): Promise<SignedUpload>;
+  /** A signed upload of one picture, stored under `publicId` (chosen by us, never the browser), good for a few minutes. */
+  signUpload(now: number, publicId: string): Promise<SignedUpload>;
   /**
    * How to turn an image ID into a URL: `{id}` and `{width}` are filled in by
    * the screen. The host resizes and picks the format, so a TV and a phone
    * each download only what they show.
    */
   urlTemplate(): string;
+  /**
+   * Delete pictures by the IDs we signed them with. Resolves to the IDs that
+   * are gone (deleted now or already missing); throws if the host can't be
+   * reached, so the caller keeps its records and tries again later.
+   */
+  deleteImages(publicIds: string[]): Promise<string[]>;
 }
 
 /** The configured image store, or null when this deployment has no keys set. */

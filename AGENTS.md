@@ -113,7 +113,11 @@ the guide for the stack you are touching.
     with `useImageUrl`/`CloudImage` (`src/features/media/`) from the template
     `media.config` returns. Cloudinary sits behind `convex/model/images.ts`
     (rule 2). Convex env: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
-    `CLOUDINARY_API_SECRET`. Convex module names can't contain hyphens, so
+    `CLOUDINARY_API_SECRET`. Every upload is recorded in `images` under a
+    public ID the server picks, and the hourly `media.collect` cron deletes
+    pictures no pack or recent room uses (2-day grace), so the free tier
+    never fills with orphans: never upload around `media.signUpload`.
+    Convex module names can't contain hyphens, so
     files under `convex/` that hold functions are one word.
   - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,

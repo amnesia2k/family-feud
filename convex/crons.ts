@@ -24,4 +24,6 @@ export const pruneActions = internalMutation({
 
 const crons = cronJobs();
 crons.daily("prune command results", { hourUTC: 3, minuteUTC: 0 }, internal.crons.pruneActions, {});
+// Deletes pictures no pack or recent room uses, so the image host's free tier never fills up (see convex/media.ts).
+crons.hourly("collect unused pictures", { minuteUTC: 17 }, internal.media.collect, {});
 export default crons;
