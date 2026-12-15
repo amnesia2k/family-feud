@@ -27,11 +27,15 @@ function Row({ hidden = false }: { hidden?: boolean }) {
 
 /** Where PartyDeck gets played, scrolling past like a ticker. Pauses on hover and for reduced motion. */
 export function OccasionMarquee() {
+  // The tilt pushes the band's corners half a pixel past the screen edge, which
+  // let phones scroll sideways; clip it horizontally (vertical stays visible for the edge shadow).
   return (
-    <div className="marquee -rotate-1 overflow-hidden bg-accent py-4 text-on-accent" style={{ boxShadow: "0 6px 0 var(--color-accent-edge)" }}>
-      <div className="marquee-track flex w-max">
-        <Row />
-        <Row hidden />
+    <div className="overflow-x-clip">
+      <div className="marquee -rotate-1 overflow-hidden bg-accent py-4 text-on-accent" style={{ boxShadow: "0 6px 0 var(--color-accent-edge)" }}>
+        <div className="marquee-track flex w-max">
+          <Row />
+          <Row hidden />
+        </div>
       </div>
     </div>
   );

@@ -20,8 +20,8 @@ export function ConsoleHeader({ view, online, run }: { view: HostView; online: b
   return (
     <header className="sticky top-0 z-30 border-b-2 border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-2.5 px-3 py-2.5 sm:px-4">
-        <div className="flex items-center gap-2">
-          <Link href="/host" className="mode-toggle shrink-0" aria-label="Your games" title="Your games">
+        <div className="flex items-center gap-1.5 min-[360px]:gap-2">
+          <Link href="/host" className="mode-toggle shrink-0 max-sm:!hidden" aria-label="Your games" title="Your games">
             <SiteIcon name="back" />
           </Link>
           <div className="min-w-0 flex-1">
@@ -36,8 +36,8 @@ export function ConsoleHeader({ view, online, run }: { view: HostView; online: b
             </p>
           </div>
           <a href="#invite" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] bg-accent px-2.5 font-display font-bold text-on-accent" style={{ boxShadow: "0 3px 0 var(--color-accent-edge)" }} aria-label={`Invite: room code ${s.code}`}>
-            <SiteIcon name="qr" className="h-5 w-5" />
-            <span className="font-mono tracking-wider">{s.code}</span>
+            <SiteIcon name="qr" className="h-5 w-5 max-[359px]:hidden" />
+            <span className="font-mono tracking-wider max-[359px]:tracking-normal">{s.code}</span>
           </a>
           <a href={`/display/${s.roomId}`} target="_blank" rel="noopener" className="mode-toggle shrink-0 max-sm:!hidden" aria-label="Open TV board" title="Open TV board">
             <SiteIcon name="tv" />

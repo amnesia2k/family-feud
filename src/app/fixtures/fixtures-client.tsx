@@ -57,8 +57,8 @@ export default function FixturesClient() {
   }
 
   return (
-    <main className="grid min-h-dvh grid-cols-[16rem_1fr]">
-      <aside className="flex flex-col gap-4 overflow-y-auto border-r-2 border-line bg-paper p-3 text-sm">
+    <main className="grid min-h-dvh grid-cols-[minmax(0,1fr)] md:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="flex max-h-[50dvh] flex-col gap-4 overflow-y-auto border-b-2 border-line bg-paper p-3 text-sm md:max-h-none md:border-r-2 md:border-b-0">
         <Link href="/" className="font-display text-lg font-black">
           Fixtures
         </Link>
@@ -87,7 +87,7 @@ export default function FixturesClient() {
           </>
         )}
         {phone && (
-          <div className="flex flex-wrap items-start gap-6">
+          <div className="flex flex-wrap items-start gap-6 overflow-x-auto">
             {PHONES.map((w) => (
               <figure key={w} className="flex flex-col gap-1">
                 <figcaption className="text-sm font-semibold text-muted">{w}px</figcaption>

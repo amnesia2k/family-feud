@@ -12,9 +12,9 @@ const LINKS = [
 /** Top bar of the public pages: logo, a few links, join and host. */
 export function SiteNav() {
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center gap-4 px-5 py-5 sm:px-8">
+    <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center gap-3 px-5 py-5 sm:gap-4 sm:px-8">
       <Link href="/" aria-label="PartyDeck home">
-        <PartyDeckLogo />
+        <PartyDeckLogo wordClassName="max-[359px]:sr-only" />
       </Link>
       <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Main">
         {LINKS.map(([href, label]) => (
@@ -28,7 +28,7 @@ export function SiteNav() {
         <Link href="/join" className={buttonClass("secondary", "sm", "hidden sm:inline-flex")}>
           Join a game
         </Link>
-        <Link href="/host" className={buttonClass("primary", "sm")}>
+        <Link href="/host" className={buttonClass("primary", "sm", "whitespace-nowrap")}>
           Host a game
         </Link>
       </div>

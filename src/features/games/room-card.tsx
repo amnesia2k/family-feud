@@ -40,7 +40,7 @@ export function RoomCard({ room, now }: { room: RoomSummary; now: number }) {
       href={`/host/${room.id}`}
       className="group flex h-full flex-col gap-4 rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-5 transition-[border-color,transform] duration-[var(--duration-quick)] hover:-translate-y-0.5 hover:border-brand"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <RoomCode code={room.code} size="sm" />
         <Chip tone={PHASE_TONE[room.phase]}>{room.label}</Chip>
       </div>

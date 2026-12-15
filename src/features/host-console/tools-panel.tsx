@@ -28,7 +28,7 @@ export function ToolsPanel({ s, run }: PanelProps) {
           {TEAMS.filter((t) => s.teams[t].named !== false).map((t) => (
             <form
               key={t}
-              className="mb-2 flex items-center gap-2"
+              className="mb-2 flex flex-wrap items-center gap-2"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!names[t].trim()) return;
@@ -64,9 +64,9 @@ export function ToolsPanel({ s, run }: PanelProps) {
               }}
             >
               <TeamMark team={t} />
-              <span className="w-24 truncate text-sm font-semibold">{teamName(s, t)}</span>
+              <span className="min-w-0 flex-1 basis-24 truncate text-sm font-semibold sm:w-24 sm:flex-none sm:basis-auto">{teamName(s, t)}</span>
               <input
-                className="input"
+                className="input min-w-0 flex-1 basis-40"
                 inputMode="numeric"
                 aria-label={`Points to add for ${teamName(s, t)}`}
                 placeholder="+10 or -10"
