@@ -8,7 +8,7 @@ import { JoinCodeBox } from "./join-code-box.tsx";
 export function Hero() {
   return (
     <section className="relative px-5 pt-6 pb-20 sm:px-8 lg:pt-12" aria-labelledby="hero-title">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="flex flex-col items-start gap-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-paper px-4 py-1.5 font-display text-sm font-bold" style={{ boxShadow: "0 3px 0 var(--color-line)" }}>
             <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />

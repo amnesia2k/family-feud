@@ -60,7 +60,7 @@ export function GamesHome() {
         ) : rooms.length === 0 ? (
           <EmptyState icon="tv" title="No rooms yet" body="Set up Survey Says and your room will wait here, ready to put on the TV." />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {rooms.map((room) => (
               <li key={room.id}>
                 <RoomCard room={room} now={now} />

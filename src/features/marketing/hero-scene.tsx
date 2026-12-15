@@ -76,13 +76,13 @@ export function HeroScene() {
               </div>
             ))}
           </div>
-          <div className="mt-[4%] flex items-center justify-between font-display text-[clamp(0.6rem,1.3vw,0.95rem)] font-bold">
-            <span className="rounded-lg bg-brand px-2.5 py-1 text-on-brand">Aunties · 164</span>
-            <span className="flex gap-1 text-strike">
-              <span className="grid h-6 w-6 place-items-center rounded-md border-2 border-strike">✕</span>
-              <span className="grid h-6 w-6 place-items-center rounded-md border-2 border-on-scene/15 text-on-scene/20">✕</span>
+          <div className="mt-[4%] flex items-center justify-between gap-1 font-display text-[clamp(0.6rem,1.3vw,0.95rem)] font-bold">
+            <span className="truncate rounded-lg bg-brand px-[0.6em] py-[0.25em] text-on-brand">Aunties · 164</span>
+            <span className="flex shrink-0 gap-1 text-strike">
+              <span className="grid h-[1.6em] w-[1.6em] place-items-center rounded-md border-2 border-strike">✕</span>
+              <span className="grid h-[1.6em] w-[1.6em] place-items-center rounded-md border-2 border-on-scene/15 text-on-scene/20">✕</span>
             </span>
-            <span className="rounded-lg bg-accent px-2.5 py-1 text-on-accent">Groomsmen · 120</span>
+            <span className="truncate rounded-lg bg-accent px-[0.6em] py-[0.25em] text-on-accent">Groomsmen · 120</span>
           </div>
         </div>
         <div className="mx-auto mt-[2%] h-2 w-1/4 rounded-full bg-scene-screen" />
