@@ -4,6 +4,7 @@ import type { AnyGamePlugin, OnlineSet } from "../src/platform/game-plugin.ts";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
+import { countEvent } from "./model/metrics";
 import { roomLook } from "./model/look";
 import { participantForToken, playerCount, removeSeatHolders, type Participant } from "./model/participants";
 import { getOwnedRoom, getRoom, getRoomByCode, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
@@ -106,6 +107,7 @@ async function joinSeat(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { 
         seat: id,
         createdAt: Date.now(),
       });
+      await countEvent(ctx, "guests.joined");
       return { ok: true as const, roomId: room._id, token, you: { participantId, seat: id, presenceId: id } };
     }
     last = ack;
@@ -140,6 +142,7 @@ async function joinPlayer(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, 
     await ctx.db.delete(participantId);
     return { ok: false as const, error: ack.error ?? "Could not join.", code: ack.code ?? "invalid" };
   }
+  await countEvent(ctx, "guests.joined");
   return { ok: true as const, roomId: room._id, token, you: { participantId: participantId as string, seat: null, presenceId: participantId as string } };
 }
 

@@ -63,6 +63,16 @@ instead, because a rejected move is normal play.
 | `settle` | internal mutation | `collect` | Forgets deleted pictures; schedules the next check of the rest |
 | `collect` | internal action | Hourly cron | Deletes pictures no pack or recent room uses from Cloudinary |
 
+## metrics (`convex/metrics.ts`)
+
+Daily counters for the admin dashboard; see [admin-plan.md](admin-plan.md).
+Other counters are bumped inside the mutations they count (`countEvent` in
+`convex/model/metrics.ts`).
+
+| Function | Kind | Who can call | What it does |
+|---|---|---|---|
+| `joinOpened` | mutation | Public | Counts a phone opening a real room's join page (sent once per room per browser session) |
+
 ## users (`convex/users.ts`)
 
 | Function | Kind | Who can call | What it does |

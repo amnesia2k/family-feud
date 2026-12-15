@@ -156,9 +156,9 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [ ] Reorder Releases 2–5 from feedback
 
 ## Admin dashboard (planned)
-Plan: [admin-plan.md](admin-plan.md). Not started; build before or during M7 pilots.
-- [ ] Phase 1: start recording what the dashboard needs (room `startedAt`/`endedAt`/`packId`, an index for live rooms, presence session kind, join-page opens, deleted-account count)
-- [ ] Phase 2: `requireAdmin` (env `PARTYDECK_ADMIN_CLERK_IDS`), `/admin` with Now, Growth and Games panels
+Plan: [admin-plan.md](admin-plan.md). Phase 1 done; build the rest before or during M7 pilots.
+- [x] Phase 1: start recording what the dashboard needs (room `startedAt`/`endedAt`/`packId`, `by_updated` index, sharded daily `metrics` counters for accounts, guests, join-page opens and rooms created/started/finished per game; presence kind was already derivable)
+- [ ] Phase 2: `requireAdmin` (env `PARTYDECK_ADMIN_CLERK_IDS`), a hidden admin page (404 for non-admins, secret path from env, see the plan) with Now, Growth and Games panels
 - [ ] Phase 3: nightly `dailyStats` + backfill, trend charts, Health panel with free-tier warnings
 - [ ] Phase 4: Money panel, with billing
 

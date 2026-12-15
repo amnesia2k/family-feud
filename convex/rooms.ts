@@ -13,6 +13,7 @@ import { actionIdArg, isValidActionId } from "./model/validators";
 import { roomLook } from "./model/look";
 import { hasExpired } from "../src/platform/deadline.ts";
 import { eventForNewRoom } from "./model/events";
+import { countEvent } from "./model/metrics";
 
 // Rooms for every game. Nothing here names a game: each room's plugin
 // (src/games/registry.ts) creates its state, runs its commands, and decides
@@ -56,9 +57,19 @@ export const create = mutation({
     const now = Date.now();
     const eventId = await eventForNewRoom(ctx, host._id, game.name, { eventId: args.eventId, timeZone: args.timeZone, now });
     // The state carries its own room ID, which exists only after the insert.
-    const roomId = await ctx.db.insert("rooms", { code, gameId: game.id, ownerId: host._id, eventId, state: null, revision: 0, updatedAt: now });
+    const roomId = await ctx.db.insert("rooms", {
+      code,
+      gameId: game.id,
+      ownerId: host._id,
+      eventId,
+      ...(game.packs && args.packId ? { packId: args.packId } : {}),
+      state: null,
+      revision: 0,
+      updatedAt: now,
+    });
     const state = game.create({ roomId, code, settings: parsed.data, pack, now });
     await ctx.db.patch(roomId, { state, revision: game.revision(state) });
+    await countEvent(ctx, `rooms.created.${game.id}`, now);
     return { roomId, code, eventId };
   },
 });

@@ -29,12 +29,28 @@ and from what the codebase stores today.
 - One helper, `requireAdmin(ctx)` in `convex/model/auth.ts`, checks the
   caller's `subject` against the list. Anyone else gets
   `ConvexError({ code: 1005 notAdmin })`. Every admin query calls it first.
-- The page lives at `/admin`:
-  - It is left out of the sitemap and marked `noindex`.
-  - A non-admin sees the normal "not found" page, so the URL gives nothing
-    away.
-  - The server check is what protects the data; the page check only hides
-    the screen.
+- The page is hidden in layers. Only the first protects the data; the rest
+  keep the page from being found:
+  1. **The server check.** Every admin query calls `requireAdmin` first, so
+     even someone who finds the page and calls the functions by hand gets
+     nothing.
+  2. **A 404 for everyone else.** `src/proxy.ts` (`clerkMiddleware`) checks
+     the signed-in user against the same allow-list and rewrites anyone
+     else, signed in or not, to the normal "not found" page. To an outsider
+     the page does not exist.
+  3. **A secret path.** The page is not at `/admin`. Its real path comes
+     from a server env var (for example `PARTYDECK_ADMIN_PATH=/ops-<random>`)
+     and the proxy rewrites it to the internal route, so `/admin` itself
+     returns 404 and the path can be changed without a deploy of new code.
+  4. **Nothing points to it.** Not in the sitemap, and not in `robots.txt`
+     either (a `Disallow` line would advertise it). No link from any page.
+     Its code is its own route chunk, so nothing about it ships to other
+     pages. Responses carry `X-Robots-Tag: noindex`,
+     `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, so the
+     path doesn't leak to sites the admin page links to.
+  5. **Extras:** every admin page view is logged (who, when), and a session
+     older than a set age has to sign in again before the page opens (Clerk's
+     free plan has no second factor to ask for).
 - Admin queries are read-only. Any admin *action* added later (for example,
   removing an abusive pack) is its own mutation, is logged, and is asked
   about first (AGENTS.md: changes to auth).
@@ -141,13 +157,26 @@ gets slow and costly. So:
 Small changes to make *before* the dashboard is built, because history
 can't be recovered later. Each can ride along with other work.
 
-- `rooms`: `startedAt`, `endedAt` and `packId` columns, set by the platform
-  when a game's stage changes. The plugin says which stage means "ended".
-- `rooms`: an index on `updatedAt` (or on stage plus `updatedAt`) for "live
-  now".
-- Presence: tag each session as `display`, `player` or `host`.
-- The join page: count opens, to compare with successful joins.
-- Clerk webhook: count deleted accounts.
+**Done (Phase 1):**
+
+- `rooms`: `packId` (set when the game is made from a pack), and `startedAt`
+  / `endedAt`, stamped by `runCommand` the first time the plugin's
+  `summary().phase` leaves `lobby` and the first time it is `finished`.
+  Rooms made before this have none of them.
+- `rooms`: index `by_updated` for "live now".
+- `metrics`: daily counters, sharded 8 ways so a crowd joining at once
+  doesn't contend on one row (`convex/model/metrics.ts`, `countEvent`). Each
+  is bumped in the same mutation as the thing it counts:
+  `accounts.created`, `accounts.deleted` (Clerk webhook), `guests.joined`,
+  `join.opened` (once per room per browser session, from the join page,
+  only for codes of real rooms), and `rooms.created.<game>`,
+  `rooms.started.<game>`, `rooms.finished.<game>`.
+- Presence session kind needed no change: the TV's presence ID is
+  `display` and every other ID is a phone (seat or participant), and the
+  host page doesn't join presence.
+
+`join.opened` is a public mutation with no sign-in, like the join page, so
+someone could inflate it on purpose; treat it as a rough number.
 
 ## Screens
 
@@ -183,8 +212,8 @@ the Quiz Race host report).
 
 | # | Phase | When |
 |---|---|---|
-| 1 | Start recording the missing data (list above) | Any time before pilots; cheap |
-| 2 | `requireAdmin`, `/admin` shell, Now + Growth + Games panels from live queries and counters | Before M7 pilots, so the pilots can be watched live |
+| 1 | Start recording the missing data (list above) | Done, Dec 2026 |
+| 2 | `requireAdmin`, the hidden admin page (see "Who can open it"), Now + Growth + Games panels from live queries and counters | Before M7 pilots, so the pilots can be watched live |
 | 3 | `dailyStats` cron, backfill, trend charts, Health panel, free-tier warnings | During M7 |
 | 4 | Money panel | With billing (roadmap Phase 7) |
 
