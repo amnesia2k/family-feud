@@ -8,6 +8,7 @@ import { presence } from "../presence";
 import { requireHost } from "./auth";
 import { currentUser, type UserDoc } from "./users";
 import { ErrorCode, fail } from "./errors";
+import { countEvent } from "./metrics";
 
 /**
  * A room as stored. `state` belongs to the room's game plugin: platform code
@@ -109,11 +110,38 @@ export async function runCommand(
   const ack: Ack = result.ok ? { ok: true, revision: game.revision(result.state) } : { ok: false, error: result.error, code: result.code };
 
   if (result.ok) {
-    await ctx.db.patch(room._id, { state: result.state, revision: game.revision(result.state), updatedAt: now });
+    await ctx.db.patch(room._id, {
+      state: result.state,
+      revision: game.revision(result.state),
+      updatedAt: now,
+      ...(await lifecycleStamps(ctx, room, game, result.state, now)),
+    });
     await scheduleTimers(ctx, room._id, game.timers(room.state), game.timers(result.state));
   }
   if (actionId) await ctx.db.insert("actions", { roomId: room._id, actionId, result: ack, createdAt: now });
   return ack;
+}
+
+/**
+ * Stamps the first time a game leaves its lobby and the first time it reaches
+ * its end screen, and counts both, for the admin dashboard. A host who plays
+ * again after the end keeps the first stamps: one room, one game counted.
+ */
+async function lifecycleStamps(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, state: unknown, now: number) {
+  const phase = game.summary(state).phase;
+  if (phase === "lobby") return {};
+  // `room` may be a copy read before an earlier command in this mutation; the stamps must be current.
+  const current = (await ctx.db.get(room._id)) ?? room;
+  const stamps: { startedAt?: number; endedAt?: number } = {};
+  if (current.startedAt === undefined) {
+    stamps.startedAt = now;
+    await countEvent(ctx, `rooms.started.${game.id}`, now);
+  }
+  if (phase === "finished" && current.endedAt === undefined) {
+    stamps.endedAt = now;
+    await countEvent(ctx, `rooms.finished.${game.id}`, now);
+  }
+  return stamps;
 }
 
 /**

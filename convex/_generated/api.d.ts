@@ -8,15 +8,18 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as media from "../media.js";
+import type * as metrics from "../metrics.js";
 import type * as model_auth from "../model/auth.js";
 import type * as model_cloudinary from "../model/cloudinary.js";
 import type * as model_errors from "../model/errors.js";
 import type * as model_events from "../model/events.js";
 import type * as model_images from "../model/images.js";
 import type * as model_look from "../model/look.js";
+import type * as model_metrics from "../model/metrics.js";
 import type * as model_packs from "../model/packs.js";
 import type * as model_participants from "../model/participants.js";
 import type * as model_rooms from "../model/rooms.js";
@@ -38,15 +41,18 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
   crons: typeof crons;
   http: typeof http;
   media: typeof media;
+  metrics: typeof metrics;
   "model/auth": typeof model_auth;
   "model/cloudinary": typeof model_cloudinary;
   "model/errors": typeof model_errors;
   "model/events": typeof model_events;
   "model/images": typeof model_images;
   "model/look": typeof model_look;
+  "model/metrics": typeof model_metrics;
   "model/packs": typeof model_packs;
   "model/participants": typeof model_participants;
   "model/rooms": typeof model_rooms;

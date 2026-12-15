@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui/button.tsx";
 import { PhoneShell } from "@/components/ui/phone-shell.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { useTeamPass } from "@/features/game/team-token.ts";
+import { useJoinOpened } from "@/features/metrics/use-join-opened.ts";
 import { useApplyLook } from "@/features/theme/look.ts";
 import { screensFor } from "@/games/client-registry.tsx";
 import { api } from "../../../convex/_generated/api";
@@ -23,6 +24,7 @@ export function PlayerShell({ params }: { params: Promise<{ code: string }> }) {
   const pass = useTeamPass(code);
   const info = useQuery(api.participants.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
   useApplyLook(info?.look);
+  useJoinOpened(code, Boolean(info));
 
   if (info === null) return <NoRoom code={code} />;
   if (!info) return <LoadingScreen label={`Looking up game ${code}`} />;

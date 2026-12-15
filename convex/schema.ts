@@ -40,10 +40,17 @@ export default defineSchema({
     state: v.any(),
     revision: v.number(),
     updatedAt: v.number(),
+    /** The pack the game was made from (a built-in ID or a packs row ID). Missing on rooms before Dec 2026. */
+    packId: v.optional(v.string()),
+    /** When the game left its lobby, and when it reached its end screen (the plugin's summary phase). For the admin dashboard. */
+    startedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
   })
     .index("by_code", ["code"])
     .index("by_owner_and_updated", ["ownerId", "updatedAt"])
-    .index("by_event", ["eventId"]),
+    .index("by_event", ["eventId"])
+    // "Rooms in play right now" reads only recent rows, however many old rooms exist.
+    .index("by_updated", ["updatedAt"]),
 
   /**
    * An occasion a host runs games at (a wedding, a birthday, Friday's office
@@ -138,4 +145,26 @@ export default defineSchema({
   })
     .index("by_checked", ["checkedAt"])
     .index("by_owner_and_created", ["ownerId", "createdAt"]),
+
+  /**
+   * Daily counters for the admin dashboard (docs/admin-plan.md), kept for
+   * things the other tables can't answer later: rooms and accounts are
+   * deleted with their owner, and a join page that was opened but never used
+   * leaves no row. Each counter is split over a few shards so a crowd joining
+   * at once doesn't contend on one document. Anonymous: names and days only.
+   */
+  metrics: defineTable({
+    /** What was counted, e.g. "guests.joined" or "rooms.created.quiz-race". */
+    name: v.string(),
+    /** The UTC day, YYYY-MM-DD. */
+    day: v.string(),
+    shard: v.number(),
+    count: v.number(),
+  }).index("by_name_day_shard", ["name", "day", "shard"]),
+
+  /** Every opening of the admin dashboard: who and when, so a visit nobody expected shows up. */
+  adminVisits: defineTable({
+    clerkId: v.string(),
+    at: v.number(),
+  }).index("by_at", ["at"]),
 });

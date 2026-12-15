@@ -29,6 +29,11 @@ export function gameOf(row: { gameId?: string }): AnyGamePlugin {
   return game;
 }
 
+/** Every registered game, test games included, in registry order. */
+export function allGames(): AnyGamePlugin[] {
+  return Object.values(GAMES);
+}
+
 /** Games that take question packs, in registry order (the Packs page lists them all). */
 export function packGames(): AnyGamePlugin[] {
   return Object.values(GAMES).filter((g) => g.packs !== undefined && !g.devOnly);

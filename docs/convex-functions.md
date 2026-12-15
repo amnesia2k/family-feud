@@ -63,6 +63,30 @@ instead, because a rejected move is normal play.
 | `settle` | internal mutation | `collect` | Forgets deleted pictures; schedules the next check of the rest |
 | `collect` | internal action | Hourly cron | Deletes pictures no pack or recent room uses from Cloudinary |
 
+## metrics (`convex/metrics.ts`)
+
+Daily counters for the admin dashboard; see [admin-plan.md](admin-plan.md).
+Other counters are bumped inside the mutations they count (`countEvent` in
+`convex/model/metrics.ts`).
+
+| Function | Kind | Who can call | What it does |
+|---|---|---|---|
+| `joinOpened` | mutation | Public | Counts a phone opening a real room's join page (sent once per room per browser session) |
+
+## admin (`convex/admin.ts`)
+
+The admin dashboard. Every function calls `requireAdmin` (Clerk ID in the
+Convex env `PARTYDECK_ADMIN_CLERK_IDS`, else `1005 notAdmin`). Guests are
+counts only: no room codes, names or tokens.
+
+| Function | Kind | Who can call | What it does |
+|---|---|---|---|
+| `live` | query | Admin | Rooms active in the last two hours that haven't finished, with phones and TVs connected |
+| `growth` | query | Admin | Daily counters for the last 7 or 30 days, and the number of hosts |
+| `games` | query | Admin | Rooms, starts, finishes and average length per game, and the packs played most (latest 200 rooms in 30 days) |
+| `visits` | query | Admin | The latest admin visits |
+| `noteVisit` | mutation | Admin | Logs an admin opening the dashboard |
+
 ## users (`convex/users.ts`)
 
 | Function | Kind | Who can call | What it does |

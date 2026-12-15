@@ -33,6 +33,20 @@ export const serverEnvSchema = publicEnvSchema.extend({
   SITE_URL: optionalHttpUrl,
   /** "1" serves /dev and /fixtures on a production build (preview deploys only). */
   SHOW_DEV_ROUTES: z.preprocess(blankToUndefined, z.literal("1", { error: 'must be "1" or unset' }).optional()),
+  /**
+   * The admin dashboard's secret address, e.g. /ops-k3v9q2m8x7w4. Long and
+   * random so it can't be guessed; change it to move the page. Unset turns
+   * the dashboard off. See docs/admin-plan.md.
+   */
+  PARTYDECK_ADMIN_PATH: z.preprocess(
+    blankToUndefined,
+    realValue.regex(/^\/[a-z0-9-]{16,64}$/, "must be / then 16 to 64 lowercase letters, digits or hyphens").optional(),
+  ),
+  /** Clerk user IDs allowed in, comma-separated. The same list goes in Convex's env. */
+  PARTYDECK_ADMIN_CLERK_IDS: z.preprocess(
+    blankToUndefined,
+    realValue.regex(/^\s*user_\w+\s*(,\s*user_\w+\s*)*$/, "must be Clerk user IDs (user_...) separated by commas").optional(),
+  ),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;

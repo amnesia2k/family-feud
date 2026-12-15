@@ -2,6 +2,7 @@ import type { UserIdentity } from "convex/server";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { requireHost } from "./auth";
+import { countEvent } from "./metrics";
 
 export type UserDoc = Doc<"users">;
 
@@ -32,6 +33,7 @@ export async function ensureUser(ctx: MutationCtx): Promise<UserDoc> {
   const existing = await userByClerkId(ctx, identity.subject);
   if (existing) return existing;
   const id = await ctx.db.insert("users", { clerkId: identity.subject, ...profileFromToken(identity) });
+  await countEvent(ctx, "accounts.created");
   return (await ctx.db.get(id))!;
 }
 
@@ -41,7 +43,10 @@ export async function upsertUser(ctx: MutationCtx, clerkId: string, profile: Use
   // Replace, so fields Clerk no longer has are cleared; the look is ours, not
   // Clerk's, so it carries over.
   if (existing) await ctx.db.replace(existing._id, { clerkId, ...profile, ...(existing.look ? { look: existing.look } : {}) });
-  else await ctx.db.insert("users", { clerkId, ...profile });
+  else {
+    await ctx.db.insert("users", { clerkId, ...profile });
+    await countEvent(ctx, "accounts.created");
+  }
 }
 
 /**

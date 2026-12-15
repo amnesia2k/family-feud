@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { deleteRoomChildren } from "./model/rooms";
+import { countEvent } from "./model/metrics";
 import { DEFAULT_LOOK, normalizeLook } from "../src/platform/look.ts";
 import { lookValidator } from "./model/look";
 import { currentUser, ensureUser, upsertUser, userByClerkId } from "./model/users";
@@ -79,6 +80,7 @@ export const removeFromClerk = internalMutation({
     const user = await userByClerkId(ctx, clerkId);
     if (user === null) return;
     await ctx.db.delete(user._id);
+    await countEvent(ctx, "accounts.deleted");
     await ctx.scheduler.runAfter(0, internal.users.purgeOwnerData, { ownerId: user._id });
   },
 });
