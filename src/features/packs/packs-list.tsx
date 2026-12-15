@@ -121,6 +121,7 @@ export function PacksList() {
           <div className="w-full sm:w-60">
             <Select
               id="make-for"
+              aria-label="Game to make a pack for"
               value={makeFor}
               options={PACK_GAMES.map((g) => ({ value: g.id, label: g.name }))}
               onChange={setMakeFor}
@@ -140,7 +141,7 @@ export function PacksList() {
             </span>
             <span className="min-w-0">
               <span className="block font-display text-xl font-bold">New {makeForName} pack</span>
-              <span className="block text-sm opacity-85">{tools?.newPackHint}</span>
+              <span className="block text-sm">{tools?.newPackHint}</span>
             </span>
           </button>
           <button
@@ -153,7 +154,7 @@ export function PacksList() {
             </span>
             <span className="min-w-0">
               <span className="block font-display text-xl font-bold">Import JSON</span>
-              <span className="block text-sm opacity-85">Load a {makeForName} pack exported from here or written by an AI.</span>
+              <span className="block text-sm">Load a {makeForName} pack exported from here or written by an AI.</span>
             </span>
           </button>
           <input

@@ -70,7 +70,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {/* Context only: our own auth screens use Clerk's hooks. Clerk must wrap
             Convex so Convex can ask Clerk for the session token. */}
-        <ClerkProvider>
+        {/* Custom sign-in screens only (no Clerk UI components), so skip loading Clerk's ~300 KB UI bundle. */}
+        <ClerkProvider prefetchUI={false}>
           <ConvexClientProvider>
             <MotionProvider>{children}</MotionProvider>
             <AppToaster />

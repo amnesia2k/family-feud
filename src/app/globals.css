@@ -45,7 +45,8 @@
   --color-muted: #5e6a70;
   --color-line: #eadfcf;
   /* Status. */
-  --color-strike: #d93025;
+  /* #c8281e, not a brighter red: red text on strike-tint must reach 4.5:1 (axe, Dec 2026). */
+  --color-strike: #c8281e;
   --color-strike-edge: #a8221a;
   /* The TV and phone strike: one red in every mode, so white on it always reads (5.6:1). */
   --color-strike-solid: #c8281e;
@@ -191,7 +192,8 @@
   --color-ink: #1b1730;
   --color-muted: #5f5a78;
   --color-line: #e2e1ee;
-  --color-strike: #d93025;
+  /* #c8281e, not a brighter red: red text on strike-tint must reach 4.5:1 (axe, Dec 2026). */
+  --color-strike: #c8281e;
   --color-strike-edge: #a8221a;
   --color-strike-tint: #fde4e2;
   --color-success: #1e7a4c;
