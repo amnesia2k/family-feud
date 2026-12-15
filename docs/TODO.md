@@ -153,6 +153,13 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [ ] Run pilot events and collect feedback
 - [ ] Reorder Releases 2–5 from feedback
 
+## Admin dashboard (planned)
+Plan: [admin-plan.md](admin-plan.md). Not started; build before or during M7 pilots.
+- [ ] Phase 1: start recording what the dashboard needs (room `startedAt`/`endedAt`/`packId`, an index for live rooms, presence session kind, join-page opens, deleted-account count)
+- [ ] Phase 2: `requireAdmin` (env `PARTYDECK_ADMIN_CLERK_IDS`), `/admin` with Now, Growth and Games panels
+- [ ] Phase 3: nightly `dailyStats` + backfill, trend charts, Health panel with free-tier warnings
+- [ ] Phase 4: Money panel, with billing
+
 ## M8. Releases 2–5
 - [ ] Release 2: Live Trivia, Most Likely To, Would You Rather?, How Well Do You Know the Couple?, Name Place Animal Thing, Forbidden Words, Finish the Lyrics, Finish the Proverb
 - [ ] Release 3: Mafia / Werewolf, The Imposter, Two Truths and a Lie, Bluff / Fake Answer, Caption This, Hot Seat, Who Said It?, Emoji Decode

@@ -192,7 +192,7 @@ Each game also needs a starter content pack, with Nigerian-flavoured categories 
 
 ### M7. Pilot events
 - Run real events with MCs and planners, ideally at weddings, birthdays and a corporate event.
-- Track the metrics in section 10 of the direction doc: joins, games started and finished, drop-off and failed actions.
+- Track the metrics in section 10 of the direction doc: joins, games started and finished, drop-off and failed actions. The owner watches them on the admin dashboard ([admin-plan.md](admin-plan.md)).
 - Use the results to reorder Releases 2 to 5.
 
 ### M8. Releases 2 to 5 (roadmap Phase 6)
