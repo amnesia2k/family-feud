@@ -44,6 +44,19 @@ describe("rooms", () => {
     expect(room.scores).toHaveLength(2);
   });
 
+  test("a room from a game this deployment doesn't run is left out of the host's list instead of breaking it", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const { roomId } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
+    // Same owner, newer, but its game isn't registered (removed, or an older build pushed to dev).
+    await t.run(async (ctx) => {
+      const room = (await ctx.db.get(roomId))!;
+      await ctx.db.insert("rooms", { code: "GONE1", gameId: "retired-game", ownerId: room.ownerId, eventId: room.eventId, state: null, revision: 0, updatedAt: room.updatedAt + 1 });
+    });
+    const rooms = await host.query(api.rooms.mine, {});
+    expect(rooms.map((r) => r.id)).toEqual([roomId]);
+  });
+
   test("only the room's host sees the host view", async () => {
     const { t, host, roomId } = await roomWithTwoTeams();
     expect(await host.query(api.rooms.hostRoom, { roomId })).toMatchObject({ status: "ok" });

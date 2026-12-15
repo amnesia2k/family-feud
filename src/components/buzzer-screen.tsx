@@ -412,6 +412,7 @@ function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
   const outcome = leader === null ? "tie" : leader === team ? "win" : "lose";
   const style = teamStyle(team);
   const root = useRef<HTMLElement>(null);
+  const wonFastMoney = !!view.fastMoney?.won;
 
   useGSAP(
     () => {
@@ -428,9 +429,10 @@ function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
             .from(title.chars, { y: 70, rotationX: -90, opacity: 0, transformOrigin: "50% 100%", stagger: 0.035, duration: 0.6, ease: "back.out(2.2)" }, "-=0.2")
             .from(q(".r-sub"), { y: 16, opacity: 0, duration: 0.4 }, "-=0.25")
             .from(q(".r-box"), { y: 40, scale: 0.85, opacity: 0, stagger: 0.12, duration: 0.5, ease: "back.out(1.8)" }, "-=0.1")
-            .add(countUp(q(".r-num")), "<")
-            .from(q(".r-extra"), { scale: 0.6, opacity: 0, duration: 0.5, ease: "elastic.out(1, 0.5)" }, "-=0.5")
-            .from(q(".r-cta"), { y: 24, opacity: 0, duration: 0.4 }, "-=0.2")
+            .add(countUp(q(".r-num")), "<");
+          // The Fast Money line shows only when it was won, and GSAP warns about an empty target.
+          if (wonFastMoney) tl.from(q(".r-extra"), { scale: 0.6, opacity: 0, duration: 0.5, ease: "elastic.out(1, 0.5)" }, "-=0.5");
+          tl.from(q(".r-cta"), { y: 24, opacity: 0, duration: 0.4 }, "-=0.2")
             // Idle: the trophy keeps bobbing and the headline glints every few seconds.
             .to(q(".r-icon"), { y: -12, rotation: 4, duration: 0.8, ease: "sine.inOut", repeat: -1, yoyo: true }, ">")
             .to(title.chars, { color: themeColor("--color-accent"), stagger: { each: 0.04, yoyo: true, repeat: 1 }, duration: 0.18, repeat: -1, repeatDelay: 2.4 }, "<");
@@ -458,7 +460,7 @@ function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
         }
       });
     },
-    { scope: root, dependencies: [outcome] },
+    { scope: root, dependencies: [outcome, wonFastMoney] },
   );
 
   const endedEarly = view.endedEarly ? <span className="block text-base opacity-80">The host ended the game early.</span> : null;
