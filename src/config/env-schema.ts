@@ -24,9 +24,13 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: realValue.regex(/^pk_(test|live)_/, "must start with pk_test_ or pk_live_"),
 });
 
-/** Everything the server reads, public keys included. */
-export const serverEnvSchema = publicEnvSchema.extend({
-  CLERK_SECRET_KEY: realValue.regex(/^sk_(test|live)_/, "must start with sk_test_ or sk_live_"),
+/**
+ * Settings server code reads while it serves requests (proxy.ts, QR links,
+ * site links). All optional. Kept apart from the required keys because on
+ * Vercel some of those exist only during the build (`convex deploy` injects
+ * NEXT_PUBLIC_CONVEX_URL), so checking them per request failed every page.
+ */
+export const serverSettingsSchema = z.object({
   /** Address phones open (QR codes). Unset in dev: the laptop's Wi-Fi address is used. */
   PUBLIC_URL: optionalHttpUrl,
   /** Address for canonical links and share images. Falls back to PUBLIC_URL. */
@@ -47,6 +51,12 @@ export const serverEnvSchema = publicEnvSchema.extend({
     blankToUndefined,
     realValue.regex(/^\s*user_\w+\s*(,\s*user_\w+\s*)*$/, "must be Clerk user IDs (user_...) separated by commas").optional(),
   ),
+});
+
+/** Everything the server reads, public keys included: checked once when dev, build or start boots. */
+export const serverEnvSchema = publicEnvSchema.extend({
+  CLERK_SECRET_KEY: realValue.regex(/^sk_(test|live)_/, "must start with sk_test_ or sk_live_"),
+  ...serverSettingsSchema.shape,
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
