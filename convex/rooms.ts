@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { findGame } from "../src/games/registry.ts";
+import { findGame, LEGACY_GAME_ID } from "../src/games/registry.ts";
 import type { Ack } from "../src/platform/ack.ts";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
@@ -85,9 +85,13 @@ export const mine = query({
       .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", host._id))
       .order("desc")
       .take(RECENT_ROOMS);
-    return rooms.map((room) => {
-      const game = roomGame(room);
-      return { id: room._id, code: room.code, gameId: game.id, gameName: game.name, updatedAt: room.updatedAt, ...game.summary(room.state) };
+    // A room whose game this deployment doesn't run (a game removed, or an
+    // older build pushed to dev) is left out, so one stray room can't break
+    // the host's whole list.
+    return rooms.flatMap((room) => {
+      const game = findGame(room.gameId ?? LEGACY_GAME_ID);
+      if (!game) return [];
+      return [{ id: room._id, code: room.code, gameId: game.id, gameName: game.name, updatedAt: room.updatedAt, ...game.summary(room.state) }];
     });
   },
 });
