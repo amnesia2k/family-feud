@@ -84,7 +84,8 @@ counts only: no room codes, names or tokens.
 | `live` | query | Admin | Rooms active in the last two hours that haven't finished, with phones and TVs connected |
 | `growth` | query | Admin | Daily counters for the last 7 or 30 days, and the number of hosts |
 | `games` | query | Admin | Rooms, starts, finishes and average length per game, and the packs played most (latest 200 rooms in 30 days) |
-| `visits` | query | Admin | The latest admin visits |
+| `visits` | query | Admin | Admin visits in the last 30 days: one row per person (count, last visit) and the latest six |
+| `pruneVisits` | internal mutation | Daily cron | Deletes admin visits older than 90 days |
 | `noteVisit` | mutation | Admin | Logs an admin opening the dashboard |
 
 ## users (`convex/users.ts`)
@@ -118,6 +119,7 @@ counts only: no room codes, names or tokens.
 |---|---|---|
 | `pruneActions` ("prune command results") | daily 03:00 UTC | Deletes command results older than 24 hours |
 | `media.collect` ("collect unused pictures") | hourly at :17 | See media above |
+| `admin.pruneVisits` ("prune admin visits") | daily 03:10 UTC | See admin above |
 
 ## HTTP (`convex/http.ts`)
 

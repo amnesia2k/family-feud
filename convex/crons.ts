@@ -26,4 +26,6 @@ const crons = cronJobs();
 crons.daily("prune command results", { hourUTC: 3, minuteUTC: 0 }, internal.crons.pruneActions, {});
 // Deletes pictures no pack or recent room uses, so the image host's free tier never fills up (see convex/media.ts).
 crons.hourly("collect unused pictures", { minuteUTC: 17 }, internal.media.collect, {});
+// The admin visit log keeps 90 days (convex/admin.ts).
+crons.daily("prune admin visits", { hourUTC: 3, minuteUTC: 10 }, internal.admin.pruneVisits, {});
 export default crons;
