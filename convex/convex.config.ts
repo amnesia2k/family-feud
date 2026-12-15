@@ -12,6 +12,13 @@ const app = defineApp({
     // Signing secret (whsec_...) of the Clerk webhook endpoint that keeps the
     // users table in sync (convex/http.ts). Set with `convex env set`.
     CLERK_WEBHOOK_SECRET: v.string(),
+    // Cloudinary, the picture store (convex/model/cloudinary.ts). Optional:
+    // without all three, picture uploads say "not set up" and the rest works.
+    CLOUDINARY_CLOUD_NAME: v.optional(v.string()),
+    CLOUDINARY_API_KEY: v.optional(v.string()),
+    CLOUDINARY_API_SECRET: v.optional(v.string()),
+    // "1" lets rooms use dev-only test games (Quick Poll). Set on dev only, never prod.
+    PARTYDECK_DEV_GAMES: v.optional(v.literal("1")),
   },
 });
 

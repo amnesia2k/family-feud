@@ -36,12 +36,12 @@ export function GameDeck() {
                       Play now
                     </Chip>
                   ) : (
-                    <span className="rounded-full border border-current/40 px-2.5 py-0.5 font-display text-xs font-bold opacity-90">Coming soon</span>
+                    <span className="rounded-full border border-current/40 px-2.5 py-0.5 font-display text-xs font-bold">Coming soon</span>
                   )}
                 </div>
                 <h3 className="mt-4 font-display text-2xl leading-tight font-bold">{game.name}</h3>
-                <p className="relative text-pretty opacity-90">{game.pitch}</p>
-                <p className="relative mt-auto pt-2 font-display text-sm font-bold opacity-80">{game.players}</p>
+                <p className="relative text-pretty">{game.pitch}</p>
+                <p className="relative mt-auto pt-2 font-display text-sm font-bold">{game.players}</p>
               </article>
             );
             return (

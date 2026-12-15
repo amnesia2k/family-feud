@@ -2,7 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
+import type { PackTools } from "@/platform/pack-tools.ts";
 import type { GameScreens } from "@/platform/shells/screens.ts";
+import { quizPackFacts } from "./quiz/pack-facts.ts";
+import { surveySaysPackFacts } from "./survey-says/pack-facts.ts";
 /** Rooms made before M3 have no gameId; they are Survey Says (registry.ts › LEGACY_GAME_ID). Not imported, so the server plugins stay out of the browser bundle. */
 const LEGACY_GAME_ID = "survey-says";
 
@@ -16,6 +19,11 @@ const SCREENS: Record<string, GameScreens> = {
     Host: dynamic(() => import("./survey-says/screens/host-screen.tsx"), { loading: () => <LoadingScreen label="Opening your room" /> }),
     Display: dynamic(() => import("./survey-says/screens/display-screen.tsx"), { loading: () => <LoadingScreen label="Setting up the board" tone="dark" /> }),
     Player: dynamic(() => import("./survey-says/screens/player-screen.tsx"), { loading: () => <LoadingScreen label="Finding the game" /> }),
+  },
+  "quiz-race": {
+    Host: dynamic(() => import("./quiz-race/screens/host-screen.tsx"), { loading: () => <LoadingScreen label="Opening your room" /> }),
+    Display: dynamic(() => import("./quiz-race/screens/display-screen.tsx"), { loading: () => <LoadingScreen label="Setting up the board" tone="dark" /> }),
+    Player: dynamic(() => import("./quiz-race/screens/player-screen.tsx"), { loading: () => <LoadingScreen label="Finding the game" /> }),
   },
   // Dev-only test game: the server refuses to create its rooms in production.
   "quick-poll": {
@@ -31,4 +39,44 @@ const SCREENS: Record<string, GameScreens> = {
  */
 export function screensFor(gameId: string | undefined): GameScreens | null {
   return SCREENS[gameId ?? LEGACY_GAME_ID] ?? null;
+}
+
+const openingPack = () => <LoadingScreen label="Opening the pack" />;
+// The AI helper loads when its game is picked; say so instead of leaving a gap.
+const loadingAiHelper = () => <LoadingScreen variant="inline" label="Loading the AI helper" />;
+
+/**
+ * Every game that takes packs, by game id: its pack builder, AI helper and
+ * how its pack cards read. The Packs page lists these games in this order.
+ * Editors and helpers are their own chunks, loaded when opened.
+ */
+const PACK_TOOLS: Record<string, PackTools> = {
+  "survey-says": {
+    describe: surveySaysPackFacts,
+    Editor: dynamic(() => import("@/features/packs/pack-editor.tsx").then((m) => m.PackEditor), { loading: openingPack }),
+    AiHelper: dynamic(() => import("@/features/packs/survey-says-ai-helper.tsx").then((m) => m.SurveySaysAiHelper), { loading: loadingAiHelper }),
+    newPackHint: "Write your own questions, answers and survey counts.",
+  },
+  "quiz-race": {
+    describe: quizPackFacts,
+    Editor: dynamic(
+      () =>
+        import("./quiz/editor/quiz-pack-editor.tsx").then(({ QuizPackEditor }) =>
+          function QuizRacePackEditor({ id }: { id: string }) {
+            return <QuizPackEditor id={id} gameId="quiz-race" />;
+          },
+        ),
+      { loading: openingPack },
+    ),
+    AiHelper: dynamic(() => import("./quiz/editor/quiz-ai-helper.tsx").then((m) => m.QuizAiHelper), { loading: loadingAiHelper }),
+    newPackHint: "Write multiple-choice questions and mark the right answer.",
+  },
+};
+
+/** The games that take packs, in the order the Packs page shows them. */
+export const PACK_GAME_IDS = Object.keys(PACK_TOOLS);
+
+/** A game's pack screens, or null if it has no packs (or this build doesn't know it). */
+export function packToolsFor(gameId: string): PackTools | null {
+  return PACK_TOOLS[gameId] ?? null;
 }

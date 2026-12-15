@@ -3,14 +3,15 @@
 import { useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { authStep, startAuthToast } from "./auth-toast.ts";
-import { checkFilled, checkNewPassword } from "./form-checks.ts";
+import { useZodForm } from "@/features/forms/use-zod-form.ts";
 import { PasswordStrength } from "./password-strength.tsx";
 import { GoogleButton } from "./google-button.tsx";
 import { safeRedirect } from "./redirect-target.ts";
+import { codeSchema, missingDetailsSchema, signUpSchema } from "./schemas/auth-schemas.ts";
 import { useFinishAuth } from "./use-finish-auth.ts";
 
 /**
@@ -20,147 +21,47 @@ import { useFinishAuth } from "./use-finish-auth.ts";
  * to pick one. Guests never sign up: they join rooms with a code.
  */
 export function SignUpForm() {
-  const { signUp, fetchStatus } = useSignUp();
+  const { signUp } = useSignUp();
   const redirectTo = safeRedirect(useSearchParams().get("redirect_url"));
-  const finish = useFinishAuth(redirectTo);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [code, setCode] = useState("");
-  const busy = fetchStatus === "fetching";
-
   const pending = signUp.status === "missing_requirements";
   const awaitingCode = pending && signUp.unverifiedFields.includes("email_address");
   // Set when a Google sign-up lands here from /sso-callback without a username.
   const needsDetails = pending && !awaitingCode && signUp.missingFields.length > 0;
-  const needsName = signUp.missingFields.includes("first_name") || signUp.missingFields.includes("last_name");
+  if (awaitingCode) return <CodeStep redirectTo={redirectTo} />;
+  if (needsDetails) return <MissingDetailsStep redirectTo={redirectTo} needsName={signUp.missingFields.includes("first_name") || signUp.missingFields.includes("last_name")} />;
+  return <DetailsStep redirectTo={redirectTo} />;
+}
 
-  async function submitDetails(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "your first name": firstName, "your last name": lastName, "a username": username, "your email": email })) return;
-    // Checked here too, so a typo never reaches Clerk as the real password.
-    if (!checkNewPassword(password, confirmPassword)) return;
-    const toast = startAuthToast("Creating your account…");
-    const { error } = await signUp.password({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      username: username.trim(),
-      emailAddress: email.trim(),
-      password,
-    });
-    if (error) return toast.fail(error, "Couldn't create your account");
-    const sent = await signUp.verifications.sendEmailCode();
-    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
-    toast.inform("Check your email", `We sent a code to ${email.trim()}.`);
-  }
+type AuthToast = ReturnType<typeof startAuthToast>;
 
-  async function submitCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "the code from your email": code })) return;
-    const toast = startAuthToast("Checking your code…");
-    const { error } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
-    if (error) return toast.fail(error, "That code didn't work");
-    await finishSignUp(toast);
-  }
-
-  function resendCode() {
-    void authStep(() => signUp.verifications.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
-  }
-
-  /** Clerk may still want details (a Google sign-up without a username). */
-  async function finishSignUp(toast: ReturnType<typeof startAuthToast>) {
+/** Clerk may still want details (a Google sign-up without a username); otherwise sign in and go. */
+function useFinishSignUp(redirectTo: string) {
+  const { signUp } = useSignUp();
+  const finish = useFinishAuth(redirectTo);
+  return async (toast: AuthToast) => {
     if (signUp.status !== "complete") return toast.end();
     toast.succeed("Account created", "Welcome to the party!");
     await signUp.finalize({ navigate: finish });
-  }
+  };
+}
 
-  async function submitMissing(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ ...(needsName ? { "your first name": firstName, "your last name": lastName } : {}), "a username": username })) return;
-    const name = needsName ? { firstName: firstName.trim(), lastName: lastName.trim() } : {};
-    const toast = startAuthToast("Saving your details…");
-    const { error } = await signUp.update({ username: username.trim(), ...name });
-    if (error) return toast.fail(error, "Couldn't save your details");
-    await finishSignUp(toast);
-  }
+function DetailsStep({ redirectTo }: { redirectTo: string }) {
+  const { signUp, fetchStatus } = useSignUp();
+  const form = useZodForm(signUpSchema, { firstName: "", lastName: "", username: "", email: "", password: "", confirm: "" });
+  const busy = fetchStatus === "fetching";
 
-  if (awaitingCode) {
-    return (
-      <form className="auth-card" onSubmit={submitCode} noValidate>
-        <div className="auth-card-head">
-          <SiteIcon name="key" />
-          <h1>Check your email</h1>
-          <p>Enter the code we sent to {email || "your email"}.</p>
-        </div>
-        <Field
-          id="code"
-          label="Code"
-          className="input tracking-[0.3em]"
-          value={code}
-          onValue={setCode}
-         
-          inputMode="numeric"
-          autoComplete="one-time-code"
-        />
-        <button className="btn-primary w-full" disabled={busy || !code.trim()}>
-          Verify and continue
-        </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
-          Send a new code
-        </button>
-        <button type="button" className="text-sm text-muted underline" onClick={() => signUp.reset()}>
-          Use a different email
-        </button>
-      </form>
-    );
-  }
-
-  const nameRow = (
-    <div className="auth-field-row">
-      <Field id="first-name" label="First name" value={firstName} onValue={setFirstName} autoComplete="given-name" maxLength={50} />
-      <Field id="last-name" label="Last name" value={lastName} onValue={setLastName} autoComplete="family-name" maxLength={50} />
-    </div>
-  );
-  const usernameField = (
-    <Field
-      id="username"
-      label="Username"
-      value={username}
-      onValue={setUsername}
-     
-      autoComplete="username"
-      autoCapitalize="none"
-      spellCheck={false}
-      minLength={4}
-      maxLength={64}
-    />
-  );
-
-  if (needsDetails) {
-    return (
-      <form className="auth-card auth-card-wide" onSubmit={submitMissing} noValidate>
-        <div className="auth-card-head">
-          <SiteIcon name="crown" />
-          <h1>Finish your account</h1>
-          <p>Pick a username. You can sign in with it or your email.</p>
-        </div>
-        {needsName && nameRow}
-        {usernameField}
-        <button className="btn-primary w-full" disabled={busy}>
-          Continue
-        </button>
-        <button type="button" className="text-sm text-muted underline" onClick={() => signUp.reset()}>
-          Start over
-        </button>
-      </form>
-    );
-  }
+  // The schema checks the password too, so a typo never reaches Clerk as the real password.
+  const submit = form.submit(async ({ firstName, lastName, username, email, password }) => {
+    const toast = startAuthToast("Creating your account…");
+    const { error } = await signUp.password({ firstName, lastName, username, emailAddress: email, password });
+    if (error) return toast.fail(error, "Couldn't create your account");
+    const sent = await signUp.verifications.sendEmailCode();
+    if (sent.error) return toast.fail(sent.error, "Couldn't send your code");
+    toast.inform("Check your email", `We sent a code to ${email}.`);
+  });
 
   return (
-    <form className="auth-card auth-card-wide" onSubmit={submitDetails} noValidate>
+    <form className="auth-card auth-card-wide" onSubmit={submit} noValidate>
       <div className="auth-card-head">
         <SiteIcon name="crown" />
         <h1>Create a host account</h1>
@@ -168,31 +69,19 @@ export function SignUpForm() {
       </div>
       <GoogleButton redirectTo={redirectTo} />
       <div className="auth-divider" />
-      {nameRow}
       <div className="auth-field-row">
-        {usernameField}
-        <Field id="email" label="Email" type="email" value={email} onValue={setEmail} autoComplete="email" />
+        <Field id="first-name" label="First name" {...form.field("firstName")} autoComplete="given-name" maxLength={50} />
+        <Field id="last-name" label="Last name" {...form.field("lastName")} autoComplete="family-name" maxLength={50} />
       </div>
       <div className="auth-field-row">
-        <Field
-          id="password"
-          label="Password"
-          type="password"
-          value={password}
-          onValue={setPassword}
-         
-          autoComplete="new-password"
-        />
-        <Field
-          id="confirm-password"
-          label="Confirm password"
-          type="password"
-          value={confirmPassword}
-          onValue={setConfirmPassword}
-          autoComplete="new-password"
-        />
+        <UsernameField {...form.field("username")} />
+        <Field id="email" label="Email" type="email" {...form.field("email")} autoComplete="email" />
       </div>
-      <PasswordStrength password={password} />
+      <div className="auth-field-row">
+        <Field id="password" label="Password" type="password" {...form.field("password")} autoComplete="new-password" />
+        <Field id="confirm-password" label="Confirm password" type="password" {...form.field("confirm")} autoComplete="new-password" />
+      </div>
+      <PasswordStrength password={form.watch("password")} />
       <button className="btn-primary w-full" disabled={busy}>
         Create account
       </button>
@@ -208,25 +97,96 @@ export function SignUpForm() {
   );
 }
 
-type FieldProps = Omit<ComponentProps<"input">, "id" | "value" | "onChange"> & {
-  id: string;
-  label: string;
-  value: string;
-  onValue: (value: string) => void;
-};
+function CodeStep({ redirectTo }: { redirectTo: string }) {
+  const { signUp, fetchStatus } = useSignUp();
+  const finishSignUp = useFinishSignUp(redirectTo);
+  const form = useZodForm(codeSchema, { code: "" });
+  const busy = fetchStatus === "fetching";
 
-/** A labelled, required input. Problems show as toasts. */
-function Field({ id, label, value, onValue, className = "input", type, ...input }: FieldProps) {
+  const submit = form.submit(async ({ code }) => {
+    const toast = startAuthToast("Checking your code…");
+    const { error } = await signUp.verifications.verifyEmailCode({ code });
+    if (error) return toast.fail(error, "That code didn't work");
+    await finishSignUp(toast);
+  });
+
+  function resendCode() {
+    void authStep(() => signUp.verifications.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
+  }
+
+  return (
+    <form className="auth-card" onSubmit={submit} noValidate>
+      <div className="auth-card-head">
+        <SiteIcon name="key" />
+        <h1>Check your email</h1>
+        <p>Enter the code we sent to {signUp.emailAddress || "your email"}.</p>
+      </div>
+      <Field id="code" label="Code" className="input tracking-[0.3em]" {...form.field("code")} inputMode="numeric" autoComplete="one-time-code" />
+      <button className="btn-primary w-full" disabled={busy}>
+        Verify and continue
+      </button>
+      <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
+        Send a new code
+      </button>
+      <button type="button" className="text-sm text-muted underline" onClick={() => signUp.reset()}>
+        Use a different email
+      </button>
+    </form>
+  );
+}
+
+/** A Google sign-up gives us the name and email but not a username, so it comes back here to pick one. */
+function MissingDetailsStep({ redirectTo, needsName }: { redirectTo: string; needsName: boolean }) {
+  const { signUp, fetchStatus } = useSignUp();
+  const finishSignUp = useFinishSignUp(redirectTo);
+  const form = useZodForm(missingDetailsSchema(needsName), { firstName: "", lastName: "", username: "" });
+  const busy = fetchStatus === "fetching";
+
+  const submit = form.submit(async ({ firstName, lastName, username }) => {
+    const toast = startAuthToast("Saving your details…");
+    const { error } = await signUp.update({ username, ...(needsName ? { firstName, lastName } : {}) });
+    if (error) return toast.fail(error, "Couldn't save your details");
+    await finishSignUp(toast);
+  });
+
+  return (
+    <form className="auth-card auth-card-wide" onSubmit={submit} noValidate>
+      <div className="auth-card-head">
+        <SiteIcon name="crown" />
+        <h1>Finish your account</h1>
+        <p>Pick a username. You can sign in with it or your email.</p>
+      </div>
+      {needsName && (
+        <div className="auth-field-row">
+          <Field id="first-name" label="First name" {...form.field("firstName")} autoComplete="given-name" maxLength={50} />
+          <Field id="last-name" label="Last name" {...form.field("lastName")} autoComplete="family-name" maxLength={50} />
+        </div>
+      )}
+      <UsernameField {...form.field("username")} />
+      <button className="btn-primary w-full" disabled={busy}>
+        Continue
+      </button>
+      <button type="button" className="text-sm text-muted underline" onClick={() => signUp.reset()}>
+        Start over
+      </button>
+    </form>
+  );
+}
+
+function UsernameField(props: Omit<FieldProps, "id" | "label">) {
+  return <Field id="username" label="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={4} maxLength={64} {...props} />;
+}
+
+type FieldProps = Omit<ComponentProps<"input">, "id"> & { id: string; label: string };
+
+/** A labelled, required input, registered with the form. Problems show as toasts. */
+function Field({ id, label, className = "input", type, ...input }: FieldProps) {
   return (
     <div>
       <label className="label" htmlFor={id}>
         {label}
       </label>
-      {type === "password" ? (
-        <PasswordInput id={id} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
-      ) : (
-        <input id={id} type={type} className={className} value={value} onChange={(e) => onValue(e.target.value)} required {...input} />
-      )}
+      {type === "password" ? <PasswordInput id={id} className={className} required {...input} /> : <input id={id} type={type} className={className} required {...input} />}
     </div>
   );
 }

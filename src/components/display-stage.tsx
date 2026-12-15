@@ -489,23 +489,29 @@ function Final({ view }: { view: PublicView }) {
       mm.add(MOTION_OK, () => {
         const q = gsap.utils.selector(root);
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        // Only animate what is on screen: a tie has no shine and a game without
+        // Fast Money has no tally, and GSAP warns about every empty target.
+        const hasShine = w !== null;
+        const hasFm = fm !== null;
+        const hasBar = fm?.won === true;
         tl.from(q(".f-icon"), { yPercent: -300, scale: 0.4, rotation: -30, opacity: 0, duration: 0.9, ease: "bounce.out" })
           .from(q(".f-label"), { letterSpacing: "1em", opacity: 0, duration: 0.6 }, "-=0.3")
           .from(q(".f-name"), { scale: 2.4, opacity: 0, duration: 0.55, ease: "expo.out" }, "-=0.2")
           // A little camera shake as the name lands.
           .to(root.current, { x: 10, duration: 0.05, repeat: 5, yoyo: true, ease: "none" }, "-=0.35")
-          .set(root.current, { x: 0 })
-          .fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.8, ease: "power2.inOut" }, "-=0.1")
-          .from(q(".f-fm"), { y: 30, opacity: 0, duration: 0.5 }, "+=0.6")
-          .add(countUp(q(".f-num"), { duration: 1.4 }), "<")
-          .from(q(".f-bar"), { scaleX: 0, duration: 1.4, ease: "power2.out" }, "<")
-          .from(q(".f-note"), { y: 12, opacity: 0, duration: 0.4 }, "-=0.3")
-          // Idle: the trophy floats and a shine crosses the name every few seconds.
-          .to(q(".f-icon"), { yPercent: -12, rotation: 6, duration: 1, ease: "sine.inOut", repeat: -1, yoyo: true })
-          .fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.9, ease: "power2.inOut", repeat: -1, repeatDelay: 3.5 }, "<");
+          .set(root.current, { x: 0 });
+        if (hasShine) tl.fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.8, ease: "power2.inOut" }, "-=0.1");
+        if (hasFm) {
+          tl.from(q(".f-fm"), { y: 30, opacity: 0, duration: 0.5 }, "+=0.6").add(countUp(q(".f-num"), { duration: 1.4 }), "<");
+          if (hasBar) tl.from(q(".f-bar"), { scaleX: 0, duration: 1.4, ease: "power2.out" }, "<");
+          tl.from(q(".f-note"), { y: 12, opacity: 0, duration: 0.4 }, "-=0.3");
+        }
+        // Idle: the trophy floats and a shine crosses the name every few seconds.
+        tl.to(q(".f-icon"), { yPercent: -12, rotation: 6, duration: 1, ease: "sine.inOut", repeat: -1, yoyo: true });
+        if (hasShine) tl.fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.9, ease: "power2.inOut", repeat: -1, repeatDelay: 3.5 }, "<");
       });
     },
-    { scope: root, dependencies: [w] },
+    { scope: root, dependencies: [w, fm === null, fm?.won] },
   );
 
   const winner = w ? TEAM_STYLE[TEAM_SLOT[w]] : null;

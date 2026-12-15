@@ -1,5 +1,6 @@
 import "server-only";
 import { networkInterfaces } from "node:os";
+import { serverEnv } from "@/config/server-env.ts";
 
 /**
  * The base URL phones should open. PUBLIC_URL wins (production, tunnels).
@@ -8,7 +9,7 @@ import { networkInterfaces } from "node:os";
  * Wi-Fi still works in development.
  */
 export function publicBaseUrl(headers: Headers): string {
-  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, "");
+  if (serverEnv.PUBLIC_URL) return serverEnv.PUBLIC_URL.replace(/\/$/, "");
   const proto = (headers.get("x-forwarded-proto") ?? "http").split(",")[0].trim();
   const host = headers.get("x-forwarded-host") ?? headers.get("host") ?? "localhost";
   const url = new URL(`${proto}://${host}`);

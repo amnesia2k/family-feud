@@ -1,23 +1,13 @@
 "use client";
 
-import { Avatar } from "@/components/ui/avatar.tsx";
-import { TeamAvatarGlyph } from "@/components/ui/team-avatar.tsx";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
 import { useServerClock } from "@/features/game/clock.ts";
 import { secondsLeft } from "@/platform/deadline.ts";
 
+export { PlayerFace } from "@/features/game/player-face.tsx";
+
 /** Option letters, so the board and phones can say "B" across the room. */
 export const LETTERS = ["A", "B", "C", "D"] as const;
-
-/** A player's picked avatar, or their initials until they pick one. */
-export function PlayerFace({ name, avatar, seed, className = "h-11 w-11 text-2xl" }: { name: string; avatar: string | null; seed: string; className?: string }) {
-  if (!avatar) return <Avatar name={name} seed={seed} size="md" />;
-  return (
-    <span className={`inline-grid shrink-0 place-items-center rounded-full bg-surface-tint ${className}`} role="img" aria-label={name}>
-      <TeamAvatarGlyph avatar={avatar} />
-    </span>
-  );
-}
 
 /** The voting countdown, drawn from the server deadline (never ticked on the server). */
 export function Countdown({ deadline, total, serverNow, size }: { deadline: number | null; total: number; serverNow: () => number; size?: string }) {

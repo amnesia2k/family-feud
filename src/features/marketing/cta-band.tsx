@@ -11,7 +11,7 @@ export function CtaBand() {
         <TeamShape shape="heart" className="hero-float absolute right-[10%] bottom-10 h-10 w-10 text-on-brand/40 [animation-delay:-1.5s]" />
         <TeamShape shape="diamond" className="hero-float absolute top-12 right-[22%] h-7 w-7 text-on-brand/30 [animation-delay:-2.4s]" />
         <h2 className="relative font-display text-4xl font-bold text-balance sm:text-6xl">Deal the first game tonight.</h2>
-        <p className="relative mx-auto mt-4 max-w-xl text-lg text-pretty opacity-90">Open a room, put the board on the TV and let the room do the rest.</p>
+        <p className="relative mx-auto mt-4 max-w-xl text-lg text-pretty">Open a room, put the board on the TV and let the room do the rest.</p>
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/host" className={buttonClass("accent", "lg")}>
             Host a game

@@ -44,6 +44,19 @@ describe("rooms", () => {
     expect(room.scores).toHaveLength(2);
   });
 
+  test("a room from a game this deployment doesn't run is left out of the host's list instead of breaking it", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const { roomId } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
+    // Same owner, newer, but its game isn't registered (removed, or an older build pushed to dev).
+    await t.run(async (ctx) => {
+      const room = (await ctx.db.get(roomId))!;
+      await ctx.db.insert("rooms", { code: "GONE1", gameId: "retired-game", ownerId: room.ownerId, eventId: room.eventId, state: null, revision: 0, updatedAt: room.updatedAt + 1 });
+    });
+    const rooms = await host.query(api.rooms.mine, {});
+    expect(rooms.map((r) => r.id)).toEqual([roomId]);
+  });
+
   test("only the room's host sees the host view", async () => {
     const { t, host, roomId } = await roomWithTwoTeams();
     expect(await host.query(api.rooms.hostRoom, { roomId })).toMatchObject({ status: "ok" });
@@ -204,5 +217,19 @@ describe("events", () => {
     const rooms = await t.run((ctx) => ctx.db.query("rooms").withIndex("by_event", (q) => q.eq("eventId", first.eventId)).collect());
     expect(rooms).toHaveLength(2);
     await expect(other.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID, eventId: first.eventId })).rejects.toThrow("Event not found");
+  });
+});
+
+describe("my rooms", () => {
+  test("pages through every room the host made, newest first", async () => {
+    const t = newBackend();
+    const host = asHost(t);
+    const made: string[] = [];
+    for (let i = 0; i < 5; i++) made.push((await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID })).roomId);
+    const first = await host.query(api.rooms.page, { paginationOpts: { numItems: 3, cursor: null } });
+    expect(first.page.map((r) => r.id)).toEqual(made.slice(-3).reverse());
+    const rest = await host.query(api.rooms.page, { paginationOpts: { numItems: 3, cursor: first.continueCursor } });
+    expect(rest.page.map((r) => r.id)).toEqual(made.slice(0, 2).reverse());
+    expect(rest.isDone).toBe(true);
   });
 });

@@ -18,7 +18,9 @@ interface NavItem {
 }
 
 const MAIN_NAV: NavItem[] = [
-  { href: "/host", label: "Games", icon: "game", alsoActive: ["/host/games"] },
+  { href: "/host", label: "Home", icon: "home" },
+  { href: "/host/games", label: "Games", icon: "game" },
+  { href: "/host/rooms", label: "My Rooms", icon: "tv" },
   { href: "/host/packs", label: "Packs", icon: "book" },
   { href: "/host/account", label: "Settings", icon: "settings" },
 ];
@@ -30,8 +32,8 @@ const MORE_NAV: NavItem[] = [
 
 function isActive(item: NavItem, pathname: string) {
   if (pathname === item.href) return true;
-  // /host is the Games home; only its own sub-screens count, not packs or settings.
-  if (item.href === "/host") return (item.alsoActive ?? []).some((p) => pathname.startsWith(p));
+  // /host is Home: every other host screen has its own item.
+  if (item.href === "/host") return false;
   return pathname.startsWith(`${item.href}/`) || (item.alsoActive ?? []).some((p) => pathname.startsWith(p));
 }
 
@@ -56,9 +58,9 @@ function HostCard() {
   );
 }
 
-function NavLinks({ items, pathname, onPick }: { items: NavItem[]; pathname: string; onPick: () => void }) {
+function NavLinks({ label, items, pathname, onPick }: { label: string; items: NavItem[]; pathname: string; onPick: () => void }) {
   return (
-    <nav className="flex flex-col gap-1.5">
+    <nav className="flex flex-col gap-1.5" aria-label={label}>
       {items.map((item) => {
         const active = isActive(item, pathname);
         return (
@@ -84,9 +86,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <PartyDeckLogo />
         </Link>
         <p className="app-sidebar-label">Host</p>
-        <NavLinks items={MAIN_NAV} pathname={pathname} onPick={close} />
+        <NavLinks label="Host pages" items={MAIN_NAV} pathname={pathname} onPick={close} />
         <p className="app-sidebar-label mt-6">More</p>
-        <NavLinks items={MORE_NAV} pathname={pathname} onPick={close} />
+        <NavLinks label="More" items={MORE_NAV} pathname={pathname} onPick={close} />
         <div className="mt-auto pt-6">
           <HostCard />
         </div>
@@ -102,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <ModeToggle className="ml-auto" />
         </header>
-        <div className="app-content">{children}</div>
+        <main className="app-content">{children}</main>
       </div>
     </div>
   );

@@ -2,32 +2,28 @@
 
 import { useReverification } from "@clerk/nextjs";
 import type { UserResource } from "@clerk/nextjs/types";
-import { useState } from "react";
+import { useZodForm } from "@/features/forms/use-zod-form.ts";
+import { profileSchema } from "./schemas/account-schemas.ts";
 import type { OnNeedsReverification } from "./use-reverify.tsx";
-import { checkFilled } from "@/features/auth/form-checks.ts";
 import { withToast } from "./with-toast.ts";
 
 /** First name, last name and username. Convex picks the change up from Clerk's webhook. */
 export function ProfileSection({ user, onNeedsReverification }: { user: UserResource; onNeedsReverification: OnNeedsReverification }) {
-  const [firstName, setFirstName] = useState(user.firstName ?? "");
-  const [lastName, setLastName] = useState(user.lastName ?? "");
-  const [username, setUsername] = useState(user.username ?? "");
-  const [busy, setBusy] = useState(false);
+  const form = useZodForm(profileSchema, { firstName: user.firstName ?? "", lastName: user.lastName ?? "", username: user.username ?? "" });
   const update = useReverification((params: Parameters<UserResource["update"]>[0]) => user.update(params), { onNeedsReverification });
+  const { isSubmitting } = form.formState;
 
+  const [firstName, lastName, username] = form.watch(["firstName", "lastName", "username"]);
   const changed = firstName.trim() !== (user.firstName ?? "") || lastName.trim() !== (user.lastName ?? "") || username.trim() !== (user.username ?? "");
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "your first name": firstName, "your last name": lastName, "a username": username })) return;
-    setBusy(true);
-    await withToast(() => update({ firstName: firstName.trim(), lastName: lastName.trim(), username: username.trim() }), {
+  const save = form.submit(async (profile) => {
+    const saved = await withToast(() => update(profile), {
       loading: "Saving your profile…",
       success: "Profile saved",
       error: "Couldn't save your profile. Try again.",
     });
-    setBusy(false);
-  }
+    if (saved) form.reset(profile);
+  });
 
   return (
     <form onSubmit={save} className="panel flex flex-col gap-4" noValidate>
@@ -37,34 +33,26 @@ export function ProfileSection({ user, onNeedsReverification }: { user: UserReso
           <label className="label" htmlFor="first-name">
             First name
           </label>
-          <input id="first-name" className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" required />
+          <input id="first-name" className="input" {...form.field("firstName")} autoComplete="given-name" required />
         </div>
         <div>
           <label className="label" htmlFor="last-name">
             Last name
           </label>
-          <input id="last-name" className="input" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" required />
+          <input id="last-name" className="input" {...form.field("lastName")} autoComplete="family-name" required />
         </div>
       </div>
       <div>
         <label className="label" htmlFor="username">
           Username
         </label>
-        <input
-          id="username"
-          className="input"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          minLength={4}
-          required
-        />
-        <p className="mt-1 text-sm text-muted">You can sign in with it instead of your email.</p>
+        <input id="username" className="input" {...form.field("username")} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={4} required aria-describedby="username-hint" />
+        <p id="username-hint" className="mt-1 text-sm text-muted">
+          You can sign in with it instead of your email.
+        </p>
       </div>
-      <button className="btn-primary self-start" disabled={busy || !changed}>
-        {busy ? "Saving…" : "Save profile"}
+      <button className="btn-primary self-start" disabled={isSubmitting || !changed}>
+        {isSubmitting ? "Saving…" : "Save profile"}
       </button>
     </form>
   );

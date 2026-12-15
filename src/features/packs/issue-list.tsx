@@ -1,8 +1,11 @@
 import { SiteIcon } from "@/components/site-icon";
-import type { PackIssue } from "@/games/survey-says/pack.ts";
+import type { PackIssueBase } from "@/platform/game-plugin.ts";
+
+/** Any game's validation issue: a level and a sentence. */
+type Issue = PackIssueBase & { message: string };
 
 interface IssueListProps {
-  issues: PackIssue[];
+  issues: Issue[];
   /** Drop the "Round 2:" prefix when the list already sits inside that question's card. */
   stripPrefix?: boolean;
   className?: string;

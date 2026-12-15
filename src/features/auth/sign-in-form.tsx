@@ -3,13 +3,13 @@
 import { useSignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { PasswordInput } from "@/components/password-input.tsx";
 import { SiteIcon } from "@/components/site-icon";
 import { authStep, startAuthToast } from "./auth-toast.ts";
-import { checkFilled } from "./form-checks.ts";
+import { useZodForm } from "@/features/forms/use-zod-form.ts";
 import { GoogleButton } from "./google-button.tsx";
 import { safeRedirect } from "./redirect-target.ts";
+import { codeSchema, signInSchema } from "./schemas/auth-schemas.ts";
 import { useFinishAuth } from "./use-finish-auth.ts";
 
 /**
@@ -18,21 +18,21 @@ import { useFinishAuth } from "./use-finish-auth.ts";
  * code first (Clerk's "client trust" check); that step is handled here too.
  */
 export function SignInForm() {
-  const { signIn, fetchStatus } = useSignIn();
+  const { signIn } = useSignIn();
   const redirectTo = safeRedirect(useSearchParams().get("redirect_url"));
+  const needsCode = signIn.status === "needs_client_trust" || signIn.status === "needs_second_factor";
+  return needsCode ? <CodeStep redirectTo={redirectTo} /> : <PasswordStep redirectTo={redirectTo} />;
+}
+
+function PasswordStep({ redirectTo }: { redirectTo: string }) {
+  const { signIn, fetchStatus } = useSignIn();
   const finish = useFinishAuth(redirectTo);
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
+  const form = useZodForm(signInSchema, { identifier: "", password: "" });
   const busy = fetchStatus === "fetching";
 
-  const needsCode = signIn.status === "needs_client_trust" || signIn.status === "needs_second_factor";
-
-  async function submitPassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "your email or username": identifier, "your password": password })) return;
+  const submit = form.submit(async ({ identifier, password }) => {
     const toast = startAuthToast("Signing you in…");
-    const { error } = await signIn.password({ identifier: identifier.trim(), password });
+    const { error } = await signIn.password({ identifier, password });
     if (error) return toast.fail(error, "Couldn't sign you in");
     if (signIn.status === "complete") {
       toast.succeed("Welcome back!");
@@ -46,52 +46,10 @@ export function SignInForm() {
       return;
     }
     toast.end();
-  }
-
-  async function submitCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkFilled({ "the code from your email": code })) return;
-    const toast = startAuthToast("Checking your code…");
-    const { error } = await signIn.mfa.verifyEmailCode({ code: code.trim() });
-    if (error) return toast.fail(error, "That code didn't work");
-    if (signIn.status !== "complete") return toast.end();
-    toast.succeed("Welcome back!");
-    await signIn.finalize({ navigate: finish });
-  }
-
-  function resendCode() {
-    void authStep(() => signIn.mfa.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
-  }
-
-  if (needsCode) {
-    return (
-      <form className="auth-card" onSubmit={submitCode} noValidate>
-        <div className="auth-card-head">
-          <SiteIcon name="key" />
-          <h1>Check your email</h1>
-          <p>We sent a code to the email on your account to confirm it&apos;s you on this device.</p>
-        </div>
-        <div>
-          <label className="label" htmlFor="code">
-            Code
-          </label>
-          <input id="code" className="input tracking-[0.3em]" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required />
-        </div>
-        <button className="btn-primary w-full" disabled={busy || !code.trim()}>
-          Verify and sign in
-        </button>
-        <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
-          Send a new code
-        </button>
-        <button type="button" className="text-sm text-muted underline" onClick={() => signIn.reset()}>
-          Start over
-        </button>
-      </form>
-    );
-  }
+  });
 
   return (
-    <form className="auth-card" onSubmit={submitPassword} noValidate>
+    <form className="auth-card" onSubmit={submit} noValidate>
       <div className="auth-card-head">
         <SiteIcon name="crown" />
         <h1>Host sign in</h1>
@@ -103,16 +61,7 @@ export function SignInForm() {
         <label className="label" htmlFor="identifier">
           Email or username
         </label>
-        <input
-          id="identifier"
-          className="input"
-          value={identifier}
-          onChange={(e) => setIdentifier(e.target.value)}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-        />
+        <input id="identifier" className="input" {...form.field("identifier")} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </div>
       <div>
         <div className="flex items-baseline justify-between gap-3">
@@ -123,7 +72,7 @@ export function SignInForm() {
             Forgot password?
           </Link>
         </div>
-        <PasswordInput id="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        <PasswordInput id="password" className="input" {...form.field("password")} autoComplete="current-password" required />
       </div>
       <button className="btn-primary w-full" disabled={busy}>
         Sign in
@@ -134,6 +83,52 @@ export function SignInForm() {
           Create a host account
         </Link>
       </p>
+    </form>
+  );
+}
+
+/** A password sign-in from a new device can need an email code first (Clerk's "client trust" check). */
+function CodeStep({ redirectTo }: { redirectTo: string }) {
+  const { signIn, fetchStatus } = useSignIn();
+  const finish = useFinishAuth(redirectTo);
+  const form = useZodForm(codeSchema, { code: "" });
+  const busy = fetchStatus === "fetching";
+
+  const submit = form.submit(async ({ code }) => {
+    const toast = startAuthToast("Checking your code…");
+    const { error } = await signIn.mfa.verifyEmailCode({ code });
+    if (error) return toast.fail(error, "That code didn't work");
+    if (signIn.status !== "complete") return toast.end();
+    toast.succeed("Welcome back!");
+    await signIn.finalize({ navigate: finish });
+  });
+
+  function resendCode() {
+    void authStep(() => signIn.mfa.sendEmailCode(), { loading: "Sending a new code…", success: "New code sent", description: "Check your inbox.", error: "Couldn't send a code" });
+  }
+
+  return (
+    <form className="auth-card" onSubmit={submit} noValidate>
+      <div className="auth-card-head">
+        <SiteIcon name="key" />
+        <h1>Check your email</h1>
+        <p>We sent a code to the email on your account to confirm it&apos;s you on this device.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="code">
+          Code
+        </label>
+        <input id="code" className="input tracking-[0.3em]" {...form.field("code")} inputMode="numeric" autoComplete="one-time-code" required />
+      </div>
+      <button className="btn-primary w-full" disabled={busy}>
+        Verify and sign in
+      </button>
+      <button type="button" className="btn-secondary w-full" disabled={busy} onClick={resendCode}>
+        Send a new code
+      </button>
+      <button type="button" className="text-sm text-muted underline" onClick={() => signIn.reset()}>
+        Start over
+      </button>
     </form>
   );
 }

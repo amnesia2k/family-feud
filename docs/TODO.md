@@ -5,11 +5,11 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 ## M0. Baseline and setup
 - [x] Run `bun run test`, `bun run type-check` and `bun run lint`; fix anything red
 - [ ] List engine/integration coverage gaps (reconnects, duplicate actions, timers after restart)
-- [ ] Check current Clerk and Convex pricing and free-tier limits; note them in the plan
+- [x] Check current Clerk and Convex pricing and free-tier limits; note them in the plan (platform-plan.md §5.1, with Cloudinary and Vercel; checked 2026-12-15)
 - [x] Create a Clerk dev application (`party-game`, `app_3NLINc642FgqfVwyySBYHw6yhjQ`): first and last name (both required), username (required; sign-in with email or username), email + password with email-code verification, Google on Clerk's shared dev credentials
 - [x] Create a Convex dev project (`party-game`, EU West)
 - [x] Connect the Clerk MCP server in Claude Code and confirm it lists the app
-- [ ] Connect the Convex MCP server in Claude Code and confirm `status` works
+- [x] Connect the Convex MCP server in Claude Code and confirm `status` works
 - [x] Copy the playbook docs in and fill in "This project" in `AGENTS.md`
 - [x] Decide D1: email + password and Google
 - [x] Decide D2 (no data migrates) and D3 (Vercel)
@@ -55,7 +55,7 @@ The task list for [`platform-plan.md`](./platform-plan.md). Tick items as they l
 - [x] Account control in the host top bar: sign in link, or name + sign out (`user-menu.tsx`)
 - [x] Profile/settings page (`/host/account`): name and username, emails (add, confirm by code, make main, remove), password (change, or set one for Google sign-ups), connect/disconnect Google; our own "confirm it's you" dialog for Clerk's reverification
 - [x] Field errors from `errors.fields.*`; disable buttons during `fetchStatus === 'fetching'`
-- [ ] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
+- [x] Move the auth forms to react-hook-form + zod with the other forms (playbook alignment)
 - [x] Host mutations/queries require `ctx.auth.getUserIdentity()`; rooms and packs get `ownerId` (a `users` row)
 - [x] `users` table synced by the Clerk webhook (`convex/http.ts`, `/clerk-users-webhook`), created on first visit if the webhook is late; deleting the account purges the host's packs and games
 - [x] Production webhook: endpoint on the Clerk production instance, its `CLERK_WEBHOOK_SECRET` on Convex prod
@@ -77,6 +77,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 1: `src/components/ui/` first set (button, chip, team badge + shapes, avatar, room code, score counter, timer ring, field, empty state) and the dev-only `/dev/components` gallery
 - [x] Phase 1: stage and phone `ui/` pieces (QR card, reveal tile, leaderboard row, podium, phase transition, celebration, buzzer, code tiles, phone shell), on `/dev/components`
 - [x] Phase 1: dialog and select moved into `ui/`; avatar picker (16 emoji avatars, `teams[].avatar` in the engine; picked on the join form, changeable in the phone lobby, shown on the TV, console and badges)
+- [x] Avatars are Noto Color Emoji SVGs (`public/emoji/noto/`, Apache 2.0, licence in `public/emoji/LICENSES.md`), drawn by `AvatarImage` so every device shows the same picture instead of its own system emoji
 - [x] New favicon and app icons in the PartyDeck mark and Midnight & Mint colours
 - [x] A share card per screen (`features/share-card`): PartyDeck for the platform, plus how-to-play, join, invite (with the room code), host, packs, Survey Says, the board and sign-in/up. Link-preview bots skip the host sign-in redirect so host links preview as themselves
 - [x] Phase 1: screens moved onto `ui/` components and the team palette (Team A slot 1, Team B slot 2 everywhere)
@@ -88,28 +89,36 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] Phase 4: how-to-play on the new public layout; "Family Feud" copy renamed to Survey Says
 - [x] `/how-to-play` is the platform overview (three screens, a night step by step, what you need, host tips); each game's rules open in a modal from its card or its setup screen (`#rules-<game id>` opens it from a link). A new game adds its rules in `features/how-to-play/game-rules*.ts(x)`
 - [x] Phase 5 (part): contrast audit of every token pair in both palettes, light and dark (brand shades adjusted to pass AA); reduced-motion hydration fixes; Midnight & Mint is the default look
-- [ ] Phase 5: axe and Lighthouse runs, real-party playtest
+- [x] Phase 5: axe and Lighthouse runs (2026-12-15). Lighthouse (mobile) on the public pages: accessibility 100, SEO 100 (auth pages are noindex on purpose). axe (WCAG 2.1 AA + best practice) on every host page, the pack builders, the Quiz Race console, TV board and phone join: no violations after the fixes (a `<main>` landmark and labelled navs in the host shell, a name for the Packs game picker, full-strength text on coloured cards, light-mode `strike` darkened to #c8281e for 4.6:1 on its tint). Clerk's prebuilt UI bundle is no longer loaded (`prefetchUI={false}`): page weight 837 → 571 KB
+- [ ] Performance: Lighthouse mobile scores 50–60, mostly React DOM and the Clerk/Convex clients under its 4× CPU slowdown. Next step: keep ClerkProvider and the Convex client off the public marketing pages, and measure on a real mid-range phone
+- [ ] Real-party playtest (Olatilewa's tester, after this ships)
 
 ## M3. Platform layer
 Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] `events` table; a room belongs to an event (step 6)
 - [x] Generic `participants`: team seats or players, per game (step 3)
-- [ ] Any number of teams and solo play in a team game: waits for the first game that needs it (Quiz Race teams)
+- [x] Any number of teams: Quiz Race's team mode takes 2–8 teams. Survey Says stays two teams by its rules; solo play waits for a game that needs it
 - [x] One join flow: QR / room code → name → current game's controller (steps 3–4)
 - [x] Shared shells: host console, player controller, display stage (step 4)
 - [x] Game registry + typed plugin contract (`src/games/<id>`; Convex dispatches through the registry, no `convex/games/<id>` needed) (step 2)
 - [x] Move Family Feud into `src/games/survey-says` as the first plugin (steps 1–2)
 - [x] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId` (step 5)
-- [ ] Packs page for every game (decided): one sidebar item "Packs" with a game tab row (`/host/packs?game=<id>`), shown only once a second game has packs; New/Import/AI helper act on the selected game; each game's pack schema and validator live with its engine; existing packs become `survey-says`. Build with Quiz Race
+- [x] Packs page for every game: one Packs page with a game filter; New/Import/AI helper act on the game picked in "Make a pack for". "New pack" opens an unsaved builder (`/host/packs/new?game=<id>`) and only creates the pack on Create; a new pack's save bar has Save draft (creates it with issues and all) and Create pack (once it can be played); every builder asks before you leave, by link or the Back button (Keep editing / Leave)
 - [x] Stub second game proves no Feud code is copied: Quick Poll, dev only (step 7)
 - [ ] Drop `teamSessions` once rooms from before M3 have aged out (deletes data: ask first)
 
 ## M4. Release 1 games
 ### Kahoot-style Quiz Race
-- [ ] Shared quiz engine + question-pack format (reused by Live Trivia)
-- [ ] Projected question/options, colour/shape answer buttons on phones
-- [ ] Speed-based points, streaks, podium between questions and at the end
-- [ ] Starter packs (general + Nigerian categories); engine tests
+- [x] Shared quiz engine + question-pack format (reused by Live Trivia): `src/games/quiz/` (pack format, validation, import fixes, speed and streak scoring)
+- [x] Projected question/options, colour/shape answer buttons on phones (options use team slots 1–4, so each has a shape as well as a colour)
+- [x] Speed-based points, streaks, standings between questions and a podium at the end
+- [x] Starter packs (Party Quiz: General, Party Quiz: Naija Mix); engine tests, a Convex test and the hidden-data test
+- [x] Quiz packs in the Packs page with an editor, import and the AI helper: one Packs page for every game (filter by game; "Make a pack for" picks the game), each game's builder and AI prompt reached through `packToolsFor` in the client registry
+- [x] Host sidebar: Home, Games (`/host/games`), My Rooms (`/host/rooms`, paged), Packs, Settings; "See all" on the home page's Games and Your rooms
+- [x] Kahoot-style play: multiple choice (2–4) or true/false, one or more right answers, per-question time and points (standard, double, none); the TV shows an answer counter, then a results bar chart, then the scoreboard; phones show shape-only answer buttons; the host can skip the clock and gets an end-of-game report (score and accuracy per player, right % per question, CSV download)
+- [x] Host options: Classic or Team mode (2–8 teams, dealt evenly, a team scores its players' average), shuffle questions, friendly nicknames, 2-Step Join (tap the TV's shape pattern); a dice button for a random name on the join screen
+- [x] Pictures: pack cover, question picture and picture answers, uploaded straight to Cloudinary with a signature from `media.signUpload` (behind `convex/model/images.ts`), stored as image IDs and resized per screen. Env (Convex, dev and prod): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; a signed upload preset `partydeck_quiz` in the Cloudinary console (folder `partydeck/quiz`, overwrite off)
+- [x] Delete unused pictures from Cloudinary: every signed upload is recorded under an ID the server picks, and an hourly job (`media.collect`) deletes any picture no pack or recent room mentions after a 2-day grace (removed questions, deleted packs, unsaved uploads, deleted accounts). Uploads are capped at 120 per host per hour
 ### Heads Up & Charades
 - [ ] One engine, two modes (Guess the Word / Charades)
 - [ ] Private prompt to the active player's phone; timer; correct/pass
@@ -146,6 +155,13 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [ ] Run pilot events and collect feedback
 - [ ] Reorder Releases 2–5 from feedback
 
+## Admin dashboard (planned)
+Plan: [admin-plan.md](admin-plan.md). Not started; build before or during M7 pilots.
+- [ ] Phase 1: start recording what the dashboard needs (room `startedAt`/`endedAt`/`packId`, an index for live rooms, presence session kind, join-page opens, deleted-account count)
+- [ ] Phase 2: `requireAdmin` (env `PARTYDECK_ADMIN_CLERK_IDS`), `/admin` with Now, Growth and Games panels
+- [ ] Phase 3: nightly `dailyStats` + backfill, trend charts, Health panel with free-tier warnings
+- [ ] Phase 4: Money panel, with billing
+
 ## M8. Releases 2–5
 - [ ] Release 2: Live Trivia, Most Likely To, Would You Rather?, How Well Do You Know the Couple?, Name Place Animal Thing, Forbidden Words, Finish the Lyrics, Finish the Proverb
 - [ ] Release 3: Mafia / Werewolf, The Imposter, Two Truths and a Lie, Bluff / Fake Answer, Caption This, Hot Seat, Who Said It?, Emoji Decode
@@ -155,18 +171,18 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 ## Playbook alignment
 Gaps between the existing code and the playbook (`AGENTS.md`, `CODEBASE.md`, `stacks/`). Fix each one when its code is next touched, in its own commit. Don't sweep unrelated code.
 - [x] Folder layout: new code goes in `src/features/<domain>/` and `src/games/<game-id>/`; `src/shared/*` moved to `src/games/survey-says/` and `src/platform/` (M3 step 1)
-- [ ] UI primitives into `src/components/ui/`: `confirm-dialog.tsx` and `select.tsx` done; `state-panels.tsx` for empty/error/loading still to do
-- [ ] Forms (pack editor, auth screens): react-hook-form + zod, schemas in `features/<d>/schemas/`
+- [x] UI primitives into `src/components/ui/`: `confirm-dialog.tsx`, `select.tsx`, and `state-panels.tsx` (`SkeletonGrid`, `ErrorPanel`; empty is `empty-state.tsx`), with `app/error.tsx`, `global-error.tsx` and `not-found.tsx` built on them
+- [x] Forms: auth screens and account settings on react-hook-form + zod (`useZodForm` in `src/features/forms/`, schemas in `features/auth/schemas/` and `features/account/schemas/`). Pack builders stay on their draft model on purpose: they already validate through each game's pack schema (zod) with a live issue list, drafts and the leave guard. One-field in-game inputs (answers, join codes) stay plain
 - [ ] Tests: `node --test` → Vitest (`*.test.ts` next to the code); CI keeps running them
 - [ ] Scripts: add `format`; keep `type-check` (done), `dev`, `build`, `start`, `lint`, `test`
 - [x] ~~`output: "standalone"`~~ not needed: hosting is Vercel
 - [x] ~~Docker image~~ not needed: hosting is Vercel
-- [ ] Remove `console.*` from app code (4 calls in `src/` and `server/`), or move them to scripts
-- [ ] Env: validate at startup and fail fast (zod), one typed config module instead of scattered `process.env` reads
+- [x] Remove `console.*` from app code (none left; `server/` was removed with the Socket.IO server)
+- [x] Env: validated at startup (`next.config.ts` → `src/config/env-schema.ts`), read only through `src/config/`; Convex keys declared in `convex/convex.config.ts`
 - [ ] JSDoc one-liner on every exported function, constant and schema field in new code
 - [x] Brand kit: brand fonts via `next/font`, `::selection`, focus ring, themed scrollbars, form `accent-color` (personalization §8)
 - [x] Dev-only `/dev/components` gallery gated by `showDevRoutes` (personalization §9); it links `/fixtures`, which shares its theme switcher
-- [ ] `README.md` env table and setup that match `.env.example`; a function list for Convex (the playbook's `ENDPOINTS.md` equivalent)
+- [x] `README.md` env table and setup that match `.env.example`; a function list for Convex ([convex-functions.md](convex-functions.md), the playbook's `ENDPOINTS.md` equivalent)
 - [ ] Git: branches `olatilewa/dev`, `feat/<topic>`, `fix/<topic>` through PRs; commit scopes as plain topics (`feat(convex): …`)
 
 ## Later (only with evidence from pilots)

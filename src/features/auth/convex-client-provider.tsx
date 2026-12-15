@@ -6,15 +6,11 @@ import { useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import type { ReactNode } from "react";
-
-const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-if (!convexUrl) {
-  // Fail loudly at startup: without it every Convex call would hang silently.
-  throw new Error("NEXT_PUBLIC_CONVEX_URL is not set. Run `bunx convex dev` to create .env.local.");
-}
+import { publicEnv } from "@/config/public-env.ts";
 
 // One client for the whole tab, so subscriptions survive page navigation.
-const convex = new ConvexReactClient(convexUrl);
+// publicEnv throws at load if the URL is missing: without it every Convex call would hang silently.
+const convex = new ConvexReactClient(publicEnv.NEXT_PUBLIC_CONVEX_URL);
 
 /**
  * Gives every page a Convex client that sends the Clerk session token, so

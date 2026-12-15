@@ -1,5 +1,6 @@
 import type { AnyGamePlugin } from "../platform/game-plugin.ts";
 import { QUICK_POLL_ID, quickPollPlugin } from "./quick-poll/plugin.ts";
+import { QUIZ_RACE_ID, quizRacePlugin } from "./quiz-race/plugin.ts";
 import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
 
 // Every game the platform can run. Adding a game means adding it here (and
@@ -8,6 +9,7 @@ import { surveySaysPlugin, SURVEY_SAYS_ID } from "./survey-says/plugin.ts";
 
 const GAMES: Record<string, AnyGamePlugin> = {
   [SURVEY_SAYS_ID]: surveySaysPlugin,
+  [QUIZ_RACE_ID]: quizRacePlugin,
   // Dev-only stub (devOnly): proves a second game plugs in. See docs/m3-plan.md step 7.
   [QUICK_POLL_ID]: quickPollPlugin,
 };
@@ -25,6 +27,16 @@ export function gameOf(row: { gameId?: string }): AnyGamePlugin {
   const game = findGame(row.gameId ?? LEGACY_GAME_ID);
   if (!game) throw new Error(`Unknown game "${row.gameId}".`);
   return game;
+}
+
+/** Games that take question packs, in registry order (the Packs page lists them all). */
+export function packGames(): AnyGamePlugin[] {
+  return Object.values(GAMES).filter((g) => g.packs !== undefined && !g.devOnly);
+}
+
+/** The game that ships the built-in pack `packId`, or null if no game does. */
+export function builtInPackGame(packId: string): AnyGamePlugin | null {
+  return Object.values(GAMES).find((g) => g.packs !== undefined && packId in g.packs.builtIn) ?? null;
 }
 
 /** Whether `packId` names a pack some game ships with (those are read-only). */

@@ -7,11 +7,14 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/but
 import { Chip } from "@/components/ui/chip.tsx";
 import { useConfirm } from "@/components/ui/confirm-dialog.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
+import { ErrorPanel, SkeletonGrid } from "@/components/ui/state-panels.tsx";
+import { notify } from "@/components/toast.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { Field, fieldDescribedBy } from "@/components/ui/field.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
 import { Select, type SelectOption } from "@/components/ui/select.tsx";
+import { FilterTabs } from "@/components/ui/filter-tabs.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TEAM_SLOTS } from "@/components/ui/team-palette.ts";
 import { TimerRing } from "@/components/ui/timer-ring.tsx";
@@ -135,6 +138,7 @@ export function FormsSection() {
   const [confirm, confirmDialog] = useConfirm();
   const [answer, setAnswer] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [filterTab, setFilterTab] = useState("all");
 
   async function ask(tone: "danger" | "primary") {
     const ok = await confirm(
@@ -184,6 +188,18 @@ export function FormsSection() {
           {confirmDialog}
         </Specimen>
       </div>
+      <Specimen label="Filter tabs (narrow a list; toggle buttons with aria-pressed, scroll sideways on a phone)">
+        <FilterTabs
+          label="Show packs for"
+          options={[
+            { value: "all", label: "All games", count: 5 },
+            { value: "survey-says", label: "Survey Says", count: 2 },
+            { value: "quiz-race", label: "Quiz Race", count: 3 },
+          ]}
+          value={filterTab}
+          onChange={setFilterTab}
+        />
+      </Specimen>
       <Specimen label="Modal (long content: a game's rules). Escape, the backdrop or the close button shuts it.">
         <Button variant="secondary" onClick={() => setModalOpen(true)}>
           Open the modal
@@ -201,6 +217,16 @@ export function FormsSection() {
       <Specimen label="Empty state">
         <div className="w-full">
           <EmptyState icon="book" title="No packs yet" body="Make your own questions, or start from the built-in House Party Starter." action={<Button icon={<SiteIcon name="plus" className="h-5 w-5" />}>Create a pack</Button>} />
+        </div>
+      </Specimen>
+      <Specimen label="Loading: skeleton grid">
+        <div className="w-full">
+          <SkeletonGrid count={2} label="Loading question packs" />
+        </div>
+      </Specimen>
+      <Specimen label="Error panel">
+        <div className="w-full">
+          <ErrorPanel body="We couldn't load your packs. Check your connection and try again." onRetry={() => notify.info("Retrying")} />
         </div>
       </Specimen>
     </GallerySection>

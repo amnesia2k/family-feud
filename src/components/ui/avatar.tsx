@@ -28,16 +28,18 @@ interface AvatarProps {
   /** Keeps the colour stable when the display name changes (a guest or user ID). */
   seed?: string;
   size?: AvatarSize;
+  /** Replaces the size preset, for places sized to the screen (the TV uses vh). */
+  sizeClass?: string;
 }
 
 /**
  * A guest's or host's initials on a colour picked from their name. The fallback
  * until guests pick an illustrated avatar when they join (UI revamp Phase 2).
  */
-export function Avatar({ name, seed, size = "md" }: AvatarProps) {
+export function Avatar({ name, seed, size = "md", sizeClass }: AvatarProps) {
   const colour = colourFor(seed ?? name);
   return (
-    <span className={`inline-grid shrink-0 place-items-center rounded-full font-display font-bold ${colour.fill} ${SIZE_CLASS[size]}`} role="img" aria-label={name}>
+    <span className={`inline-grid shrink-0 place-items-center rounded-full font-display font-bold ${colour.fill} ${sizeClass ?? SIZE_CLASS[size]}`} role="img" aria-label={name}>
       <span aria-hidden="true">{initials(name)}</span>
     </span>
   );

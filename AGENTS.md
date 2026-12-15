@@ -13,8 +13,8 @@ the guide for the stack you are touching.
 - **What it is:** a party and event games platform. Hosts run games at
   weddings, birthdays, parties and corporate events. Guests join from their
   phones with a QR or room code, and a TV or projector shows the board.
-  Family Feud is the live flagship; 34 more games are planned in five
-  releases. Direction: [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md).
+  Family Feud (Survey Says) is the live flagship and Quiz Race is live too;
+  33 more games are planned in five releases. Direction: [digital-party-games-platform-plan.md](digital-party-games-platform-plan.md).
   Working plan: [docs/platform-plan.md](docs/platform-plan.md). Tasks: [docs/TODO.md](docs/TODO.md).
 - **Stack:** Next.js 16 (App Router, React 19, React Compiler, Tailwind 4 through
   Turbopack), Convex (data, server functions, realtime, scheduled functions),
@@ -100,6 +100,38 @@ the guide for the stack you are touching.
     (`src/games/quick-poll/`) is a dev-only test game (`devOnly`): rooms need
     `PARTYDECK_DEV_GAMES=1` on the Convex deployment (set on dev only) and its
     setup page 404s in production. Plan and status: [docs/m3-plan.md](docs/m3-plan.md).
+    Live games: Survey Says (`src/games/survey-says/`) and Quiz Race
+    (`src/games/quiz-race/`). Packs are per game but share one Packs page: the server lists them with
+    `packs.listAll`, and the page reaches each game's pack builder, AI helper
+    and card facts through `packToolsFor` (`src/games/client-registry.tsx`,
+    type in `src/platform/pack-tools.ts`). Quiz games share one pack format and scoring in
+    `src/games/quiz/` (Live Trivia will reuse it); a game reaches it through
+    its own plugin, never through another game.
+  - **Pictures go through the image store.** Packs keep image IDs, never
+    URLs (`src/platform/images.ts` checks them). Hosts upload straight to
+    Cloudinary with a signature from `media.signUpload`; screens build URLs
+    with `useImageUrl`/`CloudImage` (`src/features/media/`) from the template
+    `media.config` returns. Cloudinary sits behind `convex/model/images.ts`
+    (rule 2). Convex env: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+    `CLOUDINARY_API_SECRET`. Every upload is recorded in `images` under a
+    public ID the server picks, and the hourly `media.collect` cron deletes
+    pictures no pack or recent room uses (2-day grace), so the free tier
+    never fills with orphans: never upload around `media.signUpload`.
+    Convex module names can't contain hyphens, so
+    files under `convex/` that hold functions are one word.
+  - **Forms use `useZodForm`** (`src/features/forms/`): react-hook-form with
+    a zod schema from `features/<domain>/schemas/`; the first problem is a
+    toast and the field gets `aria-invalid`. Pack builders keep their draft
+    model (validated by each game's pack schema).
+  - **Env is read only through `src/config/`** (`publicEnv`, `serverEnv`),
+    checked at boot by `next.config.ts`. Convex keys are declared in
+    `convex/convex.config.ts` and read through the typed `env` from
+    `_generated/server`. A new key goes in the schema, `.env.example` and the
+    README env table in the same change.
+  - **Loading, empty and error states** use `SkeletonGrid`/`ErrorPanel`
+    (`src/components/ui/state-panels.tsx`), `EmptyState` and `LoadingScreen`;
+    `app/error.tsx`, `global-error.tsx` and `not-found.tsx` catch the rest.
+    Backend functions are listed in [docs/convex-functions.md](docs/convex-functions.md).
   - **Old code** (`src/components/`, `src/lib/`)
     predates the playbook. Write new code the playbook way (`src/features/`,
     `src/games/`, kebab-case, Vitest) and move old code when the task touches
@@ -119,6 +151,7 @@ the guide for the stack you are touching.
 | What to build next and how | [docs/platform-plan.md](docs/platform-plan.md) and [docs/TODO.md](docs/TODO.md) |
 | Family Feud rulings | [docs/rules-decisions.md](docs/rules-decisions.md) |
 | The UI makeover (direction, surface rules, design system, phases) | [docs/ui-revamp-plan.md](docs/ui-revamp-plan.md) |
+| The admin dashboard (metrics, access, data to record; planned) | [docs/admin-plan.md](docs/admin-plan.md) |
 
 ## The ten rules
 

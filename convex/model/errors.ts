@@ -14,10 +14,12 @@ export const ErrorCode = {
   notRoomHost: 1003,
   notTeamPhone: 1004,
   invalidInput: 2001,
+  tooManyUploads: 2002,
   roomNotFound: 3001,
   packNotFound: 3002,
   packReadOnly: 3003,
   eventNotFound: 3004,
+  imagesNotConfigured: 9002,
   roomCodesExhausted: 9001,
 } as const;
 

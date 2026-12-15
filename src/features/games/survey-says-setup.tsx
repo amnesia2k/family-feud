@@ -16,6 +16,7 @@ import { errorMessage } from "@/features/game/to-ack.ts";
 import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/games/survey-says/rules.ts";
 import { SURVEY_SAYS_ID } from "@/games/survey-says/plugin.ts";
 import { api } from "../../../convex/_generated/api";
+import { SkeletonGrid } from "@/components/ui/state-panels.tsx";
 
 /** The host's last-used rules, remembered on this device. */
 const RULES_KEY = "ff:last-rules";
@@ -100,11 +101,7 @@ export function SurveySaysSetup() {
         <div className="flex flex-col gap-6">
           <Step number={1} title="Choose the questions" hint="Built-in packs are ready to go. Your own packs show up here too.">
             {packs === undefined ? (
-              <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
-                {[0, 1].map((i) => (
-                  <div key={i} className="h-24 animate-pulse rounded-[var(--radius-control)] bg-surface-tint" />
-                ))}
-              </div>
+              <SkeletonGrid count={2} label="Loading question packs" />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Question pack">
                 {packs.map((p) => {

@@ -12,7 +12,7 @@ export function Hero() {
         <div className="flex flex-col items-start gap-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-paper px-4 py-1.5 font-display text-sm font-bold" style={{ boxShadow: "0 3px 0 var(--color-line)" }}>
             <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-            Survey Says is live · more games on the way
+            Survey Says and Quiz Race are live · more games on the way
           </span>
           <h1 id="hero-title" className="font-display text-[clamp(3rem,7vw,5.6rem)] leading-[0.95] font-bold tracking-tight text-balance">
             Game night, <span className="hero-highlight">dealt</span> to every phone.
