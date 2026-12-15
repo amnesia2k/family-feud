@@ -24,7 +24,7 @@ export type OnlineSet = ReadonlySet<string>;
 export interface RoomSummary {
   /** Where the game is, for the status chip. */
   phase: "lobby" | "playing" | "finished";
-  /** The chip's words: "Waiting for teams", "Round 2", "Finished". */
+  /** The chip's words: "Waiting for teams", "Round 2", "Ended". */
   label: string;
   /** Teams or top players with their scores, if the game keeps score. */
   scores: { name: string; score: number }[];

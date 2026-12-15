@@ -17,7 +17,7 @@ function summary(s: PollState): RoomSummary {
     .map((r) => ({ name: byId.get(r.id) ?? "", score: r.score }));
   const players = `${s.players.length} player${s.players.length === 1 ? "" : "s"}`;
   if (s.stage === "lobby") return { phase: "lobby", label: "Waiting for players", scores, detail: players };
-  if (s.stage === "finished") return { phase: "finished", label: "Finished", scores, detail: players };
+  if (s.stage === "finished") return { phase: "finished", label: "Ended", scores, detail: players };
   return { phase: "playing", label: `Poll ${s.round}`, scores, detail: s.poll?.question ?? "" };
 }
 

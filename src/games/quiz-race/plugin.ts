@@ -20,7 +20,7 @@ function summary(s: RaceState): RoomSummary {
     .map((r) => ({ name: byId.get(r.id) ?? "", score: r.score }));
   const detail = s.pack.name;
   if (s.stage === "lobby") return { phase: "lobby", label: "Waiting for players", scores, detail };
-  if (s.stage === "final") return { phase: "finished", label: "Finished", scores, detail };
+  if (s.stage === "final") return { phase: "finished", label: "Ended", scores, detail };
   return { phase: "playing", label: `Question ${s.index + 1} of ${s.pack.questions.length}`, scores, detail };
 }
 
