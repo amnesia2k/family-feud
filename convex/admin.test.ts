@@ -52,6 +52,9 @@ describe("admin dashboard", () => {
     expect(games.games).toEqual([expect.objectContaining({ id: "quick-poll", rooms: 1, started: 1, finished: 0 })]);
 
     await admin.mutation(api.admin.noteVisit, {});
-    expect(await admin.query(api.admin.visits, {})).toEqual([expect.objectContaining({ clerkId: "admin-1" })]);
+    expect(await admin.query(api.admin.visits, {})).toEqual([expect.objectContaining({ clerkId: "admin-1", name: null })]);
+    // Once the admin has an account row, the log names them.
+    await t.withIdentity({ subject: "admin-1", tokenIdentifier: "https://clerk.test|admin-1", givenName: "Ada", familyName: "Admin", email: "ada@example.com" }).mutation(api.users.ensure, {});
+    expect((await admin.query(api.admin.visits, {}))[0]).toMatchObject({ name: "Ada Admin", email: "ada@example.com" });
   });
 });

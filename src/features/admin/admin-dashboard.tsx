@@ -60,7 +60,12 @@ function VisitsPanel() {
   if (!visits) return null;
   return (
     <AdminPanel id="admin-visits" title="Recent admin visits" subtitle="If you don't recognise one, change PARTYDECK_ADMIN_PATH and check the admin list.">
-      <DataTable caption="Recent admin visits" head={["When", "Clerk user"]} rows={visits.map((v) => [new Date(v.at).toLocaleString(), v.clerkId])} />
+      <DataTable
+        caption="Recent admin visits"
+        head={["When", "Who", "Email", "Clerk user"]}
+        numbersFrom={4}
+        rows={visits.map((v) => [new Date(v.at).toLocaleString(), v.name ?? "Unknown account", v.email ?? "–", <span key="id" className="text-muted">{v.clerkId}</span>])}
+      />
     </AdminPanel>
   );
 }

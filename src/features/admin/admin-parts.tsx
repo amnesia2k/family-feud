@@ -41,8 +41,11 @@ export function AdminPanel({ id, title, subtitle, action, children }: { id: stri
   );
 }
 
-/** A plain data table that scrolls sideways on a phone instead of squashing. */
-export function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: ReactNode[][] }) {
+/**
+ * A plain data table that scrolls sideways on a phone instead of squashing.
+ * Columns from `numbersFrom` on are numbers: right-aligned, even digits.
+ */
+export function DataTable({ caption, head, rows, numbersFrom = 1 }: { caption: string; head: string[]; rows: ReactNode[][]; numbersFrom?: number }) {
   return (
     <div className="scroll-area overflow-x-auto">
       <table className="w-full min-w-max text-left text-sm">
@@ -50,7 +53,7 @@ export function DataTable({ caption, head, rows }: { caption: string; head: stri
         <thead>
           <tr className="border-b-2 border-line text-muted">
             {head.map((h, i) => (
-              <th key={h} scope="col" className={`py-2 pr-4 font-semibold ${i > 0 ? "text-right" : ""}`}>
+              <th key={h} scope="col" className={`py-2 pr-4 font-semibold ${i >= numbersFrom ? "text-right" : ""}`}>
                 {h}
               </th>
             ))}
@@ -60,7 +63,7 @@ export function DataTable({ caption, head, rows }: { caption: string; head: stri
           {rows.map((cells, r) => (
             <tr key={r} className="border-b border-line last:border-b-0">
               {cells.map((cell, i) => (
-                <td key={i} className={`py-2 pr-4 ${i > 0 ? "text-right tabular-nums" : ""}`}>
+                <td key={i} className={`py-2 pr-4 ${i >= numbersFrom ? "text-right tabular-nums" : ""}`}>
                   {cell}
                 </td>
               ))}
