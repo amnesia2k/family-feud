@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseEnv, serverEnvSchema } from "./env-schema.ts";
+import { parseEnv, serverEnvSchema, serverSettingsSchema } from "./env-schema.ts";
 
 const GOOD = {
   NEXT_PUBLIC_CONVEX_URL: "https://wonderful-eagle-251.eu-west-1.convex.cloud",
@@ -40,4 +40,8 @@ test("the admin path must be long and plain, and the admin list must be Clerk us
   assert.equal(env.PARTYDECK_ADMIN_PATH, "/ops-k3v9q2m8x7w4");
   assert.throws(() => parseEnv(serverEnvSchema, { ...GOOD, PARTYDECK_ADMIN_PATH: "/admin" }), /PARTYDECK_ADMIN_PATH/);
   assert.throws(() => parseEnv(serverEnvSchema, { ...GOOD, PARTYDECK_ADMIN_CLERK_IDS: "someone@example.com" }), /PARTYDECK_ADMIN_CLERK_IDS/);
+});
+
+test("request-time settings parse without the build-only keys (Vercel has no Convex URL at runtime)", () => {
+  assert.deepEqual(parseEnv(serverSettingsSchema, { PATH: "/usr/bin" }), {});
 });
