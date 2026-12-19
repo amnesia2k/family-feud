@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SiteIcon } from "@/components/site-icon";
+import { buttonClass } from "@/components/ui/button.tsx";
 import { Chip } from "@/components/ui/chip.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
@@ -60,6 +62,12 @@ export function GameDeck() {
             );
           })}
         </ul>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-center">
+          <p className="text-pretty text-muted">How long each game runs, what the phones do and what you need as host.</p>
+          <Link href="/games" className={buttonClass("secondary", "md")}>
+            See every game <SiteIcon name="arrow" className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </section>
   );

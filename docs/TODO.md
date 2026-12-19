@@ -138,9 +138,9 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [ ] End-to-end rehearsal on phones + TV
 
 ## M5. Game library and lobby
-- [ ] Catalogue page (description, player counts, formats)
-- [ ] Choose game → choose/preview pack → configure → start
-- [ ] Pack manager for every game type (create, duplicate, import/export)
+- [x] Catalogue page (description, player counts, formats): public `/games` with each game's format, typical length, what the phones do and what the host needs (`features/games/catalog.ts`), its rules and "Host it"; linked from the site nav, the home page's games section, the footer and how-to-play, and in the sitemap
+- [x] Choose game → choose/preview pack → configure → start: every live game is on the host home; "Preview" on each setup screen shows the chosen pack's first questions or words (`packs.get`, laid out per game by `PackTools.Preview`)
+- [x] Pack manager for every game type (create, duplicate, import/export): one Packs page for all three live games; builders download a pack as JSON and the Packs page imports it (or an AI reply) back
 
 ## M6. Event Mode
 - [ ] Event setup: title, branding, reorderable game sequence
