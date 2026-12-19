@@ -118,12 +118,24 @@ async function purgeBatch(ctx: MutationCtx, ownerId: Id<"users">, budget: number
   return false;
 }
 
-/** Events go last, once their rooms are gone. True when none are left. */
+/** Events go last, once their rooms are gone, each after its guests. True when none are left. */
 async function purgeEvents(ctx: MutationCtx, ownerId: Id<"users">, budget: number): Promise<boolean> {
   const events = await ctx.db
     .query("events")
     .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", ownerId))
     .take(budget + 1);
-  for (const event of events.slice(0, budget)) await ctx.db.delete(event._id);
-  return events.length <= budget;
+  for (const event of events) {
+    const guests = await ctx.db
+      .query("eventGuests")
+      .withIndex("by_event_and_token", (q) => q.eq("eventId", event._id))
+      .take(budget);
+    for (const guest of guests) await ctx.db.delete(guest._id);
+    budget -= guests.length;
+    // Out of budget with guests maybe left: the next run carries on.
+    if (budget <= 0) return false;
+    await ctx.db.delete(event._id);
+    budget -= 1;
+    if (budget <= 0) return false;
+  }
+  return true;
 }

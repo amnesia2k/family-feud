@@ -14,6 +14,8 @@ const SHARDS = 8;
 export type MetricName =
   | "accounts.created"
   | "accounts.deleted"
+  | "events.created"
+  | "events.guestJoined"
   | "guests.joined"
   | "join.opened"
   | `rooms.created.${string}`

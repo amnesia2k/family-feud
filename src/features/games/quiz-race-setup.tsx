@@ -1,8 +1,9 @@
 "use client";
 
+import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SiteIcon } from "@/components/site-icon";
@@ -30,7 +31,7 @@ export function QuizRaceSetup() {
   const router = useRouter();
   // The server re-parses every pack with the quiz format, so the detail cast is safe.
   const packs = useQuery(api.packs.list, { gameId: QUIZ_RACE_ID }) as PackSummary<QuizPackDetail>[] | undefined;
-  const createRoom = useMutation(api.rooms.create);
+  const createRoom = useCreateRoom();
   const [chosenPack, setChosenPack] = useState("");
   const [seconds, setSeconds] = useState<number>(DEFAULT_SECONDS);
   const [mode, setMode] = useState<Mode>("classic");
@@ -45,7 +46,7 @@ export function QuizRaceSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ gameId: QUIZ_RACE_ID, packId, settings: { seconds, mode, teams, ...toggles }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
+      const r = await notify.promise(createRoom({ gameId: QUIZ_RACE_ID, packId, settings: { seconds, mode, teams, ...toggles }}), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),

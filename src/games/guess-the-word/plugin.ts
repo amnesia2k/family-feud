@@ -1,4 +1,5 @@
 import type { AnyGamePlugin, GamePlugin, RoomSummary } from "../../platform/game-plugin.ts";
+import { placingsFromScores } from "../../platform/event-scoring.ts";
 import { TEAM_STYLE, type TeamSlot } from "../../components/ui/team-palette.ts";
 import { applyWords, createGame, totalTurns } from "./engine.ts";
 import { isWordPackPlayable, wordPackFormat } from "./pack.ts";
@@ -15,6 +16,14 @@ function summary(s: WordState): RoomSummary {
   if (s.stage === "lobby") return { phase: "lobby", label: "Waiting for players", scores, detail };
   if (s.stage === "final") return { phase: "finished", label: "Ended", scores, detail };
   return { phase: "playing", label: `Turn ${s.turn} of ${totalTurns(s)}`, scores, detail };
+}
+
+/** Finishing places at the end: each team's members, by team score. Teams nobody joined are left out. */
+function placings(s: WordState) {
+  if (s.stage !== "final") return null;
+  const membersOf = (team: string) => s.players.filter((p) => String(p.team) === team).map((p) => p.id);
+  const teams = s.scores.map((score, i) => ({ id: String(i + 1), score })).filter((t) => membersOf(t.id).length > 0);
+  return placingsFromScores(teams, membersOf);
 }
 
 export const guessTheWord: GamePlugin<WordState, Command, Settings, WordPack, HostView, DisplayView, PlayerView> = {
@@ -46,6 +55,7 @@ export const guessTheWord: GamePlugin<WordState, Command, Settings, WordPack, Ho
   displayView,
   playerView,
   summary,
+  placings,
 };
 
 export const guessTheWordPlugin: AnyGamePlugin = guessTheWord;

@@ -2,10 +2,11 @@ import { v } from "convex/values";
 import type { Ack } from "../src/platform/ack.ts";
 import type { AnyGamePlugin, OnlineSet } from "../src/platform/game-plugin.ts";
 import type { Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
 import { countEvent } from "./model/metrics";
 import { roomLook } from "./model/look";
+import { guestForToken } from "./model/events";
 import { participantForToken, playerCount, removeSeatHolders, type Participant } from "./model/participants";
 import { getOwnedRoom, getRoom, getRoomByCode, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
 import { newToken, sha256Hex } from "./model/tokens";
@@ -45,17 +46,27 @@ export const joinInfo = query({
       /** Seat games only: the seats and who holds them. */
       seats: rules.mode === "seats" ? rules.seats(room.state) : null,
       you: you(await participantForToken(ctx, room._id, token)),
+      /** Set when the game is part of an Event Mode event: new phones join the event first. */
+      eventCode: await eventCodeOf(ctx, room),
       look: await roomLook(ctx, room),
     };
   },
 });
+
+/** The join code of the Event Mode event a room belongs to, or null. */
+async function eventCodeOf(ctx: QueryCtx, room: RoomDoc): Promise<string | null> {
+  const event = room.eventId ? await ctx.db.get(room.eventId) : null;
+  return event?.code ?? null;
+}
 
 /**
  * Join a room. Seat games: with a `name` and no `seat`, the phone takes the
  * first free seat and names the team; with a `seat` and no name, it rejoins
  * that named team. Player games: the phone becomes a player with `name`.
  * One transaction, so two phones racing for the last seat get exactly one
- * winner. Returns the phone's secret token once.
+ * winner. Returns the phone's secret token once. A guest of the room's
+ * Event Mode event sends their event token and keeps it: the game's row
+ * stores the same hash and points at the guest, for the event leaderboard.
  */
 export const join = mutation({
   args: {
@@ -75,14 +86,18 @@ export const join = mutation({
     const existing = await participantForToken(ctx, room._id, args.token);
     if (existing) return { ok: true as const, roomId: room._id, token: args.token!, you: you(existing)! };
 
+    const guest = room.eventId ? await guestForToken(ctx, room.eventId, args.token) : null;
+    const as: Phone = guest ? { token: args.token!, guestId: guest._id } : { token: newToken() };
     const game = roomGame(room);
-    return game.join.mode === "seats" ? joinSeat(ctx, room, game, args) : joinPlayer(ctx, room, game, args);
+    return game.join.mode === "seats" ? joinSeat(ctx, room, game, args, as) : joinPlayer(ctx, room, game, args, as);
   },
 });
 
 type JoinArgs = { name?: string; seat?: string; avatar?: string };
+/** The token the new participant row gets, and the event guest it is, if any. */
+type Phone = { token: string; guestId?: Id<"eventGuests"> };
 
-async function joinSeat(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { name, seat, avatar }: JoinArgs) {
+async function joinSeat(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { name, seat, avatar }: JoinArgs, { token, guestId }: Phone) {
   const rules = game.join;
   if (rules.mode !== "seats") throw new Error("joinSeat on a player game");
   if (seat === undefined && name === undefined) fail(ErrorCode.invalidInput, "Enter your team name.");
@@ -98,13 +113,13 @@ async function joinSeat(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { 
       await removeSeatHolders(ctx, room._id, id);
       const after = await getRoom(ctx, room._id);
       const info = rules.seats(after.state).find((s) => s.id === id);
-      const token = newToken();
       const participantId = await ctx.db.insert("participants", {
         roomId: room._id,
         tokenHash: await sha256Hex(token),
         name: info?.name ?? name ?? "",
         avatar: info?.avatar ?? undefined,
         seat: id,
+        ...(guestId ? { guestId } : {}),
         createdAt: Date.now(),
       });
       await countEvent(ctx, "guests.joined");
@@ -118,7 +133,7 @@ async function joinSeat(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { 
   return { ok: false as const, error: last?.error ?? "Could not join.", code: last?.code ?? "invalid" };
 }
 
-async function joinPlayer(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { name, avatar }: JoinArgs) {
+async function joinPlayer(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, { name, avatar }: JoinArgs, { token, guestId }: Phone) {
   const rules = game.join;
   if (rules.mode !== "players") throw new Error("joinPlayer on a seat game");
   const trimmed = (name ?? "").trim();
@@ -129,12 +144,12 @@ async function joinPlayer(ctx: MutationCtx, room: RoomDoc, game: AnyGamePlugin, 
     return { ok: false as const, error: "This game is full.", code: "full" };
   }
 
-  const token = newToken();
   const participantId = await ctx.db.insert("participants", {
     roomId: room._id,
     tokenHash: await sha256Hex(token),
     name: trimmed,
     avatar,
+    ...(guestId ? { guestId } : {}),
     createdAt: Date.now(),
   });
   const ack = await runCommand(ctx, room, { role: "system" }, rules.join(participantId, trimmed, avatar));

@@ -1,8 +1,8 @@
 "use client";
 
+import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
 import { useSurveySaysPacks } from "@/features/packs/survey-says-packs.ts";
 import { useState, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -15,7 +15,6 @@ import { Chip } from "@/components/ui/chip.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/games/survey-says/rules.ts";
 import { SURVEY_SAYS_ID } from "@/games/survey-says/plugin.ts";
-import { api } from "../../../convex/_generated/api";
 import { SkeletonGrid } from "@/components/ui/state-panels.tsx";
 import { PackPreviewButton } from "./pack-preview.tsx";
 import { Step, SummaryRow } from "./setup-parts.tsx";
@@ -47,7 +46,7 @@ function savedRules(raw: string | null): GameRules | null {
 export function SurveySaysSetup() {
   const router = useRouter();
   const packs = useSurveySaysPacks();
-  const createRoom = useMutation(api.rooms.create);
+  const createRoom = useCreateRoom();
   const [chosenPack, setChosenPack] = useState("");
   const [prize, setPrize] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +63,7 @@ export function SurveySaysSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
+      const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules }}), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),

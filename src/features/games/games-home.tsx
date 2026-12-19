@@ -6,6 +6,7 @@ import { useQuery } from "convex/react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SiteIcon } from "@/components/site-icon";
+import { buttonClass } from "@/components/ui/button.tsx";
 import { LIVE_GAMES } from "@/features/games/catalog.ts";
 import { GameGrid } from "@/features/games/game-cards.tsx";
 import { RoomGrid } from "@/features/games/room-grid.tsx";
@@ -38,6 +39,8 @@ export function GamesHome() {
         </p>
         <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">What are we playing tonight?</h1>
       </header>
+
+      <EventCard />
 
       <GamesSection />
 
@@ -73,5 +76,22 @@ function SectionHeading({ id, title, subtitle, href }: { id: string; title: stri
         See all <SiteIcon name="arrow" className="h-4 w-4" />
       </Link>
     </div>
+  );
+}
+
+/** Event Mode's way in: several games, one code, one leaderboard. */
+function EventCard() {
+  return (
+    <section aria-labelledby="event-card-title" className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-sheet)] border-2 border-brand bg-paper p-5">
+      <div className="min-w-0 max-w-2xl">
+        <h2 id="event-card-title" className="font-display text-2xl font-bold">
+          Running a whole night?
+        </h2>
+        <p className="text-pretty text-muted">Start an event: guests join once with one code, their phones follow every game, and points add up on one leaderboard.</p>
+      </div>
+      <Link href="/host/events" className={buttonClass("primary")}>
+        <SiteIcon name="sparkle" className="h-5 w-5" /> Run an event
+      </Link>
+    </section>
   );
 }

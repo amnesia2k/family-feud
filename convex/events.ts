@@ -1,0 +1,243 @@
+import { v } from "convex/values";
+import { findGame, LEGACY_GAME_ID } from "../src/games/registry.ts";
+import { isAvatarId } from "../src/platform/avatars.ts";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { ErrorCode, fail } from "./model/errors";
+import {
+  EVENT_GUEST_MAX,
+  EVENT_NAME_MAX,
+  eventByCode,
+  eventGuests,
+  eventRooms,
+  eventStandings,
+  guestForToken,
+  ownedEvent,
+  requireOwnedEvent,
+  unusedJoinCode,
+  type EventDoc,
+} from "./model/events";
+import { roomLook } from "./model/look";
+import { countEvent } from "./model/metrics";
+import { newToken, sha256Hex } from "./model/tokens";
+import { currentUser, ensureUser } from "./model/users";
+
+// Event Mode (docs/m5-m6-plan.md): one code for the whole night. Guests join
+// the event once, their phones follow whichever game is on, and every
+// finished game adds to one leaderboard on the TV. Games themselves still
+// run through rooms.ts and participants.ts; this file only ties them together.
+
+/** Longest guest name: fits a leaderboard row on a phone. */
+const GUEST_NAME_MAX = 30;
+/** Events listed on the host's Events page. */
+const MY_EVENTS = 50;
+/** Rows of the leaderboard a phone or the TV shows. */
+const BOARD_ROWS = 10;
+
+const screenArg = v.union(v.literal("welcome"), v.literal("game"), v.literal("break"), v.literal("results"));
+
+/** The host starts an Event Mode event. */
+export const create = mutation({
+  args: { name: v.string() },
+  handler: async (ctx, args) => {
+    const host = await ensureUser(ctx);
+    const name = args.name.trim();
+    if (!name) fail(ErrorCode.invalidInput, "Give the event a name.");
+    if (name.length > EVENT_NAME_MAX) fail(ErrorCode.invalidInput, `Keep the name to ${EVENT_NAME_MAX} characters.`);
+    const now = Date.now();
+    const code = await unusedJoinCode(ctx);
+    const eventId = await ctx.db.insert("events", { ownerId: host._id, name, code, screen: "welcome", createdAt: now, updatedAt: now });
+    await countEvent(ctx, "events.created", now);
+    return { eventId, code };
+  },
+});
+
+/** The host's Event Mode events, newest first. Plain per-game events (no code) are left out. */
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const host = await currentUser(ctx);
+    if (host === null) return [];
+    const events = await ctx.db
+      .query("events")
+      .withIndex("by_owner_and_updated", (q) => q.eq("ownerId", host._id))
+      .order("desc")
+      .take(MY_EVENTS * 4);
+    return events
+      .filter((e) => e.code)
+      .slice(0, MY_EVENTS)
+      .map((e) => ({ id: e._id, name: e.name, code: e.code!, screen: e.screen ?? "welcome", updatedAt: e.updatedAt }));
+  },
+});
+
+/** Everything the host's event page shows. A wrong link gets a status, not an error. */
+export const hostEvent = query({
+  args: { eventId: v.string() },
+  handler: async (ctx, { eventId }) => {
+    if (!(await ctx.auth.getUserIdentity())) return { status: "signedOut" as const };
+    const event = await ownedEvent(ctx, eventId);
+    if (!event?.code) return { status: "notFound" as const };
+    const guests = await eventGuests(ctx, event._id);
+    const rooms = await eventRooms(ctx, event._id);
+    const games = rooms.flatMap((room) => {
+      const game = findGame(room.gameId ?? LEGACY_GAME_ID);
+      if (!game) return [];
+      return [{ id: room._id, code: room.code, gameId: game.id, gameName: game.name, current: room._id === event.currentRoomId, scored: !!game.placings, ...game.summary(room.state) }];
+    });
+    return {
+      status: "ok" as const,
+      event: eventCard(event),
+      games,
+      standings: await eventStandings(ctx, event._id, guests),
+      guestCap: EVENT_GUEST_MAX,
+      look: await roomLook(ctx, event),
+    };
+  },
+});
+
+/** The host picks what the TV shows. "game" shows a game of this event's (the current one by default). */
+export const setScreen = mutation({
+  args: { eventId: v.id("events"), screen: screenArg, roomId: v.optional(v.id("rooms")) },
+  handler: async (ctx, { eventId, screen, roomId }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    const patch: Partial<EventDoc> = { screen, updatedAt: Date.now() };
+    if (roomId) {
+      const room = await ctx.db.get(roomId);
+      if (!room || room.eventId !== event._id) fail(ErrorCode.roomNotFound, "That game isn't part of this event.");
+      patch.currentRoomId = roomId;
+    }
+    if (screen === "game" && !(roomId ?? event.currentRoomId)) fail(ErrorCode.invalidInput, "Start a game first.");
+    await ctx.db.patch(event._id, patch);
+  },
+});
+
+/** The host renames the event. */
+export const rename = mutation({
+  args: { eventId: v.id("events"), name: v.string() },
+  handler: async (ctx, args) => {
+    const event = await requireOwnedEvent(ctx, args.eventId);
+    const name = args.name.trim();
+    if (!name || name.length > EVENT_NAME_MAX) fail(ErrorCode.invalidInput, `Use 1 to ${EVENT_NAME_MAX} characters.`);
+    await ctx.db.patch(event._id, { name, updatedAt: Date.now() });
+  },
+});
+
+/**
+ * The host removes a guest (a prank name, someone who left). Their phone
+ * stops working for the event at once; places they already won stay off the
+ * board because the board only counts current guests.
+ */
+export const removeGuest = mutation({
+  args: { eventId: v.id("events"), guestId: v.id("eventGuests") },
+  handler: async (ctx, { eventId, guestId }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    const guest = await ctx.db.get(guestId);
+    if (!guest || guest.eventId !== event._id) fail(ErrorCode.invalidInput, "No such guest.");
+    await ctx.db.delete(guestId);
+  },
+});
+
+/** Whether a code is an Event Mode event, for the join page. Public: it says no more than the TV does. */
+export const lookup = query({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const event = await eventByCode(ctx, code);
+    if (!event) return null;
+    return { eventId: event._id, name: event.name, code: event.code!, look: await roomLook(ctx, event) };
+  },
+});
+
+/** A guest joins the event with a name and avatar. Returns the phone's secret token once. */
+export const join = mutation({
+  args: { code: v.string(), name: v.string(), avatar: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const event = await eventByCode(ctx, args.code);
+    if (!event) fail(ErrorCode.eventNotFound, "No event with that code.");
+    const name = args.name.trim();
+    if (!name) fail(ErrorCode.invalidInput, "Enter your name.");
+    if (name.length > GUEST_NAME_MAX) fail(ErrorCode.invalidInput, `Keep your name to ${GUEST_NAME_MAX} characters.`);
+    if (args.avatar !== undefined && !isAvatarId(args.avatar)) fail(ErrorCode.invalidInput, "Pick one of the avatars.");
+    const guests = await eventGuests(ctx, event._id);
+    if (guests.length >= EVENT_GUEST_MAX) return { ok: false as const, error: "This event is full.", code: "full" };
+    if (guests.some((g) => g.name.toLowerCase() === name.toLowerCase())) {
+      return { ok: false as const, error: "Someone already has that name. Add an initial.", code: "taken" };
+    }
+    const token = newToken();
+    const guestId = await ctx.db.insert("eventGuests", {
+      eventId: event._id,
+      tokenHash: await sha256Hex(token),
+      name,
+      ...(args.avatar ? { avatar: args.avatar } : {}),
+      createdAt: Date.now(),
+    });
+    await countEvent(ctx, "events.guestJoined");
+    return { ok: true as const, eventId: event._id, guestId, token };
+  },
+});
+
+/**
+ * A guest's phone: the event, what is on now, and their place on the board.
+ * `revoked` means this phone isn't a guest (removed, or never joined).
+ */
+export const guest = query({
+  args: { code: v.string(), token: v.string() },
+  handler: async (ctx, { code, token }) => {
+    const event = await eventByCode(ctx, code);
+    if (!event) return { status: "notFound" as const };
+    const me = await guestForToken(ctx, event._id, token);
+    if (!me) return { status: "revoked" as const };
+    const guests = await eventGuests(ctx, event._id);
+    const standings = await eventStandings(ctx, event._id, guests);
+    return {
+      status: "ok" as const,
+      event: eventCard(event),
+      you: standings.find((s) => s.guestId === me._id) ?? { guestId: me._id, name: me.name, avatar: me.avatar ?? null, points: 0, rank: guests.length },
+      current: await currentGame(ctx, event),
+      board: standings.slice(0, BOARD_ROWS),
+      guestCount: guests.length,
+      look: await roomLook(ctx, event),
+    };
+  },
+});
+
+/** The event's TV. Public, like a room's board: it shows names and points, nothing secret. */
+export const display = query({
+  args: { eventId: v.string() },
+  handler: async (ctx, { eventId }) => {
+    const id = ctx.db.normalizeId("events", eventId);
+    const event = id ? await ctx.db.get(id) : null;
+    if (!event?.code) return { status: "notFound" as const };
+    const guests = await eventGuests(ctx, event._id);
+    const standings = await eventStandings(ctx, event._id, guests);
+    return {
+      status: "ok" as const,
+      event: eventCard(event),
+      current: await currentGame(ctx, event),
+      board: standings.slice(0, BOARD_ROWS),
+      guests: guests.slice(-BOARD_ROWS * 3).map((g) => ({ name: g.name, avatar: g.avatar ?? null })),
+      guestCount: guests.length,
+      gamesPlayed: (await eventRooms(ctx, event._id)).filter((r) => findGame(r.gameId ?? LEGACY_GAME_ID)?.summary(r.state).phase === "finished").length,
+      look: await roomLook(ctx, event),
+    };
+  },
+});
+
+function eventCard(event: EventDoc) {
+  return { id: event._id, name: event.name, code: event.code!, screen: event.screen ?? ("welcome" as const), currentRoomId: event.currentRoomId ?? null };
+}
+
+/** The game on now, as phones need it to join, or null. */
+async function currentGame(ctx: QueryCtx, event: EventDoc) {
+  const room = event.currentRoomId ? await ctx.db.get(event.currentRoomId) : null;
+  const game = room ? findGame(room.gameId ?? LEGACY_GAME_ID) : null;
+  if (!room || !game) return null;
+  return {
+    roomId: room._id as Id<"rooms">,
+    code: room.code,
+    gameId: game.id,
+    gameName: game.name,
+    mode: game.join.mode,
+    open: game.join.open(room.state),
+    phase: game.summary(room.state).phase,
+  };
+}

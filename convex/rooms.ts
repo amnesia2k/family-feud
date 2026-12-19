@@ -6,21 +6,18 @@ import { internal } from "./_generated/api";
 import { env, internalMutation, mutation, query } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
 import { loadGamePack } from "./model/packs";
-import { getOwnedRoom, getRoom, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
-import { newRoomCode } from "./model/tokens";
+import { getOwnedRoom, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
 import { currentUser, ensureUser } from "./model/users";
 import { actionIdArg, isValidActionId } from "./model/validators";
 import { roomLook } from "./model/look";
 import { hasExpired } from "../src/platform/deadline.ts";
-import { eventForNewRoom } from "./model/events";
+import { eventForNewRoom, followNewRoom, unusedJoinCode } from "./model/events";
 import { countEvent } from "./model/metrics";
 
 // Rooms for every game. Nothing here names a game: each room's plugin
 // (src/games/registry.ts) creates its state, runs its commands, and decides
 // what each screen sees.
 
-/** Tries before giving up on finding an unused room code. */
-const CODE_ATTEMPTS = 20;
 /** How many recent games the host home page lists. */
 const RECENT_ROOMS = 20;
 
@@ -53,7 +50,7 @@ export const create = mutation({
     const blocked = game.checkStart?.(parsed.data, pack) ?? null;
     if (blocked) fail(ErrorCode.invalidInput, blocked);
 
-    const code = await unusedCode(ctx);
+    const code = await unusedJoinCode(ctx);
     const now = Date.now();
     const eventId = await eventForNewRoom(ctx, host._id, game.name, { eventId: args.eventId, timeZone: args.timeZone, now });
     // The state carries its own room ID, which exists only after the insert.
@@ -69,22 +66,11 @@ export const create = mutation({
     });
     const state = game.create({ roomId, code, settings: parsed.data, pack, now });
     await ctx.db.patch(roomId, { state, revision: game.revision(state) });
+    await followNewRoom(ctx, eventId, roomId);
     await countEvent(ctx, `rooms.created.${game.id}`, now);
     return { roomId, code, eventId };
   },
 });
-
-async function unusedCode(ctx: Parameters<typeof getRoom>[0]): Promise<string> {
-  for (let i = 0; i < CODE_ATTEMPTS; i++) {
-    const code = newRoomCode();
-    const taken = await ctx.db
-      .query("rooms")
-      .withIndex("by_code", (q) => q.eq("code", code))
-      .first();
-    if (!taken) return code;
-  }
-  fail(ErrorCode.roomCodesExhausted, "Couldn't find a free room code. Try again.");
-}
 
 /** The signed-in host's recent games, newest first. */
 export const mine = query({
@@ -146,7 +132,15 @@ export const hostRoom = query({
     const host = await currentUser(ctx);
     if (host === null || room.ownerId !== host._id) return { status: "forbidden" as const };
     const game = roomGame(room);
-    return { status: "ok" as const, gameId: game.id, view: game.hostView(room.state, await roomOnline(ctx, room._id)), look: await roomLook(ctx, room) };
+    const event = room.eventId ? await ctx.db.get(room.eventId) : null;
+    return {
+      status: "ok" as const,
+      gameId: game.id,
+      view: game.hostView(room.state, await roomOnline(ctx, room._id)),
+      look: await roomLook(ctx, room),
+      /** Set when the game is part of an Event Mode event, for the console's way back to it. */
+      eventId: event?.code ? event._id : null,
+    };
   },
 });
 

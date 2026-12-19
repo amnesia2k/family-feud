@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useState, type ReactNode } from "react";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { useOnline } from "@/features/game/use-online.ts";
@@ -19,8 +19,26 @@ import { api } from "../../../convex/_generated/api";
  */
 export function DisplayShell({ params }: { params: Promise<{ room: string }> }) {
   const { room } = use(params);
+  return <RoomBoard room={room} />;
+}
+
+/** One room's board in the TV frame. Event Mode's TV shows it while a game is on. */
+export function RoomBoard({ room }: { room: string }) {
   const result = useQuery(api.rooms.displayRoom, { roomId: room });
   useApplyLook(result?.status === "ok" ? result.look : undefined);
+
+  if (result?.status === "notFound") {
+    return <DisplayMessage title="Board link not found" body="Copy the board link again from the moderator's phone." />;
+  }
+  if (!result) return <LoadingScreen label="Setting up the board" tone="dark" />;
+  const screens = screensFor(result.gameId);
+  if (!screens) return <DisplayMessage title="Update needed" body="This room runs a game this page doesn't know yet. Reload the page." />;
+  // The last confirmed board stays up while reconnecting.
+  return <DisplayFrame>{(soundOn) => <screens.Display room={room} soundOn={soundOn} />}</DisplayFrame>;
+}
+
+/** The full-screen TV stage with the floating toolbar. `children` draws the stage and gets the sound setting. */
+export function DisplayFrame({ children }: { children: (soundOn: boolean) => ReactNode }) {
   const online = useOnline();
   // Sound is on by default; the Mute button turns it off.
   const [soundOn, setSoundOn] = useState(true);
@@ -28,17 +46,9 @@ export function DisplayShell({ params }: { params: Promise<{ room: string }> }) 
   // Browsers hold audio until the first tap or key press; unlock it then.
   useEffect(() => armAudio(() => setAudioReady(audioRunning())), []);
 
-  if (result?.status === "notFound") {
-    return <Message title="Board link not found" body="Copy the board link again from the moderator's phone." />;
-  }
-  if (!result) return <LoadingScreen label="Setting up the board" tone="dark" />;
-  const screens = screensFor(result.gameId);
-  if (!screens) return <Message title="Update needed" body="This room runs a game this page doesn't know yet. Reload the page." />;
-
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-scene-screen select-none">
-      {/* The last confirmed board stays up while reconnecting. */}
-      <screens.Display room={room} soundOn={soundOn} />
+      {children(soundOn)}
       <Toolbar
         soundOn={soundOn}
         audioReady={audioReady}
@@ -52,7 +62,8 @@ export function DisplayShell({ params }: { params: Promise<{ room: string }> }) 
   );
 }
 
-function Message({ title, body }: { title: string; body: string }) {
+/** A full-screen TV message (wrong link, update needed). */
+export function DisplayMessage({ title, body }: { title: string; body: string }) {
   return (
     <main className="surface-dark flex h-dvh flex-col items-center justify-center gap-4 bg-scene-screen p-6 text-center text-on-scene">
       <span className="rounded-[var(--radius-control)] bg-accent px-4 py-1.5 font-display text-xl font-bold text-on-accent" style={{ boxShadow: "0 var(--piece-edge) 0 var(--color-accent-edge)" }}>

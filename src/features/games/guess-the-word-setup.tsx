@@ -1,8 +1,9 @@
 "use client";
 
+import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SiteIcon } from "@/components/site-icon";
@@ -41,7 +42,7 @@ export function GuessTheWordSetup() {
   const router = useRouter();
   // The server re-parses every pack with the word format, so the detail cast is safe.
   const packs = useQuery(api.packs.list, { gameId: GUESS_THE_WORD_ID }) as PackSummary<WordPackDetail>[] | undefined;
-  const createRoom = useMutation(api.rooms.create);
+  const createRoom = useCreateRoom();
   const [chosenPack, setChosenPack] = useState("");
   const [mode, setMode] = useState<Mode>("describe");
   const [teams, setTeams] = useState(DEFAULT_TEAMS);
@@ -58,7 +59,7 @@ export function GuessTheWordSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ gameId: GUESS_THE_WORD_ID, packId, settings: { mode, teams, seconds, rounds, passes }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
+      const r = await notify.promise(createRoom({ gameId: GUESS_THE_WORD_ID, packId, settings: { mode, teams, seconds, rounds, passes }}), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),

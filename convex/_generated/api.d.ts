@@ -10,6 +10,7 @@
 
 import type * as admin from "../admin.js";
 import type * as crons from "../crons.js";
+import type * as events from "../events.js";
 import type * as http from "../http.js";
 import type * as media from "../media.js";
 import type * as metrics from "../metrics.js";
@@ -43,6 +44,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   crons: typeof crons;
+  events: typeof events;
   http: typeof http;
   media: typeof media;
   metrics: typeof metrics;
