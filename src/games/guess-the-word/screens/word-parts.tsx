@@ -10,9 +10,14 @@ import type { TeamRow } from "../views.ts";
 
 export { PlayerFace } from "@/features/game/player-face.tsx";
 
+/** A team's palette slot: teams are numbered 1 to 4, the same as the palette. */
+export function teamSlot(team: number): TeamSlot {
+  return (team >= 1 && team <= 8 ? team : 1) as TeamSlot;
+}
+
 /** A team's palette style: slot 1 to 4, each a colour and a shape. */
 export function teamStyle(team: number) {
-  return TEAM_STYLE[(team >= 1 && team <= 8 ? team : 1) as TeamSlot];
+  return TEAM_STYLE[teamSlot(team)];
 }
 
 /** "Blue team", said and shown the same everywhere. */

@@ -1,11 +1,9 @@
 "use client";
 
 import { motion } from "motion/react";
-import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { Confetti, countUp, gsap, MOTION_OK, SplitText, useGSAP } from "@/components/celebrate.tsx";
+import { useEffect } from "react";
 import { finalLeader } from "@/components/display-stage.tsx";
-import { buttonClass } from "@/components/ui/button.tsx";
+import { ResultScreen } from "@/components/ui/result-screen.tsx";
 import { Buzzer, type BuzzerState } from "@/components/ui/buzzer.tsx";
 import { ScoreCounter } from "@/components/ui/score-counter.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
@@ -77,7 +75,7 @@ export function BuzzerScreen({
   useConnectionToast(online, "Reconnecting to the game…");
   const moment = phoneMoment(view, team, online, pending);
   useGoodResultBuzz(moment.tone === "good" ? `${view.stageId}:${moment.title}` : null);
-  if (view.stage === "final") return <ResultScreen view={view} team={team} />;
+  if (view.stage === "final") return <FinalResult view={view} team={team} />;
 
   const look = buzzerLook(view, team, online, pending);
   const style = teamStyle(team);
@@ -403,159 +401,24 @@ function fastMoneyMoment(view: TeamView, team: TeamId): Moment {
   return { title: "Survey says…", body: "Watch the TV as the answers are revealed.", tone: "calm" };
 }
 
-/** Big win / lose / tie screen when the moderator ends the game. Choreographed with GSAP. */
-function ResultScreen({ view, team }: { view: TeamView; team: TeamId }) {
+/** Big win / lose / tie screen when the moderator ends the game: the same end every game uses. */
+function FinalResult({ view, team }: { view: TeamView; team: TeamId }) {
   const leader = finalLeader(view);
   const them = otherTeam(team);
-  const mine = { name: teamName(view, team), score: view.teams[team].score, team };
-  const theirs = { name: teamName(view, them), score: view.teams[them].score, team: them };
   const outcome = leader === null ? "tie" : leader === team ? "win" : "lose";
-  const style = teamStyle(team);
-  const root = useRef<HTMLElement>(null);
-  const wonFastMoney = !!view.fastMoney?.won;
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const q = gsap.utils.selector(root);
-        const title = SplitText.create(q(".r-title"), { type: "words,chars" });
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-        if (outcome === "win") {
-          tl.from(root.current, { filter: "brightness(1.8)", duration: 0.6, ease: "power2.out" })
-            .from(q(".r-icon"), { y: -220, scale: 0.3, rotation: -40, opacity: 0, duration: 0.9, ease: "bounce.out" }, 0.1)
-            .from(q(".r-pill"), { scale: 0, opacity: 0, duration: 0.45, ease: "back.out(3)" }, "-=0.3")
-            .from(title.chars, { y: 70, rotationX: -90, opacity: 0, transformOrigin: "50% 100%", stagger: 0.035, duration: 0.6, ease: "back.out(2.2)" }, "-=0.2")
-            .from(q(".r-sub"), { y: 16, opacity: 0, duration: 0.4 }, "-=0.25")
-            .from(q(".r-box"), { y: 40, scale: 0.85, opacity: 0, stagger: 0.12, duration: 0.5, ease: "back.out(1.8)" }, "-=0.1")
-            .add(countUp(q(".r-num")), "<");
-          // The Fast Money line shows only when it was won, and GSAP warns about an empty target.
-          if (wonFastMoney) tl.from(q(".r-extra"), { scale: 0.6, opacity: 0, duration: 0.5, ease: "elastic.out(1, 0.5)" }, "-=0.5");
-          tl.from(q(".r-cta"), { y: 24, opacity: 0, duration: 0.4 }, "-=0.2")
-            // Idle: the trophy keeps bobbing and the headline glints every few seconds.
-            .to(q(".r-icon"), { y: -12, rotation: 4, duration: 0.8, ease: "sine.inOut", repeat: -1, yoyo: true }, ">")
-            .to(title.chars, { color: themeColor("--color-accent"), stagger: { each: 0.04, yoyo: true, repeat: 1 }, duration: 0.18, repeat: -1, repeatDelay: 2.4 }, "<");
-        } else if (outcome === "lose") {
-          tl.from(root.current, { opacity: 0, duration: 0.6, ease: "power1.out" })
-            .from(q(".r-icon"), { y: -60, opacity: 0, duration: 0.9, ease: "power2.out" }, 0.2)
-            .from(q(".r-pill"), { opacity: 0, y: 8, duration: 0.5 }, "-=0.4")
-            // The headline drops in heavy, then squashes a touch.
-            .from(title.words, { y: -30, opacity: 0, stagger: 0.15, duration: 0.7, ease: "power4.in" }, "-=0.2")
-            .to(q(".r-title"), { scaleY: 0.9, duration: 0.12, ease: "power1.out", yoyo: true, repeat: 1, transformOrigin: "50% 100%" })
-            .from(q(".r-sub"), { opacity: 0, duration: 0.6 }, "-=0.1")
-            .from(q(".r-box"), { y: 20, opacity: 0, stagger: 0.15, duration: 0.6 }, "-=0.3")
-            .add(countUp(q(".r-num"), { duration: 1.6 }), "<")
-            .from(q(".r-cta"), { y: 12, opacity: 0, duration: 0.5 }, "-=0.6")
-            // Idle: a slow, glum sway.
-            .fromTo(q(".r-icon"), { rotation: -3 }, { rotation: 3, y: 4, duration: 1.5, ease: "sine.inOut", repeat: -1, yoyo: true }, ">");
-        } else {
-          tl.from(q(".r-icon"), { scale: 0, rotation: -30, duration: 0.6, ease: "back.out(2.5)" })
-            .to(q(".r-icon"), { rotation: 12, duration: 0.09, repeat: 5, yoyo: true, ease: "sine.inOut" })
-            .from(title.chars, { scale: 0, opacity: 0, stagger: { each: 0.03, from: "center" }, duration: 0.45, ease: "back.out(2.5)" }, "-=0.2")
-            .from(q(".r-sub"), { y: 12, opacity: 0, duration: 0.4 }, "-=0.2")
-            .from(q(".r-box"), { y: 30, opacity: 0, stagger: 0.1, duration: 0.5, ease: "back.out(1.6)" }, "-=0.1")
-            .add(countUp(q(".r-num")), "<")
-            .from(q(".r-cta"), { y: 16, opacity: 0, duration: 0.4 }, "-=0.4");
-        }
-      });
-    },
-    { scope: root, dependencies: [outcome, wonFastMoney] },
-  );
-
-  const endedEarly = view.endedEarly ? <span className="block text-base opacity-80">The host ended the game early.</span> : null;
-
-  if (outcome === "win") {
-    return (
-      <main ref={root} className={`relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-10 text-center ${style.fill}`}>
-        <ModeToggle className="mode-toggle-floating" />
-        <div className="phone-dots absolute inset-0" aria-hidden="true" />
-        <Confetti colors={["var(--color-accent)", "var(--color-paper)", "var(--color-accent-soft)", style.edge]} />
-        <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-4 [perspective:600px]">
-          <span className="r-icon inline-block text-7xl" aria-hidden>
-            🏆
-          </span>
-          <p className="r-pill phone-glass flex items-center gap-2 rounded-full px-4 py-1 text-sm font-bold tracking-[0.2em] uppercase">
-            <TeamShape shape={style.shape} className="h-4 w-4" /> Champions
-          </p>
-          <h1 className="r-title font-display text-5xl leading-none font-bold">You won the game!</h1>
-          <p className="r-sub text-lg opacity-90">
-            Congratulations, <span className="font-bold">{mine.name}</span>!{endedEarly}
-          </p>
-          <FinalScore mine={mine} theirs={theirs} onTeam />
-          {view.fastMoney?.won && <p className="r-extra phone-glass rounded-full px-4 py-1 font-semibold">And you won Fast Money{view.prize ? `: ${view.prize}` : "!"}</p>}
-          <Link href="/join" className={`r-cta ${buttonClass("accent", "lg", "mt-2 w-full")}`}>
-            Play another game
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  if (outcome === "lose") {
-    return (
-      <main ref={root} className="result-lose flex min-h-dvh flex-col items-center justify-center px-6 py-10 text-center">
-        <ModeToggle className="mode-toggle-floating" />
-        <div className="flex w-full max-w-sm flex-col items-center gap-4">
-          <span className="r-icon inline-block text-7xl grayscale-[0.2]" aria-hidden>
-            😔
-          </span>
-          <p className="r-pill rounded-full bg-surface-tint px-4 py-1 text-sm font-bold tracking-[0.2em] text-muted uppercase">Game over</p>
-          <h1 className="r-title font-display text-5xl leading-none font-bold text-ink">So close!</h1>
-          <p className="r-sub text-lg text-muted">
-            <span className="font-bold text-ink">{theirs.name}</span> won this time. Better luck next game, {mine.name}.{endedEarly}
-          </p>
-          <FinalScore mine={mine} theirs={theirs} />
-          <Link href="/join" className={`r-cta ${buttonClass("secondary", "lg", "mt-2 w-full")}`}>
-            Play another game
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <main ref={root} className="felt-table flex min-h-dvh flex-col items-center justify-center px-6 py-10 text-center">
-      <ModeToggle className="mode-toggle-floating" />
-      <div className="flex w-full max-w-sm flex-col items-center gap-4">
-        <span className="r-icon inline-block text-7xl" aria-hidden>
-          🤝
-        </span>
-        <h1 className="r-title font-display text-5xl leading-none font-bold text-brand">It&apos;s a tie!</h1>
-        <p className="r-sub text-lg text-muted">
-          Nobody could pull ahead. What a game!{endedEarly}
-        </p>
-        <FinalScore mine={mine} theirs={theirs} />
-        <Link href="/join" className={`r-cta ${buttonClass("primary", "lg", "mt-2 w-full")}`}>
-          Play another game
-        </Link>
-      </div>
-    </main>
-  );
-}
-
-type FinalTeam = { name: string; score: number; team: TeamId };
-
-function FinalScore({ mine, theirs, onTeam = false }: { mine: FinalTeam; theirs: FinalTeam; onTeam?: boolean }) {
-  return (
-    <div className="grid w-full grid-cols-2 gap-3">
-      {[
-        { t: mine, label: "You" },
-        { t: theirs, label: "Them" },
-      ].map(({ t, label }) => {
-        const style = teamStyle(t.team);
-        return (
-          <div key={label} className={`r-box rounded-[var(--radius-panel)] px-3 py-3 ${onTeam ? "phone-glass" : "border-2 border-line bg-paper text-ink"}`}>
-            <div className={`flex items-center justify-center gap-1 text-xs font-bold tracking-wide uppercase ${onTeam ? "opacity-80" : "text-muted"}`}>
-              <TeamShape shape={style.shape} className={`h-3.5 w-3.5 ${onTeam ? "" : style.text}`} label={`${style.colour} ${style.shape}`} />
-              {label}
-            </div>
-            <div className="truncate font-semibold">{t.name}</div>
-            <div className="r-num font-display text-4xl leading-none font-bold tabular">{t.score}</div>
-          </div>
-        );
-      })}
-    </div>
+    <ResultScreen
+      outcome={outcome}
+      slot={TEAM_SLOT[team]}
+      you={teamName(view, team)}
+      winner={teamName(view, them)}
+      scores={[
+        { label: "You", name: teamName(view, team), score: view.teams[team].score, slot: TEAM_SLOT[team] },
+        { label: "Them", name: teamName(view, them), score: view.teams[them].score, slot: TEAM_SLOT[them] },
+      ]}
+      note={view.endedEarly ? "The host ended the game early." : undefined}
+      extra={view.fastMoney?.won ? `And you won Fast Money${view.prize ? `: ${view.prize}` : "!"}` : undefined}
+    />
   );
 }
 
@@ -582,9 +445,4 @@ function stageHint(view: TeamView, team: TeamId): string {
     default:
       return "Waiting…";
   }
-}
-
-/** A theme colour's current value; GSAP tweens real colours, not CSS variables. */
-function themeColor(token: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || "#ffc23d";
 }

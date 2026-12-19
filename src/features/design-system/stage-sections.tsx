@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Stage } from "@/components/board.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Celebration } from "@/components/ui/celebration.tsx";
+import { FinalStage } from "@/components/ui/final-stage.tsx";
 import { LeaderboardRow } from "@/components/ui/leaderboard-row.tsx";
 import { PhaseCardView, PhaseTransition, type PhaseCard } from "@/components/ui/phase-transition.tsx";
 import { Podium } from "@/components/ui/podium.tsx";
@@ -110,6 +111,7 @@ export function StageSections() {
           ))}
         </Specimen>
         <CelebrationDemo />
+        <FinalStageDemo />
       </div>
     </GallerySection>
   );
@@ -163,6 +165,35 @@ function CelebrationDemo() {
       <Button variant="accent" size="sm" onClick={() => setRun((r) => r + 1)}>
         Celebrate again
       </Button>
+    </Specimen>
+  );
+}
+
+function FinalStageDemo() {
+  const [run, setRun] = useState(0);
+  const [tie, setTie] = useState(false);
+  return (
+    <Specimen label="Final stage: every game's end on the TV (winner with confetti, or a tie)" tone="stage">
+      <Screen>
+        <div className="h-full px-[5cqw] py-[4cqh]">
+          <FinalStage
+            key={`${run}-${tie}`}
+            winner={tie ? null : { slot: 1, name: "The Aunties" }}
+            podium={[
+              { slot: 1, name: "The Aunties", score: tie ? 280 : 312, place: 1 },
+              { slot: 2, name: "Groomsmen", score: 280, place: tie ? 1 : 2 },
+            ]}
+          />
+        </div>
+      </Screen>
+      <div className="flex gap-2">
+        <Button variant="accent" size="sm" onClick={() => setRun((r) => r + 1)}>
+          Play again
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setTie((t) => !t)}>
+          {tie ? "Show a winner" : "Show a tie"}
+        </Button>
+      </div>
     </Specimen>
   );
 }

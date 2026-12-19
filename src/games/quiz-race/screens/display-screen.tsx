@@ -1,6 +1,7 @@
 "use client";
 
-import { Podium, type PodiumEntry } from "@/components/ui/podium.tsx";
+import { FinalStage } from "@/components/ui/final-stage.tsx";
+import type { PodiumEntry } from "@/components/ui/podium.tsx";
 import { QrCard } from "@/components/ui/qr-card.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import type { TeamSlot } from "@/components/ui/team-palette.ts";
@@ -9,7 +10,7 @@ import { CloudImage } from "@/features/media/cloud-image.tsx";
 import type { DisplayScreenProps } from "@/platform/shells/screens.ts";
 import type { DisplayView } from "../views.ts";
 import { Fastest, JoinPattern, LobbyPlayers, OptionGrid, ResultsChart, StandingRow, TeamStandingRow } from "./display-parts.tsx";
-import { PlayerFace, POINTS_BADGE, QuizClock, teamName } from "./quiz-parts.tsx";
+import { PlayerFace, POINTS_BADGE, QuizClock, teamName, teamSlot } from "./quiz-parts.tsx";
 import { useQuizDisplay } from "./use-quiz.ts";
 
 /** Rows on the scoreboard between questions. */
@@ -132,7 +133,7 @@ function podiumEntries(view: DisplayView): PodiumEntry[] {
     return view.teams
       .filter((t) => t.rank <= 3 && t.members > 0)
       .slice(0, 3)
-      .map((t) => ({ slot: t.team as TeamSlot, name: teamName(t.team), score: t.score, place: t.rank as 1 | 2 | 3 }));
+      .map((t) => ({ slot: teamSlot(t.team), name: teamName(t.team), score: t.score, place: t.rank as 1 | 2 | 3 }));
   }
   // Players are sorted best first, and ties share a place, so the top three by rank stand on the podium.
   // Colour by standing position, not by place: three players tied on 1st still get three colours.
@@ -147,22 +148,32 @@ function Final({ view }: { view: DisplayView }) {
   const podium = podiumEntries(view);
   const rest = view.mode === "teams" ? [] : view.players.slice(podium.length, FINAL_ROWS);
   return (
-    // The podium sizes its text in cqh, so the container is the whole stage area, not a short strip (names came out tiny).
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-[3vh] [container-type:size]">
-      <h1 className="font-display text-[6vh] leading-none font-bold">Final results</h1>
-      <Podium entries={podium} className="min-h-0 w-[min(80cqw,120cqh)] flex-1" />
-      {rest.length > 0 && (
-        <ol className={`grid w-full gap-x-[3vh] gap-y-[1.2vh] ${rest.length > 2 ? "grid-cols-2" : "mx-auto max-w-[80vh] grid-cols-1"}`} aria-label="Everyone else">
-          {rest.map((p) => (
-            <li key={p.id} className="flex items-center gap-[1.6vh] rounded-[1.6vh] bg-on-scene/[0.08] px-[2vh] py-[0.8vh] text-[2.8vh]">
-              <span className="w-[4vh] text-center font-display font-bold tabular-nums opacity-70">{p.rank}</span>
-              <PlayerFace name={p.name} avatar={p.avatar} seed={p.id} className="h-[4.6vh] w-[4.6vh] text-[2.8vh]" />
-              <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-              <span className="font-display font-bold tabular-nums">{p.score}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+    // The same end as every game. It sizes itself in cqh, so the container is the whole stage area, not a short strip (names came out tiny).
+    <div className="flex min-h-0 w-full flex-1 [container-type:size]">
+      <FinalStage winner={finalWinner(view)} podium={podium} podiumClassName="w-[min(80cqw,120cqh)]">
+        {rest.length > 0 && (
+          <ol className={`grid w-full gap-x-[3vh] gap-y-[1.2vh] ${rest.length > 2 ? "grid-cols-2" : "mx-auto max-w-[80vh] grid-cols-1"}`} aria-label="Everyone else">
+            {rest.map((p) => (
+              <li key={p.id} className="flex items-center gap-[1.6vh] rounded-[1.6vh] bg-on-scene/[0.08] px-[2vh] py-[0.8vh] text-[2.8vh]">
+                <span className="w-[4vh] text-center font-display font-bold tabular-nums opacity-70">{p.rank}</span>
+                <PlayerFace name={p.name} avatar={p.avatar} seed={p.id} className="h-[4.6vh] w-[4.6vh] text-[2.8vh]" />
+                <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                <span className="font-display font-bold tabular-nums">{p.score}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </FinalStage>
     </div>
   );
+}
+
+/** The one team or player in first place, or null when first is shared. */
+function finalWinner(view: DisplayView): { slot: TeamSlot; name: string } | null {
+  if (view.mode === "teams") {
+    const top = view.teams.filter((t) => t.rank === 1 && t.members > 0);
+    return top.length === 1 ? { slot: teamSlot(top[0].team), name: teamName(top[0].team) } : null;
+  }
+  const top = view.players.filter((p) => p.rank === 1);
+  return top.length === 1 ? { slot: PODIUM_SLOT[1], name: top[0].name } : null;
 }

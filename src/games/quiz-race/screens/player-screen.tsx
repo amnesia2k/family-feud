@@ -7,6 +7,7 @@ import { notify } from "@/components/toast.tsx";
 import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { PhoneShell } from "@/components/ui/phone-shell.tsx";
+import { outcomeFor, ResultScreen } from "@/components/ui/result-screen.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
@@ -15,7 +16,7 @@ import { api } from "../../../../convex/_generated/api";
 import type { PlayerView } from "../views.ts";
 import { randomFriendlyName } from "@/platform/nicknames.ts";
 import { AnswerPad, ResultCard, TeamTag, TwoStepJoin } from "./player-parts.tsx";
-import { ordinal, PlayerFace } from "./quiz-parts.tsx";
+import { ordinal, PlayerFace, teamName, teamSlot } from "./quiz-parts.tsx";
 import { useQuizPlayer } from "./use-quiz.ts";
 
 /** Matches the server's player-name limit (convex/participants.ts). */
@@ -119,6 +120,8 @@ function Playing({ code, roomId, token, presenceId }: { code: string; roomId: st
   // The join info flips to "You were removed" a moment later.
   if (result.status !== "ok") return <LoadingScreen label="Checking your place" />;
   const view = result.view;
+  // The same full-screen end as every game: confetti for the winners, "So close!" for the rest.
+  if (view.stage === "final" && view.you && !view.pending) return <FinalResult view={view} you={view.you} />;
 
   async function pick(choice: number) {
     const ack = await answer(choice);
@@ -137,7 +140,6 @@ function Playing({ code, roomId, token, presenceId }: { code: string; roomId: st
             {view.stage === "question" && <AnswerPad view={view} serverNow={serverNow} onPick={pick} />}
             {view.stage === "reveal" && <ResultCard view={view} />}
             {view.stage === "standings" && <Standing view={view} />}
-            {view.stage === "final" && <Standing view={view} final />}
           </>
         )}
       </div>
@@ -173,7 +175,55 @@ function Lobby({ view }: { view: PlayerView }) {
   );
 }
 
-function Standing({ view, final = false }: { view: PlayerView; final?: boolean }) {
+/** Podium gold, the same colour the TV gives first place, for a solo player's win. */
+const SOLO_SLOT = 3;
+
+type You = NonNullable<PlayerView["you"]>;
+
+/** Your end: your team against the others in team mode, or you against the leader. */
+function FinalResult({ view, you }: { view: PlayerView; you: You }) {
+  const mine = view.yourTeam;
+  if (mine) {
+    const playing = view.teams.filter((t) => t.members > 0);
+    const others = playing.filter((t) => t.team !== mine.team);
+    return (
+      <ResultScreen
+        outcome={outcomeFor(mine.rank, playing.map((t) => t.rank))}
+        slot={teamSlot(mine.team)}
+        you={`${you.name} and the ${teamName(mine.team)}`}
+        winner={joinNames(others.filter((t) => t.rank === 1).map((t) => `The ${teamName(t.team)}`))}
+        scores={[
+          { label: "You", name: teamName(mine.team), score: mine.score, slot: teamSlot(mine.team) },
+          ...others.map((t) => ({ label: others.length === 1 ? "Them" : ordinal(t.rank), name: teamName(t.team), score: t.score, slot: teamSlot(t.team) })),
+        ]}
+      />
+    );
+  }
+  const rivals = view.players.filter((p) => p.id !== you.id);
+  // Beside your score: the winner if it wasn't you, or whoever came closest if it was.
+  const beside = you.rank === 1 ? rivals[0] : rivals.find((p) => p.rank === 1);
+  return (
+    <ResultScreen
+      outcome={outcomeFor(you.rank, view.players.map((p) => p.rank))}
+      slot={SOLO_SLOT}
+      you={you.name}
+      winner={joinNames(rivals.filter((p) => p.rank === 1).map((p) => p.name))}
+      scores={[
+        { label: `You · ${ordinal(you.rank)}`, name: you.name, score: you.score },
+        ...(beside ? [{ label: ordinal(beside.rank), name: beside.name, score: beside.score }] : []),
+      ]}
+    />
+  );
+}
+
+/** "Ada", "Ada and Tunde", "Ada, Tunde and 3 others": a short line, however many tie. */
+function joinNames(names: string[]): string | undefined {
+  if (names.length === 0) return undefined;
+  if (names.length <= 2) return names.join(" and ");
+  return `${names[0]}, ${names[1]} and ${names.length - 2} other${names.length === 3 ? "" : "s"}`;
+}
+
+function Standing({ view }: { view: PlayerView }) {
   const you = view.you;
   if (!you) return null;
   const team = view.yourTeam;
@@ -181,7 +231,7 @@ function Standing({ view, final = false }: { view: PlayerView; final?: boolean }
     <div className="flex flex-col items-center gap-3 py-4 text-center" role="status">
       {team ? (
         <>
-          <p className="font-display font-bold text-muted">{final ? "Game over. Your team finished" : "Your team is"}</p>
+          <p className="font-display font-bold text-muted">Your team is</p>
           <h1 className="font-display text-6xl font-bold">{ordinal(team.rank)}</h1>
           <TeamTag team={team.team} />
           <p className="font-display text-xl font-bold tabular-nums">Team score {team.score}</p>
@@ -189,12 +239,12 @@ function Standing({ view, final = false }: { view: PlayerView; final?: boolean }
         </>
       ) : (
         <>
-          <p className="font-display font-bold text-muted">{final ? "Game over. You finished" : "You're in"}</p>
+          <p className="font-display font-bold text-muted">You&apos;re in</p>
           <h1 className="font-display text-6xl font-bold">{ordinal(you.rank)}</h1>
           <p className="font-display text-2xl font-bold tabular-nums">{you.score} points</p>
         </>
       )}
-      <p className="text-muted">{final ? "Thanks for playing!" : "Next question coming up."}</p>
+      <p className="text-muted">Next question coming up.</p>
     </div>
   );
 }

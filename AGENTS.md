@@ -81,7 +81,8 @@ the guide for the stack you are touching.
     put `<ModeToggle />` on every new screen.
   - **UI pieces come from `src/components/ui/`** (button, chip, team badge,
     avatar, avatar picker, room code, score counter, timer ring, field, empty state,
-    confirm dialog, select, modal): typed
+    confirm dialog, select, modal, and the end of every game: `ResultScreen`
+    on phones, `FinalStage` on the TV): typed
     variant maps, no cva. Teams use the 8-slot palette with a shape each
     (`team-palette.ts`), never colour alone. Every new component goes on the
     dev-only `/dev/components` gallery in the same change. Motion uses the
