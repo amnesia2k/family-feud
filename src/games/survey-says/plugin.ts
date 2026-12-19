@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { AnyGamePlugin, GamePlugin, OnlineSet, PlatformActor, RoomSummary } from "../../platform/game-plugin.ts";
+import { placingsFromScores } from "../../platform/event-scoring.ts";
+import type { AnyGamePlugin, GamePlugin, OnlineSet, Placing, PlatformActor, RoomSummary } from "../../platform/game-plugin.ts";
 import { applyCommand, createGame } from "./engine.ts";
 import { blankPack, fillImportDefaults, isPlayable, parsePack, validatePack } from "./pack.ts";
 import { hostCommandSchema, teamCommandSchema, type Actor, type Command } from "./protocol.ts";
@@ -64,6 +65,18 @@ function phaseOf(stage: Stage): Pick<RoomSummary, "phase" | "label"> {
   if (stage.startsWith("fm")) return { phase: "playing", label: "Fast Money" };
   if (stage === "roundResult") return { phase: "playing", label: "Between rounds" };
   return { phase: "playing", label: "Round in play" };
+}
+
+/**
+ * Finishing places at the end, by seat. The declared winner comes first even
+ * if Fast Money left the scores level; without one, the higher score wins and
+ * a tie shares first place.
+ */
+function placings(state: GameState): Placing[] | null {
+  if (state.stage !== "final") return null;
+  const { A, B } = state.teams;
+  if (state.winner) return [{ place: 1, ids: [state.winner] }, { place: 2, ids: [state.winner === "A" ? "B" : "A"] }];
+  return placingsFromScores([{ id: "A", score: A.score }, { id: "B", score: B.score }]);
 }
 
 export const surveySays: GamePlugin<GameState, Command, SurveySaysSettings, Pack, HostView, PublicView, TeamView | PublicView> = {
@@ -131,6 +144,7 @@ export const surveySays: GamePlugin<GameState, Command, SurveySaysSettings, Pack
     scores: (["A", "B"] as const).map((t) => ({ name: state.teams[t].name, score: state.teams[t].score })),
     detail: state.pack.name,
   }),
+  placings,
 };
 
 /** The same plugin, erased for the registry. */

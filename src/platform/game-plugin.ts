@@ -41,7 +41,16 @@ export interface CreateInput<Settings, Pack> {
   now: number;
 }
 
-/** A game's question/prompt format, if it uses packs. */
+/**
+ * One finishing place in an ended game, for Event Mode's leaderboard.
+ * `ids` are participant IDs (player games) or seats (seat games); ties
+ * share a place.
+ */
+export interface Placing {
+  place: number;
+  ids: string[];
+}
+
 /** One problem the pack editor shows. Errors block play; warnings are advice. */
 export interface PackIssueBase {
   level: "error" | "warning";
@@ -168,6 +177,12 @@ export interface GamePlugin<S, Command, Settings, Pack, HostView, DisplayView, P
   displayView(state: S, online: OnlineSet): DisplayView;
   playerView(state: S, online: OnlineSet, player: PlayerRef): PlayerView;
   summary(state: S): RoomSummary;
+  /**
+   * Finishing places once the game has ended (place 1 won), or null while it
+   * is still going. Event Mode turns them into event points. A game without
+   * it never scores at events.
+   */
+  placings?(state: S): Placing[] | null;
 }
 
 /**

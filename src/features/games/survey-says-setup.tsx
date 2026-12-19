@@ -1,5 +1,6 @@
 "use client";
 
+import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
@@ -46,7 +47,7 @@ function savedRules(raw: string | null): GameRules | null {
 export function SurveySaysSetup() {
   const router = useRouter();
   const packs = useSurveySaysPacks();
-  const createRoom = useMutation(api.rooms.create);
+  const createRoom = useCreateRoom();
   const [chosenPack, setChosenPack] = useState("");
   const [prize, setPrize] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,7 +64,7 @@ export function SurveySaysSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), {
+      const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules }}), {
         loading: "Creating your room…",
         success: (res) => `Room ${res.code} is ready`,
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),

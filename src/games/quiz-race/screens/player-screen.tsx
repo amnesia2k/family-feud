@@ -10,6 +10,7 @@ import { PhoneShell } from "@/components/ui/phone-shell.tsx";
 import { outcomeFor, ResultScreen } from "@/components/ui/result-screen.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
+import { useEventGuestToken } from "@/features/events/guest-token.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import type { PlayerScreenProps } from "@/platform/shells/screens.ts";
 import { api } from "../../../../convex/_generated/api";
@@ -55,6 +56,8 @@ export default function QuizRacePlayer({ code }: PlayerScreenProps) {
 
 function JoinForm({ code, roomCode }: { code: string; roomCode: string }) {
   const join = useMutation(api.participants.join);
+  // At an Event Mode event the phone keeps the guest's token, so its places count for them.
+  const guestToken = useEventGuestToken();
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +66,7 @@ function JoinForm({ code, roomCode }: { code: string; roomCode: string }) {
     setBusy(true);
     const id = notify.loading("Joining…");
     try {
-      const r = await join({ code, name, ...(avatar ? { avatar } : {}) });
+      const r = await join({ code, name, ...(avatar ? { avatar } : {}), ...(guestToken ? { token: guestToken } : {}) });
       if (!r.ok) notify.error(r.error, { id });
       else {
         saveTeamPass(code, { roomId: r.roomId, token: r.token });

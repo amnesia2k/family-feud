@@ -48,6 +48,7 @@ const allRows = (t: Backend) =>
     packs: await ctx.db.query("packs").collect(),
     rooms: await ctx.db.query("rooms").collect(),
     events: await ctx.db.query("events").collect(),
+    eventGuests: await ctx.db.query("eventGuests").collect(),
     participants: await ctx.db.query("participants").collect(),
     actions: await ctx.db.query("actions").collect(),
   }));
@@ -95,6 +96,8 @@ describe("Clerk webhook", () => {
     const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
     const phone = await t.mutation(api.participants.join, { code, name: "Lions" });
     if (!phone.ok) throw new Error("claim failed");
+    const party = await host.mutation(api.events.create, { name: "Party" });
+    await t.mutation(api.events.join, { code: party.code, name: "Ada" });
     // A recorded command, as a retried buzz or host action leaves behind.
     await t.run((ctx) => ctx.db.insert("actions", { roomId, actionId: "h:action-0001", result: { ok: true }, createdAt: Date.now() }));
     await other.mutation(api.packs.create, { from: { kind: "blank" } });
@@ -108,6 +111,7 @@ describe("Clerk webhook", () => {
     expect(rows.packs).toHaveLength(1);
     expect(rows.rooms).toHaveLength(1);
     expect(rows.events).toHaveLength(1);
+    expect(rows.eventGuests).toHaveLength(0);
     expect(rows.participants).toHaveLength(0);
     expect(rows.actions).toHaveLength(0);
     expect(await t.query(api.rooms.displayRoom, { roomId })).toEqual({ status: "notFound" });

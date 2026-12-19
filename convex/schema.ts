@@ -53,7 +53,9 @@ export default defineSchema({
   /**
    * An occasion a host runs games at (a wedding, a birthday, Friday's office
    * party). Every new room belongs to one; a room started on its own gets an
-   * event of its own. Event screens arrive in M6.
+   * event of its own. An Event Mode event (made from the Events page) also
+   * has a `code`: guests join the whole night once with it, the TV follows
+   * `screen`, and finished games add to one leaderboard.
    */
   events: defineTable({
     ownerId: v.id("users"),
@@ -61,7 +63,29 @@ export default defineSchema({
     createdAt: v.number(),
     /** Last time a game was added, for "recent events" lists. */
     updatedAt: v.number(),
-  }).index("by_owner_and_updated", ["ownerId", "updatedAt"]),
+    /** Event Mode only: the join code, unique across rooms and events. */
+    code: v.optional(v.string()),
+    /** Event Mode only: what the TV shows between and during games. */
+    screen: v.optional(v.union(v.literal("welcome"), v.literal("game"), v.literal("break"), v.literal("results"))),
+    /** Event Mode only: the game on now (or last), which guests' phones follow. */
+    currentRoomId: v.optional(v.id("rooms")),
+  })
+    .index("by_owner_and_updated", ["ownerId", "updatedAt"])
+    .index("by_code", ["code"]),
+
+  /**
+   * A guest at an Event Mode event: joined once with the event code, plays
+   * every game of the night under one name. Only the SHA-256 of the phone's
+   * token is stored; the same hash goes on the guest's participant row in
+   * each game, so one token works everywhere.
+   */
+  eventGuests: defineTable({
+    eventId: v.id("events"),
+    tokenHash: v.string(),
+    name: v.string(),
+    avatar: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_event_and_token", ["eventId", "tokenHash"]),
 
   /**
    * A phone in a room: a guest who joined with the room code. Only the
@@ -76,6 +100,8 @@ export default defineSchema({
     name: v.string(),
     avatar: v.optional(v.string()),
     seat: v.optional(v.string()),
+    /** The event guest this phone is, when it joined through Event Mode. */
+    guestId: v.optional(v.id("eventGuests")),
     createdAt: v.number(),
   })
     .index("by_room_and_token", ["roomId", "tokenHash"])

@@ -2,11 +2,13 @@
 
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { use } from "react";
+import { useRouter } from "next/navigation";
+import { use, useEffect } from "react";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { buttonClass } from "@/components/ui/button.tsx";
 import { PhoneShell } from "@/components/ui/phone-shell.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
+import { EventPlayer } from "@/features/events/event-player.tsx";
 import { useTeamPass } from "@/features/game/team-token.ts";
 import { useJoinOpened } from "@/features/metrics/use-join-opened.ts";
 import { useApplyLook } from "@/features/theme/look.ts";
@@ -18,6 +20,9 @@ import { UnknownGame } from "./unknown-game.tsx";
  * A guest's phone for any game: looks the code up, says so when no room uses
  * it, wears the host's look, then hands the phone to the room's game. The
  * game's screen asks for the same join info (same args, one subscription).
+ * A code that is an Event Mode event goes to the event's phone instead, and a
+ * new phone on one of that event's games is sent to the event first, so it
+ * joins the night (and its leaderboard) rather than a single game.
  */
 export function PlayerShell({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
@@ -25,8 +30,17 @@ export function PlayerShell({ params }: { params: Promise<{ code: string }> }) {
   const info = useQuery(api.participants.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
   useApplyLook(info?.look);
   useJoinOpened(code, Boolean(info));
+  const event = useQuery(api.events.lookup, info === null ? { code } : "skip");
+  const router = useRouter();
+  const toEvent = info && !info.you && pass === null ? info.eventCode : null;
+  useEffect(() => {
+    if (toEvent) router.replace(`/join/${toEvent}`);
+  }, [toEvent, router]);
 
+  if (info === null && event === undefined) return <LoadingScreen label={`Looking up ${code}`} />;
+  if (info === null && event) return <EventPlayer code={event.code} eventName={event.name} look={event.look} />;
   if (info === null) return <NoRoom code={code} />;
+  if (toEvent) return <LoadingScreen label="Joining the event" />;
   if (!info) return <LoadingScreen label={`Looking up game ${code}`} />;
   const screens = screensFor(info.gameId);
   if (!screens) return <UnknownGame />;

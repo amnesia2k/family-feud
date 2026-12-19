@@ -14,6 +14,7 @@ import { TeamShape } from "@/components/ui/team-shape.tsx";
 import { TEAM_SLOT, otherTeam, teamStyle } from "@/components/ui/team-slot.ts";
 import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
+import { useEventGuestToken } from "@/features/events/guest-token.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { teamJoinInfo } from "@/features/game/team-join-info.ts";
 import { useTeamRoom } from "@/features/game/use-team-room.ts";
@@ -37,6 +38,8 @@ export default function SurveySaysPlayer({ code }: PlayerScreenProps) {
   const raw = useQuery(api.participants.joinInfo, pass === undefined ? "skip" : { code, token: pass?.token });
   const info = raw ? teamJoinInfo(raw) : raw;
   const joinRoom = useMutation(api.participants.join);
+  // At an Event Mode event the team phone keeps the guest's token, so a win counts for them.
+  const guestToken = useEventGuestToken();
   const [claiming, setClaiming] = useState<TeamId | "new" | null>(null);
   // A team name typed on /join arrives as ?team=…; join with it straight away.
   const preset = (useSearchParams().get("team") ?? "").trim().slice(0, TEAM_NAME_MAX);
@@ -52,7 +55,7 @@ export default function SurveySaysPlayer({ code }: PlayerScreenProps) {
     const name = "name" in body ? body.name : info?.teams[body.team].name;
     const id = notify.loading("Joining the game…");
     try {
-      const r = await joinRoom({ code, ...("team" in body ? { seat: body.team } : body) });
+      const r = await joinRoom({ code, ...(guestToken ? { token: guestToken } : {}), ...("team" in body ? { seat: body.team } : body) });
       if (!r.ok) {
         notify.error(r.error, { id });
         return;
