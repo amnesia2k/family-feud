@@ -49,7 +49,6 @@ const allRows = (t: Backend) =>
     rooms: await ctx.db.query("rooms").collect(),
     events: await ctx.db.query("events").collect(),
     participants: await ctx.db.query("participants").collect(),
-    teamSessions: await ctx.db.query("teamSessions").collect(),
     actions: await ctx.db.query("actions").collect(),
   }));
 
@@ -110,7 +109,6 @@ describe("Clerk webhook", () => {
     expect(rows.rooms).toHaveLength(1);
     expect(rows.events).toHaveLength(1);
     expect(rows.participants).toHaveLength(0);
-    expect(rows.teamSessions).toHaveLength(0);
     expect(rows.actions).toHaveLength(0);
     expect(await t.query(api.rooms.displayRoom, { roomId })).toEqual({ status: "notFound" });
   });

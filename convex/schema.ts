@@ -2,8 +2,6 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { lookValidator } from "./model/look";
 
-const teamId = v.union(v.literal("A"), v.literal("B"));
-
 export default defineSchema({
   /**
    * A host account. Clerk owns sign-in; this row is our copy of the profile so
@@ -82,21 +80,6 @@ export default defineSchema({
   })
     .index("by_room_and_token", ["roomId", "tokenHash"])
     .index("by_room_and_seat", ["roomId", "seat"]),
-
-  /**
-   * Before M3: which phone held a Survey Says team slot. Read-only now, as a
-   * fallback so phones that joined before the move keep working. Drop it
-   * once those rooms have aged out (docs/m3-plan.md, step 3). Tokens are
-   * stored hashed, as in `participants`.
-   */
-  teamSessions: defineTable({
-    roomId: v.id("rooms"),
-    team: teamId,
-    tokenHash: v.string(),
-    createdAt: v.number(),
-  })
-    .index("by_room_and_team", ["roomId", "team"])
-    .index("by_room_and_token", ["roomId", "tokenHash"]),
 
   /**
    * Results of commands already applied, keyed by the client's action ID, so

@@ -58,20 +58,14 @@ export async function deleteRoomChildren(
     .withIndex("by_room_and_seat", (q) => q.eq("roomId", roomId))
     .take(budget);
   for (const p of phones) await ctx.db.delete(p._id);
-  const legacy = await ctx.db
-    .query("teamSessions")
-    .withIndex("by_room_and_team", (q) => q.eq("roomId", roomId))
-    .take(budget - phones.length);
-  for (const s of legacy) await ctx.db.delete(s._id);
-  const sessions = [...phones, ...legacy];
-  const left = budget - sessions.length;
-  if (left <= 0) return { deleted: sessions.length, finished: false };
+  const left = budget - phones.length;
+  if (left <= 0) return { deleted: phones.length, finished: false };
   const actions = await ctx.db
     .query("actions")
     .withIndex("by_room_and_action", (q) => q.eq("roomId", roomId))
     .take(left);
   for (const a of actions) await ctx.db.delete(a._id);
-  return { deleted: sessions.length + actions.length, finished: actions.length < left };
+  return { deleted: phones.length + actions.length, finished: actions.length < left };
 }
 
 /** Which phones (by seat or participant ID) and TV are connected now, from the presence component. */

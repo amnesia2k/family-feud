@@ -3,7 +3,6 @@ import type { PublicView } from "../src/games/survey-says/views.ts";
 import { STARTER_PACK_ID } from "../src/games/survey-says/starter-pack.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { sha256Hex } from "./model/tokens";
 import { asHost, newBackend } from "./test.setup";
 
 const ACTION = (n: number) => `action-${String(n).padStart(4, "0")}`;
@@ -100,24 +99,6 @@ describe("teams", () => {
     const { t, code, a } = await roomWithTwoTeams();
     const again = await t.mutation(api.participants.join, { code, name: "Whatever", token: a.token });
     expect(again).toMatchObject({ ok: true, token: a.token, you: { seat: "A" } });
-  });
-
-  test("a phone that joined before participants existed keeps working until its seat is released", async () => {
-    const t = newBackend();
-    const host = asHost(t);
-    const { roomId, code } = await host.mutation(api.rooms.create, { gameId: "survey-says", packId: STARTER_PACK_ID });
-    const fresh = await t.mutation(api.participants.join, { code, name: "Lions" });
-    if (!fresh.ok) throw new Error("claim failed");
-    // Swap the new row for a pre-M3 teamSessions row holding the same token.
-    const legacyToken = "legacy-token-legacy-token-legacy-token";
-    await t.run(async (ctx) => {
-      const rows = await ctx.db.query("participants").collect();
-      for (const r of rows) await ctx.db.delete(r._id);
-      await ctx.db.insert("teamSessions", { roomId, team: "A", tokenHash: await sha256Hex(legacyToken), createdAt: 0 });
-    });
-    expect(await t.query(api.participants.view, { roomId, token: legacyToken })).toMatchObject({ status: "ok", you: { seat: "A" } });
-    await host.mutation(api.participants.release, { roomId, seat: "A" });
-    expect(await t.query(api.participants.view, { roomId, token: legacyToken })).toEqual({ status: "revoked" });
   });
 
   test("releasing a slot revokes that phone at once", async () => {

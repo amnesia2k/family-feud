@@ -105,7 +105,7 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Shared primitives: deadline timer, scoring/leaderboard, packs with `gameId` (step 5)
 - [x] Packs page for every game: one Packs page with a game filter; New/Import/AI helper act on the game picked in "Make a pack for". "New pack" opens an unsaved builder (`/host/packs/new?game=<id>`) and only creates the pack on Create; a new pack's save bar has Save draft (creates it with issues and all) and Create pack (once it can be played); every builder asks before you leave, by link or the Back button (Keep editing / Leave)
 - [x] Stub second game proves no Feud code is copied: Quick Poll, dev only (step 7)
-- [ ] Drop `teamSessions` once rooms from before M3 have aged out (deletes data: ask first)
+- [x] Drop `teamSessions` (2026-12-19: empty in production; the 2 dev rows were from finished rooms)
 
 ## M4. Release 1 games
 ### Kahoot-style Quiz Race
