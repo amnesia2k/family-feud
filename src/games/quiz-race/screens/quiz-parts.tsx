@@ -8,6 +8,7 @@ import { useServerClock } from "@/features/game/clock.ts";
 import { secondsLeft } from "@/platform/deadline.ts";
 
 export { PlayerFace } from "@/features/game/player-face.tsx";
+export { ordinal } from "@/platform/leaderboard.ts";
 
 /**
  * Each option's colour and shape, by position: the TV and the phones use the
@@ -32,7 +33,12 @@ export function OptionMark({ index, className = "h-8 w-8", iconClassName = "h-5 
 
 /** A team's palette style (team mode): slot 1 to 8, each a colour and a shape. */
 export function teamStyle(team: number) {
-  return TEAM_STYLE[(team >= 1 && team <= 8 ? team : 1) as TeamSlot];
+  return TEAM_STYLE[teamSlot(team)];
+}
+
+/** A team's palette slot: teams are numbered from 1, the same as the palette. */
+export function teamSlot(team: number): TeamSlot {
+  return (team >= 1 && team <= 8 ? team : 1) as TeamSlot;
 }
 
 /** "Blue team", said and shown the same everywhere. */
@@ -76,9 +82,3 @@ export function QuizClock({ opensAt, deadline, total, serverNow, size, tone = "p
   return <TimerRing secondsLeft={secondsLeft(deadline, now)} totalSeconds={total} size={size} />;
 }
 
-/** "1st", "2nd", "3rd", "4th"… for standings read out loud. */
-export function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
-}
