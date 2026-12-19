@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GamesRules } from "@/features/how-to-play/games-rules.tsx";
 import { NeedsAndTips, NightSteps, OverviewCta, OverviewHero, ThreeScreens } from "@/features/how-to-play/platform-overview.tsx";
+import { EventModeGuide } from "@/features/marketing/event-mode.tsx";
 import { SiteFooter } from "@/features/marketing/site-footer.tsx";
 import { SiteNav } from "@/features/marketing/site-nav.tsx";
 import { pageMeta } from "@/lib/site";
@@ -22,6 +23,7 @@ export default function HowToPlay() {
         <ThreeScreens />
         <NightSteps />
         <GamesRules />
+        <EventModeGuide />
         <NeedsAndTips />
         <OverviewCta />
       </div>

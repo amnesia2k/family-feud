@@ -117,12 +117,17 @@ export async function guestForToken(ctx: QueryCtx, eventId: Id<"events">, token:
     .unique();
 }
 
-/** Every guest at an event, in the order they joined. */
+/**
+ * Every guest at an event, in the order they joined. The index orders by
+ * token hash (random), so sort: tied guests on the board then list first
+ * come, first served, and stay put between refreshes.
+ */
 export async function eventGuests(ctx: QueryCtx, eventId: Id<"events">): Promise<EventGuestDoc[]> {
-  return ctx.db
+  const guests = await ctx.db
     .query("eventGuests")
     .withIndex("by_event_and_token", (q) => q.eq("eventId", eventId))
     .take(EVENT_GUEST_MAX);
+  return guests.sort((a, b) => a._creationTime - b._creationTime);
 }
 
 /** An event's games, oldest first. */

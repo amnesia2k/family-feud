@@ -4,6 +4,7 @@ export const FAQS: [question: string, answer: string][] = [
   ["Do guests need an app or an account?", "No. They scan the QR code on the TV (or type the room code) and play in the browser."],
   ["Can I write my own questions?", "Yes. Every game has packs you can write yourself: survey questions and answers, quiz questions with pictures, or word lists. Import a list, or copy our prompt into any AI chat assistant and paste its reply back. Packs are saved to your account."],
   ["How many people can play?", "Survey Says is two teams with one buzzer phone each, and as many people shouting answers as the room holds. Quiz Race and Guess the Word take up to 100 phones, solo or in teams."],
+  ["Can we play several games in one night?", "Yes. Start an event from the Events page: guests join once with one code, their phones follow each game you put on, and every finished game adds points (3 for 1st, 2 for 2nd, 1 for 3rd) to one leaderboard on the TV."],
   ["Does it cost anything?", "Hosting is free right now."],
 ];
 

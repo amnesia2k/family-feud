@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import Link from "next/link";
 import { use } from "react";
 import { LoadingScreen } from "@/components/loading-screen.tsx";
 import { useConnectionToast } from "@/features/game/use-connection-toast.ts";
@@ -27,5 +28,18 @@ export function HostShell({ params }: { params: Promise<{ room: string }> }) {
   if (result.status !== "ok") return <NoAccess status={result.status} room={room} />;
   const screens = screensFor(result.gameId);
   if (!screens) return <UnknownGame />;
-  return <screens.Host room={room} />;
+  return (
+    <>
+      <screens.Host room={room} />
+      {result.eventId && (
+        // A game run inside Event Mode: one tap back to the night's console.
+        <Link
+          href={`/host/events/${result.eventId}`}
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 rounded-full border-2 border-line bg-paper px-4 py-2 font-display text-sm font-bold text-ink shadow-lg hover:border-brand"
+        >
+          ← Event
+        </Link>
+      )}
+    </>
+  );
 }

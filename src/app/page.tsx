@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/features/marketing/cta-band.tsx";
 import { Faq, FAQS } from "@/features/marketing/faq.tsx";
+import { EventModeSection } from "@/features/marketing/event-mode.tsx";
 import { FeatureGrid } from "@/features/marketing/feature-grid.tsx";
 import { GameDeck } from "@/features/marketing/game-deck.tsx";
 import { Hero } from "@/features/marketing/hero.tsx";
@@ -43,6 +44,7 @@ export default function Home() {
       <OccasionMarquee />
       <GameDeck />
       <HowItWorks />
+      <EventModeSection />
       <FeatureGrid />
       <Faq />
       <CtaBand />

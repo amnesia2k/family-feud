@@ -3,7 +3,6 @@
 import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
 import { useSurveySaysPacks } from "@/features/packs/survey-says-packs.ts";
 import { useState, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -16,7 +15,6 @@ import { Chip } from "@/components/ui/chip.tsx";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/games/survey-says/rules.ts";
 import { SURVEY_SAYS_ID } from "@/games/survey-says/plugin.ts";
-import { api } from "../../../convex/_generated/api";
 import { SkeletonGrid } from "@/components/ui/state-panels.tsx";
 import { PackPreviewButton } from "./pack-preview.tsx";
 import { Step, SummaryRow } from "./setup-parts.tsx";

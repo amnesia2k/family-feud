@@ -20,6 +20,7 @@ interface NavItem {
 const MAIN_NAV: NavItem[] = [
   { href: "/host", label: "Home", icon: "home" },
   { href: "/host/games", label: "Games", icon: "game" },
+  { href: "/host/events", label: "Events", icon: "sparkle" },
   { href: "/host/rooms", label: "My Rooms", icon: "tv" },
   { href: "/host/packs", label: "Packs", icon: "book" },
   { href: "/host/account", label: "Settings", icon: "settings" },

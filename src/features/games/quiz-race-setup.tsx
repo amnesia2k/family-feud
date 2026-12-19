@@ -3,7 +3,7 @@
 import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SiteIcon } from "@/components/site-icon";

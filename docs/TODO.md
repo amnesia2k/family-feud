@@ -143,12 +143,19 @@ Working plan and what each step shipped: [m3-plan.md](m3-plan.md).
 - [x] Pack manager for every game type (create, duplicate, import/export): one Packs page for all three live games; builders download a pack as JSON and the Packs page imports it (or an AI reply) back
 
 ## M6. Event Mode
-- [ ] Event setup: title, branding, reorderable game sequence
-- [ ] Persistent guest identity across games in an event
-- [ ] Display transitions: welcome/QR, between-game, break, results
-- [ ] Event leaderboard (configurable, non-scoring games supported)
-- [ ] Host controls: start, pause, resume, skip, end; participant management
-- [ ] End-of-event summary
+Shipped: one join code per event (`/host/events`), guests who join once and
+follow each game, an event TV (`/display/event/<id>`) with welcome, game,
+break and results screens, and a leaderboard from finished games' places
+(3/2/1 points; `GamePlugin.placings`).
+- [x] Event setup: name, one join code, games added from the event console
+- [x] Persistent guest identity across games in an event (`eventGuests`, one token)
+- [x] Display transitions: welcome/QR, game, break, results
+- [x] Event leaderboard; games without `placings` simply don't score
+- [x] Host controls: what the TV shows, put any earlier game back up, remove a guest
+- [ ] Event branding beyond the host's look (cover image, colours per event)
+- [ ] Planned, reorderable game sequence (games are added as the night goes for now)
+- [ ] Scoring off / custom points per event
+- [ ] End-of-event summary page to share afterwards
 
 ## M7. Pilots
 - [ ] Recruit pilot hosts (MCs, wedding/birthday planners, a corporate organiser)

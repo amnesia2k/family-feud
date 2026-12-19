@@ -6,7 +6,7 @@ import { internal } from "./_generated/api";
 import { env, internalMutation, mutation, query } from "./_generated/server";
 import { ErrorCode, fail } from "./model/errors";
 import { loadGamePack } from "./model/packs";
-import { getOwnedRoom, getRoom, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
+import { getOwnedRoom, roomGame, roomOnline, runCommand, type RoomDoc } from "./model/rooms";
 import { currentUser, ensureUser } from "./model/users";
 import { actionIdArg, isValidActionId } from "./model/validators";
 import { roomLook } from "./model/look";
@@ -132,7 +132,15 @@ export const hostRoom = query({
     const host = await currentUser(ctx);
     if (host === null || room.ownerId !== host._id) return { status: "forbidden" as const };
     const game = roomGame(room);
-    return { status: "ok" as const, gameId: game.id, view: game.hostView(room.state, await roomOnline(ctx, room._id)), look: await roomLook(ctx, room) };
+    const event = room.eventId ? await ctx.db.get(room.eventId) : null;
+    return {
+      status: "ok" as const,
+      gameId: game.id,
+      view: game.hostView(room.state, await roomOnline(ctx, room._id)),
+      look: await roomLook(ctx, room),
+      /** Set when the game is part of an Event Mode event, for the console's way back to it. */
+      eventId: event?.code ? event._id : null,
+    };
   },
 });
 

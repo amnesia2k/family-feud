@@ -21,10 +21,10 @@ instead, because a rejected move is normal play.
 
 | Function | Kind | Who can call | What it does |
 |---|---|---|---|
-| `create` | mutation | Host | Start a new game of `gameId` from a pack (built-in or the host's own), inside an event |
+| `create` | mutation | Host | Start a new game of `gameId` from a pack (built-in or the host's own), inside an event; in an Event Mode event it becomes the game on now |
 | `mine` | query | Host | The host's recent games, newest first |
 | `page` | query | Host | Every room the host made, a page at a time (My Rooms) |
-| `hostRoom` | query | Room host | Everything the host console shows, hidden answers included; others get a status, not data |
+| `hostRoom` | query | Room host | Everything the host console shows, hidden answers included (and its Event Mode event, if any); others get a status, not data |
 | `displayRoom` | query | Public | The TV board: each game's display view, with hidden information left out |
 | `command` | mutation | Room host | Apply one host command; returns an Ack |
 | `expireTimer` | internal mutation | Scheduler | Ends a countdown when its deadline passes |
@@ -33,12 +33,29 @@ instead, because a rejected move is normal play.
 
 | Function | Kind | Who can call | What it does |
 |---|---|---|---|
-| `joinInfo` | query | Public | What the join screen needs before a phone picks a seat or a name |
-| `join` | mutation | Public | Take a team seat or join as a player; returns the phone's secret token once |
+| `joinInfo` | query | Public | What the join screen needs before a phone picks a seat or a name, and the event code when the game is part of an Event Mode event |
+| `join` | mutation | Public | Take a team seat or join as a player; returns the phone's secret token once. An event guest's token is kept, so one token works all night |
 | `view` | query | Phone | The phone's own view of the game (`revoked` if it lost its place) |
 | `command` | mutation | Phone | A buzz, answer, vote or verify; returns an Ack |
 | `setAvatar` | mutation | Phone | Change the phone's avatar |
 | `release` | mutation | Room host | Free a phone's place; its token stops working at once |
+
+## events (`convex/events.ts`)
+
+Event Mode: one join code for a night of games, and one leaderboard.
+
+| Function | Kind | Who can call | What it does |
+|---|---|---|---|
+| `create` | mutation | Host | Start an Event Mode event with its own join code |
+| `mine` | query | Host | The host's Event Mode events, newest first |
+| `hostEvent` | query | Event host | The event console: games, standings, TV screen; others get a status |
+| `setScreen` | mutation | Event host | What the TV shows (welcome, game, break, results), optionally which game |
+| `rename` | mutation | Event host | Rename the event |
+| `removeGuest` | mutation | Event host | Remove a guest; their phone leaves the event |
+| `lookup` | query | Public | Whether a join code is an event, with its name and look |
+| `join` | mutation | Public | Join the event with a name and avatar; returns the guest's token once |
+| `guest` | query | Guest | The guest's phone: the game on now, their points and the board (`revoked` if removed) |
+| `display` | query | Public | The event TV: screen, game on now, leaderboard and recent guests |
 
 ## packs (`convex/packs.ts`)
 
