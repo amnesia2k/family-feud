@@ -56,9 +56,20 @@ async function adminResponse(auth: ClerkMiddlewareAuth, req: NextRequest): Promi
   return response;
 }
 
+/** The sign-in and sign-up forms; a host who is already signed in has no use for them. */
+function isAuthPage(req: NextRequest): boolean {
+  const path = req.nextUrl.pathname;
+  return path === "/sign-in" || path === "/sign-up";
+}
+
 export default clerkMiddleware(async (auth, req) => {
   const admin = await adminResponse(auth, req);
   if (admin) return admin;
+  if (isAuthPage(req)) {
+    const { userId } = await auth();
+    if (userId) return NextResponse.redirect(new URL("/host", req.url));
+    return;
+  }
   if (!isHostPage(req) || isSharePreview(req)) return;
   const { userId } = await auth();
   if (userId) return;
