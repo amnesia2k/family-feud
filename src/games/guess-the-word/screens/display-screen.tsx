@@ -1,13 +1,13 @@
 "use client";
 
-import { Podium, type PodiumEntry } from "@/components/ui/podium.tsx";
+import { FinalStage } from "@/components/ui/final-stage.tsx";
+import type { PodiumEntry } from "@/components/ui/podium.tsx";
 import { QrCard } from "@/components/ui/qr-card.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
-import type { TeamSlot } from "@/components/ui/team-palette.ts";
 import { useJoinLink } from "@/features/game/use-join-link.ts";
 import type { DisplayScreenProps } from "@/platform/shells/screens.ts";
 import type { DisplayView } from "../views.ts";
-import { byRank, MODE_COPY, passesLine, PlayerFace, TeamMark, teamName, teamStyle, TurnClock, winnerLine } from "./word-parts.tsx";
+import { byRank, MODE_COPY, passesLine, PlayerFace, TeamMark, teamName, teamSlot, teamStyle, TurnClock } from "./word-parts.tsx";
 import { useWordsDisplay } from "./use-words.ts";
 
 /** Most player chips a team's lobby column shows before "+N more". */
@@ -179,12 +179,13 @@ function Final({ view }: { view: DisplayView }) {
   const podium: PodiumEntry[] = byRank(view.teams)
     .filter((t) => t.rank <= 3)
     .slice(0, 3)
-    .map((t) => ({ slot: t.team as TeamSlot, name: teamName(t.team), score: t.score, place: t.rank as 1 | 2 | 3 }));
+    .map((t) => ({ slot: teamSlot(t.team), name: teamName(t.team), score: t.score, place: t.rank as 1 | 2 | 3 }));
+  const top = view.teams.filter((t) => t.rank === 1);
+  const winner = top.length === 1 ? { slot: teamSlot(top[0].team), name: teamName(top[0].team) } : null;
   return (
-    // The podium sizes its text in cqh, so the container is the whole stage area.
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-[3vh] [container-type:size]">
-      <h1 className="font-display text-[6vh] leading-none font-bold">{winnerLine(view.teams) || "Final scores"}</h1>
-      <Podium entries={podium} className="min-h-0 w-[min(80cqw,120cqh)] flex-1" />
+    // The same end as every game. It sizes itself in cqh, so the container is the whole stage area.
+    <div className="flex min-h-0 w-full flex-1 [container-type:size]">
+      <FinalStage winner={winner} podium={podium} podiumClassName="w-[min(80cqw,120cqh)]" />
     </div>
   );
 }

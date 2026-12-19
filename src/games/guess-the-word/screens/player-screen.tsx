@@ -8,16 +8,18 @@ import { notify } from "@/components/toast.tsx";
 import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { PhoneShell } from "@/components/ui/phone-shell.tsx";
+import { outcomeFor, ResultScreen } from "@/components/ui/result-screen.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
 import { clearTeamPass, saveTeamPass, useTeamPass } from "@/features/game/team-token.ts";
 import { errorMessage } from "@/features/game/to-ack.ts";
 import type { Ack } from "@/platform/ack.ts";
+import { ordinal } from "@/platform/leaderboard.ts";
 import { randomFriendlyName } from "@/platform/nicknames.ts";
 import type { PlayerScreenProps } from "@/platform/shells/screens.ts";
 import { api } from "../../../../convex/_generated/api";
 import type { PlayerCommand } from "../types.ts";
 import type { PlayerView } from "../views.ts";
-import { byRank, MODE_COPY, passesLine, PlayerFace, TeamMark, teamName, TurnClock, winnerLine } from "./word-parts.tsx";
+import { byRank, MODE_COPY, passesLine, PlayerFace, TeamMark, teamName, teamSlot, TurnClock } from "./word-parts.tsx";
 import { useWordsPlayer } from "./use-words.ts";
 
 /** Matches the server's player-name limit (convex/participants.ts). */
@@ -123,6 +125,8 @@ function Playing({ code, roomId, token, presenceId }: { code: string; roomId: st
   // The join info flips to "You were removed" a moment later.
   if (result.status !== "ok") return <LoadingScreen label="Checking your place" />;
   const view = result.view;
+  // The same full-screen end as every game: confetti for the winners, "So close!" for the rest.
+  if (view.stage === "final" && view.you) return <FinalResult view={view} team={view.you.team} name={view.you.name} />;
 
   async function act(cmd: PlayerCommand) {
     if (busy) return;
@@ -146,7 +150,6 @@ function Playing({ code, roomId, token, presenceId }: { code: string; roomId: st
         {view.stage === "ready" && <Ready view={view} busy={busy} onGo={() => act({ type: "go" })} />}
         {view.stage === "turn" && <Turn view={view} busy={busy} serverNow={serverNow} onMark={(type) => act({ type, card: view.card })} />}
         {view.stage === "review" && <Review view={view} />}
-        {view.stage === "final" && <Final view={view} />}
       </div>
     </PhoneShell>
   );
@@ -263,25 +266,21 @@ function Review({ view }: { view: PlayerView }) {
   );
 }
 
-function Final({ view }: { view: PlayerView }) {
+/** Your team's end: you first, then the others best first. */
+function FinalResult({ view, team, name }: { view: PlayerView; team: number; name: string }) {
+  const mine = view.teams.find((t) => t.team === team);
+  const others = byRank(view.teams).filter((t) => t.team !== team);
+  const winners = view.teams.filter((t) => t.rank === 1 && t.team !== team);
   return (
-    <div className="flex flex-col gap-4 text-center" role="status">
-      <h1 className="font-display text-3xl font-bold">Game over</h1>
-      <p className="text-lg font-semibold">{winnerLine(view.teams)}</p>
-      <ol className="flex flex-col gap-2 text-left">
-        {byRank(view.teams).map((t) => (
-          <li key={t.team} className={`flex items-center gap-3 rounded-[var(--radius-control)] border-2 px-3 py-2 ${t.team === view.you?.team ? "border-brand" : "border-line"}`}>
-            <span className="w-5 text-center font-display font-bold text-muted tabular-nums">{t.rank}</span>
-            <TeamMark team={t.team} className="h-7 w-7" />
-            <span className="flex-1 font-semibold">
-              {teamName(t.team)}
-              {t.team === view.you?.team && <span className="ml-1.5 text-sm text-muted">(you)</span>}
-            </span>
-            <span className="font-display text-xl font-bold tabular-nums">{t.score}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-muted">Thanks for playing!</p>
-    </div>
+    <ResultScreen
+      outcome={outcomeFor(mine?.rank ?? view.teams.length, view.teams.map((t) => t.rank))}
+      slot={teamSlot(team)}
+      you={`${name} and the ${teamName(team)}`}
+      winner={winners.map((t) => `The ${teamName(t.team)}`).join(" and ") || undefined}
+      scores={[
+        { label: "You", name: teamName(team), score: mine?.score ?? 0, slot: teamSlot(team) },
+        ...others.map((t) => ({ label: others.length === 1 ? "Them" : ordinal(t.rank), name: teamName(t.team), score: t.score, slot: teamSlot(t.team) })),
+      ]}
+    />
   );
 }

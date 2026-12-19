@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AvatarPicker } from "@/components/ui/avatar-picker.tsx";
 import { Buzzer, type BuzzerState } from "@/components/ui/buzzer.tsx";
 import { CodeTilesInput } from "@/components/ui/code-tiles-input.tsx";
+import { ResultScreen, type ResultOutcome } from "@/components/ui/result-screen.tsx";
 import { TeamBadge } from "@/components/ui/team-badge.tsx";
 import { TEAM_SLOT } from "@/components/ui/team-slot.ts";
 import { GallerySection, Specimen } from "./gallery-layout.tsx";
@@ -75,6 +76,29 @@ export function PhoneSections() {
           </div>
         </Specimen>
       </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {RESULTS.map((r) => (
+          <Specimen key={r.outcome} label={r.caption}>
+            {/* A phone-sized window; the screen's own floating light/dark switch is hidden here. */}
+            <div className="h-[40rem] w-full max-w-[22rem] overflow-y-auto rounded-[var(--radius-panel)] border-2 border-line [&_.mode-toggle-floating]:hidden">
+              <ResultScreen {...r.props} />
+            </div>
+          </Specimen>
+        ))}
+      </div>
     </GallerySection>
   );
 }
+
+const DEMO_SCORES = [
+  { label: "You", name: "The Smiths", score: 312, slot: TEAM_SLOT.A },
+  { label: "Them", name: "The Joneses", score: 287, slot: TEAM_SLOT.B },
+];
+
+/** Every game's end on a phone, one per outcome. */
+const RESULTS: { outcome: ResultOutcome; caption: string; props: Parameters<typeof ResultScreen>[0] }[] = [
+  { outcome: "win", caption: "End of game: won (team colour, confetti)", props: { outcome: "win", slot: TEAM_SLOT.A, you: "The Smiths", scores: DEMO_SCORES } },
+  { outcome: "lose", caption: "End of game: lost", props: { outcome: "lose", slot: TEAM_SLOT.B, you: "The Joneses", winner: "The Smiths", scores: [DEMO_SCORES[1], DEMO_SCORES[0]] } },
+  { outcome: "tie", caption: "End of game: tie", props: { outcome: "tie", slot: TEAM_SLOT.A, you: "The Smiths", scores: [DEMO_SCORES[0], { ...DEMO_SCORES[1], score: 312 }] } },
+];

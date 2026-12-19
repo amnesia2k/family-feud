@@ -1,13 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useRef } from "react";
-import { countUp, gsap, MOTION_OK, useGSAP } from "@/components/celebrate.tsx";
+import { countUp } from "@/components/celebrate.tsx";
 import { Board, Stage, StrikeBoxes, StrikeMark, TEAM_SLOT, TeamPanel, Tile, ValueBox, teamNumber } from "@/components/board.tsx";
-import { SiteIcon } from "@/components/site-icon";
-import { Celebration } from "@/components/ui/celebration.tsx";
+import { type ExtraReveal, FinalStage } from "@/components/ui/final-stage.tsx";
 import { type PhaseCard, PhaseTransition } from "@/components/ui/phase-transition.tsx";
-import { Podium, type PodiumEntry } from "@/components/ui/podium.tsx";
+import type { PodiumEntry } from "@/components/ui/podium.tsx";
 import { QrCard } from "@/components/ui/qr-card.tsx";
 import { RevealTile } from "@/components/ui/reveal-tile.tsx";
 import { RoomCode } from "@/components/ui/room-code.tsx";
@@ -479,67 +477,25 @@ function Final({ view }: { view: PublicView }) {
   const fm = view.fastMoney;
   const w = finalLeader(view);
   const fmUnfinished = view.endedEarly && fm && fm.won === null;
-  const root = useRef<HTMLDivElement>(null);
   const entries: PodiumEntry[] = TEAMS.map((t) => ({ slot: TEAM_SLOT[t], name: teamLabel(view, t), score: view.teams[t].score, place: !w || w === t ? 1 : 2 }));
 
-  // The big reveal on the TV: the title slams in, a shine crosses the winner, then the Fast Money tally.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const q = gsap.utils.selector(root);
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        // Only animate what is on screen: a tie has no shine and a game without
-        // Fast Money has no tally, and GSAP warns about every empty target.
-        const hasShine = w !== null;
-        const hasFm = fm !== null;
-        const hasBar = fm?.won === true;
-        tl.from(q(".f-icon"), { yPercent: -300, scale: 0.4, rotation: -30, opacity: 0, duration: 0.9, ease: "bounce.out" })
-          .from(q(".f-label"), { letterSpacing: "1em", opacity: 0, duration: 0.6 }, "-=0.3")
-          .from(q(".f-name"), { scale: 2.4, opacity: 0, duration: 0.55, ease: "expo.out" }, "-=0.2")
-          // A little camera shake as the name lands.
-          .to(root.current, { x: 10, duration: 0.05, repeat: 5, yoyo: true, ease: "none" }, "-=0.35")
-          .set(root.current, { x: 0 });
-        if (hasShine) tl.fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.8, ease: "power2.inOut" }, "-=0.1");
-        if (hasFm) {
-          tl.from(q(".f-fm"), { y: 30, opacity: 0, duration: 0.5 }, "+=0.6").add(countUp(q(".f-num"), { duration: 1.4 }), "<");
-          if (hasBar) tl.from(q(".f-bar"), { scaleX: 0, duration: 1.4, ease: "power2.out" }, "<");
-          tl.from(q(".f-note"), { y: 12, opacity: 0, duration: 0.4 }, "-=0.3");
-        }
-        // Idle: the trophy floats and a shine crosses the name every few seconds.
-        tl.to(q(".f-icon"), { yPercent: -12, rotation: 6, duration: 1, ease: "sine.inOut", repeat: -1, yoyo: true });
-        if (hasShine) tl.fromTo(q(".f-shine"), { xPercent: 0, opacity: 1 }, { xPercent: 600, duration: 0.9, ease: "power2.inOut", repeat: -1, repeatDelay: 3.5 }, "<");
-      });
-    },
-    { scope: root, dependencies: [w, fm === null, fm?.won] },
-  );
+  // After the winner lands: the Fast Money tally counts up and its bar fills.
+  // A game without Fast Money has no tally, and GSAP warns about every empty target.
+  const fastMoneyReveal: ExtraReveal = (tl, q) => {
+    if (!fm) return;
+    tl.from(q(".f-fm"), { y: 30, opacity: 0, duration: 0.5 }, "+=0.6").add(countUp(q(".f-num"), { duration: 1.4 }), "<");
+    if (fm.won === true) tl.from(q(".f-bar"), { scaleX: 0, duration: 1.4, ease: "power2.out" }, "<");
+    tl.from(q(".f-note"), { y: 12, opacity: 0, duration: 0.4 }, "-=0.3");
+  };
 
-  const winner = w ? TEAM_STYLE[TEAM_SLOT[w]] : null;
   return (
-    <div ref={root} className="relative flex h-full flex-col items-center justify-between gap-[2cqh] text-center">
-      {w && <Celebration slot={TEAM_SLOT[w]} />}
-      <div className="relative flex flex-col items-center gap-[1.4cqh]">
-        <span className="flex items-center gap-[1.6cqh]">
-          <span className="f-icon grid h-[7cqh] w-[7cqh] place-items-center rounded-full bg-accent text-on-accent" style={pieceEdge("var(--color-accent-edge)")} aria-hidden>
-            <SiteIcon name="trophy" className="h-[4.4cqh] w-[4.4cqh]" />
-          </span>
-          <span className="f-label text-[3.2cqh] font-bold tracking-[0.2em] text-on-scene/75 uppercase">{w ? "Winners" : "Game over"}</span>
-        </span>
-        {w && winner ? (
-          <span
-            className={`f-name relative flex max-w-[80cqw] items-center gap-[2.4cqh] overflow-hidden rounded-[2.4cqh] px-[4cqh] py-[1.2cqh] font-display text-[8.4cqh] leading-tight font-bold break-words ${winner.fill}`}
-            style={{ boxShadow: `0 1cqh 0 ${winner.edge}` }}
-          >
-            <TeamShape shape={winner.shape} className="h-[7cqh] w-[7cqh] shrink-0" label={`${winner.colour} ${winner.shape}`} />
-            {view.teams[w].name}
-            {/* Light sweep across the winner's name. */}
-            <span className="f-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-on-scene/40 opacity-0" aria-hidden />
-          </span>
-        ) : (
-          <span className="f-name relative font-display text-[8.4cqh] leading-tight font-bold">It&apos;s a tie!</span>
-        )}
-      </div>
-      <Podium entries={entries} className={`relative min-h-0 w-[60cqw] flex-1 ${fm ? "max-h-[38cqh]" : "max-h-[52cqh]"}`} />
+    <FinalStage
+      winner={w ? { slot: TEAM_SLOT[w], name: view.teams[w].name } : null}
+      podium={entries}
+      podiumClassName={`w-[60cqw] ${fm ? "max-h-[38cqh]" : "max-h-[52cqh]"}`}
+      extraReveal={fastMoneyReveal}
+      revealKey={`${fm !== null}-${fm?.won}`}
+    >
       {fm && (
         <div className="f-fm relative flex flex-col items-center gap-[1cqh]">
           <p className="font-display text-[4.4cqh] leading-tight font-bold">
@@ -551,7 +507,7 @@ function Final({ view }: { view: PublicView }) {
           </p>
         </div>
       )}
-    </div>
+    </FinalStage>
   );
 }
 
