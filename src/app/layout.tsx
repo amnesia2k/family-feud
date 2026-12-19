@@ -1,10 +1,8 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import { DEFAULT_LOOK } from "@/platform/look.ts";
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Bricolage_Grotesque, DM_Sans, Lilita_One, Nunito } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
 import { AppToaster } from "@/components/toast.tsx";
-import { ConvexClientProvider } from "@/features/auth/convex-client-provider.tsx";
 import { BackGate } from "@/features/navigation/back-gate.tsx";
 import { ModeSync } from "@/features/theme/mode-sync.tsx";
 import { ThemeScript } from "@/features/theme/theme-script.tsx";
@@ -68,17 +66,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeScript />
       </head>
       <body className="flex min-h-full flex-col">
-        {/* Context only: our own auth screens use Clerk's hooks. Clerk must wrap
-            Convex so Convex can ask Clerk for the session token. */}
-        {/* Custom sign-in screens only (no Clerk UI components), so skip loading Clerk's ~300 KB UI bundle. */}
-        <ClerkProvider prefetchUI={false}>
-          <ConvexClientProvider>
-            <MotionProvider>{children}</MotionProvider>
-            <AppToaster />
-            <ModeSync />
-            <BackGate />
-          </ConvexClientProvider>
-        </ClerkProvider>
+        {/* Clerk and Convex load only under (app)/layout.tsx, so the public pages stay light. */}
+        <MotionProvider>{children}</MotionProvider>
+        <AppToaster />
+        <ModeSync />
+        <BackGate />
       </body>
     </html>
   );

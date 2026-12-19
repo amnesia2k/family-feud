@@ -90,7 +90,7 @@ Plan: [ui-revamp-plan.md](ui-revamp-plan.md).
 - [x] `/how-to-play` is the platform overview (three screens, a night step by step, what you need, host tips); each game's rules open in a modal from its card or its setup screen (`#rules-<game id>` opens it from a link). A new game adds its rules in `features/how-to-play/game-rules*.ts(x)`
 - [x] Phase 5 (part): contrast audit of every token pair in both palettes, light and dark (brand shades adjusted to pass AA); reduced-motion hydration fixes; Midnight & Mint is the default look
 - [x] Phase 5: axe and Lighthouse runs (2026-12-15). Lighthouse (mobile) on the public pages: accessibility 100, SEO 100 (auth pages are noindex on purpose). axe (WCAG 2.1 AA + best practice) on every host page, the pack builders, the Quiz Race console, TV board and phone join: no violations after the fixes (a `<main>` landmark and labelled navs in the host shell, a name for the Packs game picker, full-strength text on coloured cards, light-mode `strike` darkened to #c8281e for 4.6:1 on its tint). Clerk's prebuilt UI bundle is no longer loaded (`prefetchUI={false}`): page weight 837 → 571 KB
-- [ ] Performance: Lighthouse mobile scores 50–60, mostly React DOM and the Clerk/Convex clients under its 4× CPU slowdown. Next step: keep ClerkProvider and the Convex client off the public marketing pages, and measure on a real mid-range phone
+- [x] Performance: Clerk and Convex now load only under `src/app/(app)/`, so the public pages skip them (2026-12-19): the home page's JavaScript went from 309 to 205 KB gzipped, how-to-play's from 321 to 247 KB. Still to do: a Lighthouse run and a test on a real mid-range phone
 - [ ] Real-party playtest (Olatilewa's tester, after this ships)
 
 ## M3. Platform layer
