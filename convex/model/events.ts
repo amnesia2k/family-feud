@@ -36,6 +36,7 @@ export async function eventForNewRoom(
   if (opts.eventId) {
     const event = await ctx.db.get(opts.eventId);
     if (!event || event.ownerId !== ownerId) fail(ErrorCode.eventNotFound, "Event not found.");
+    if (event.endedAt) fail(ErrorCode.invalidInput, "This event has ended. Reopen it to add games.");
     await ctx.db.patch(event._id, { updatedAt: opts.now });
     return event._id;
   }

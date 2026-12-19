@@ -66,7 +66,7 @@ export const mine = query({
     return events
       .filter((e) => e.code)
       .slice(0, MY_EVENTS)
-      .map((e) => ({ id: e._id, name: e.name, code: e.code!, screen: e.screen ?? "welcome", updatedAt: e.updatedAt }));
+      .map((e) => ({ id: e._id, name: e.name, code: e.code!, screen: e.screen ?? "welcome", ended: !!e.endedAt, updatedAt: e.updatedAt }));
   },
 });
 
@@ -100,6 +100,7 @@ export const setScreen = mutation({
   args: { eventId: v.id("events"), screen: screenArg, roomId: v.optional(v.id("rooms")) },
   handler: async (ctx, { eventId, screen, roomId }) => {
     const event = await requireOwnedEvent(ctx, eventId);
+    if (event.endedAt && screen !== "results") fail(ErrorCode.invalidInput, "This event has ended. Reopen it first.");
     const patch: Partial<EventDoc> = { screen, updatedAt: Date.now() };
     if (roomId) {
       const room = await ctx.db.get(roomId);
@@ -108,6 +109,29 @@ export const setScreen = mutation({
     }
     if (screen === "game" && !(roomId ?? event.currentRoomId)) fail(ErrorCode.invalidInput, "Start a game first.");
     await ctx.db.patch(event._id, patch);
+  },
+});
+
+/**
+ * The host ends the event: the TV shows the final results, and no new guests
+ * or games can join. Games already running carry on to their end.
+ */
+export const end = mutation({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, { eventId }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    if (event.endedAt) return;
+    const now = Date.now();
+    await ctx.db.patch(event._id, { endedAt: now, screen: "results", updatedAt: now });
+  },
+});
+
+/** The host reopens an ended event (ended by mistake, or the party went on). */
+export const reopen = mutation({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, { eventId }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    await ctx.db.patch(event._id, { endedAt: undefined, screen: "break", updatedAt: Date.now() });
   },
 });
 
@@ -143,7 +167,7 @@ export const lookup = query({
   handler: async (ctx, { code }) => {
     const event = await eventByCode(ctx, code);
     if (!event) return null;
-    return { eventId: event._id, name: event.name, code: event.code!, look: await roomLook(ctx, event) };
+    return { eventId: event._id, name: event.name, code: event.code!, ended: !!event.endedAt, look: await roomLook(ctx, event) };
   },
 });
 
@@ -153,6 +177,7 @@ export const join = mutation({
   handler: async (ctx, args) => {
     const event = await eventByCode(ctx, args.code);
     if (!event) fail(ErrorCode.eventNotFound, "No event with that code.");
+    if (event.endedAt) return { ok: false as const, error: "This event has ended.", code: "closed" };
     const name = args.name.trim();
     if (!name) fail(ErrorCode.invalidInput, "Enter your name.");
     if (name.length > GUEST_NAME_MAX) fail(ErrorCode.invalidInput, `Keep your name to ${GUEST_NAME_MAX} characters.`);
@@ -223,7 +248,14 @@ export const display = query({
 });
 
 function eventCard(event: EventDoc) {
-  return { id: event._id, name: event.name, code: event.code!, screen: event.screen ?? ("welcome" as const), currentRoomId: event.currentRoomId ?? null };
+  return {
+    id: event._id,
+    name: event.name,
+    code: event.code!,
+    screen: event.screen ?? ("welcome" as const),
+    currentRoomId: event.currentRoomId ?? null,
+    ended: !!event.endedAt,
+  };
 }
 
 /** The game on now, as phones need it to join, or null. */

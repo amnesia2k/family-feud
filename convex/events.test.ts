@@ -106,4 +106,19 @@ describe("event mode", () => {
     await host.mutation(api.events.removeGuest, { eventId, guestId: guests[0].guestId });
     expect((await t.query(api.events.guest, { code, token: guests[0].token })).status).toBe("revoked");
   });
+
+  test("ending an event shows the results and closes it to new guests and games, until it is reopened", async () => {
+    const { t, host, eventId, code } = await eventWithGuests(["Ada"]);
+    await host.mutation(api.events.end, { eventId });
+    expect((await host.query(api.events.mine, {}))[0]).toMatchObject({ ended: true, screen: "results" });
+    expect(await t.query(api.events.lookup, { code })).toMatchObject({ ended: true });
+    expect(await t.mutation(api.events.join, { code, name: "Bo" })).toMatchObject({ ok: false, code: "closed" });
+    await expect(host.mutation(api.rooms.create, { gameId: "quiz-race", packId: "quiz-naija", eventId })).rejects.toThrow(/ended/);
+    await expect(host.mutation(api.events.setScreen, { eventId, screen: "welcome" })).rejects.toThrow(/Reopen/);
+    await expect(asHost(t, "host-2").mutation(api.events.end, { eventId })).rejects.toThrow(/Event not found/);
+
+    await host.mutation(api.events.reopen, { eventId });
+    expect((await host.query(api.events.mine, {}))[0]).toMatchObject({ ended: false, screen: "break" });
+    expect((await t.mutation(api.events.join, { code, name: "Bo" })).ok).toBe(true);
+  });
 });

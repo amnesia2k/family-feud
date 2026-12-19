@@ -44,7 +44,7 @@ export function MyEvents() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <RoomCode code={e.code} size="sm" />
-                  <Chip tone={e.screen === "results" ? "success" : "brand"}>{SCREEN_LABEL[e.screen]}</Chip>
+                  <Chip tone={e.ended ? "neutral" : e.screen === "results" ? "success" : "brand"}>{e.ended ? "Ended" : SCREEN_LABEL[e.screen]}</Chip>
                 </div>
                 <p className="font-display text-2xl font-bold">{e.name}</p>
                 <span className="mt-auto flex items-center gap-1 self-end font-display font-bold text-brand">
