@@ -38,7 +38,7 @@ export function PlayerShell({ params }: { params: Promise<{ code: string }> }) {
   }, [toEvent, router]);
 
   if (info === null && event === undefined) return <LoadingScreen label={`Looking up ${code}`} />;
-  if (info === null && event) return <EventPlayer code={event.code} eventName={event.name} look={event.look} />;
+  if (info === null && event) return <EventPlayer code={event.code} eventName={event.name} ended={event.ended} look={event.look} />;
   if (info === null) return <NoRoom code={code} />;
   if (toEvent) return <LoadingScreen label="Joining the event" />;
   if (!info) return <LoadingScreen label={`Looking up game ${code}`} />;

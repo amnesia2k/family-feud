@@ -151,7 +151,7 @@ break and results screens, and a leaderboard from finished games' places
 - [x] Persistent guest identity across games in an event (`eventGuests`, one token)
 - [x] Display transitions: welcome/QR, game, break, results
 - [x] Event leaderboard; games without `placings` simply don't score
-- [x] Host controls: what the TV shows, put any earlier game back up, remove a guest
+- [x] Host controls: what the TV shows, put any earlier game back up, remove a guest, end and reopen the event
 - [ ] Event branding beyond the host's look (cover image, colours per event)
 - [ ] Planned, reorderable game sequence (games are added as the night goes for now)
 - [ ] Scoring off / custom points per event

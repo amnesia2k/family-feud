@@ -50,6 +50,8 @@ Event Mode: one join code for a night of games, and one leaderboard.
 | `mine` | query | Host | The host's Event Mode events, newest first |
 | `hostEvent` | query | Event host | The event console: games, standings, TV screen; others get a status |
 | `setScreen` | mutation | Event host | What the TV shows (welcome, game, break, results), optionally which game |
+| `end` | mutation | Event host | End the event: the TV shows the results, no new guests or games |
+| `reopen` | mutation | Event host | Reopen an ended event |
 | `rename` | mutation | Event host | Rename the event |
 | `removeGuest` | mutation | Event host | Remove a guest; their phone leaves the event |
 | `lookup` | query | Public | Whether a join code is an event, with its name and look |

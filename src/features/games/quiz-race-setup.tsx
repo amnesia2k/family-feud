@@ -1,7 +1,7 @@
 "use client";
 
+import { SetupBackLink } from "./setup-back-link.tsx";
 import { useCreateRoom } from "./use-create-room.ts";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useState } from "react";
@@ -61,9 +61,7 @@ export function QuizRaceSetup() {
   return (
     <AppShell>
       <header className="flex flex-col gap-3">
-        <Link href="/host" className="flex items-center gap-1.5 self-start font-display font-bold text-muted hover:text-brand">
-          <SiteIcon name="back" className="h-4 w-4" /> All games
-        </Link>
+        <SetupBackLink />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-display font-bold text-brand">Set up a game</p>

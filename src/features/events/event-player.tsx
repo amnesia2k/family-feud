@@ -33,12 +33,22 @@ type CurrentGame = NonNullable<GuestResult["current"]>;
  * points and the leaderboard. The event pass is kept under the event code,
  * like a room pass, with the event ID in `roomId`.
  */
-export function EventPlayer({ code, eventName, look }: { code: string; eventName: string; look: GuestResult["look"] }) {
+export function EventPlayer({ code, eventName, ended, look }: { code: string; eventName: string; ended: boolean; look: GuestResult["look"] }) {
   useApplyLook(look);
   const pass = useTeamPass(code);
   const result = useQuery(api.events.guest, pass ? { code, token: pass.token } : "skip");
 
   if (pass === undefined) return <LoadingScreen label="Finding the event" />;
+  if (!pass && ended) {
+    return (
+      <PhoneShell eyebrow={<RoomCode code={code} size="sm" />}>
+        <div className="flex flex-col items-center gap-3 text-center" role="status">
+          <h1 className="font-display text-3xl font-bold text-balance">{eventName} has ended</h1>
+          <p className="text-muted">Thanks for coming! The final results are on the TV.</p>
+        </div>
+      </PhoneShell>
+    );
+  }
   if (!pass) return <EventJoinForm code={code} eventName={eventName} />;
   if (!result) return <LoadingScreen label={`Joining ${eventName}`} />;
   if (result.status !== "ok") {
@@ -55,7 +65,7 @@ export function EventPlayer({ code, eventName, look }: { code: string; eventName
     );
   }
   const { current, event } = result;
-  if (current && event.screen === "game") return <InGame key={current.code} current={current} guest={result} token={pass.token} />;
+  if (current && event.screen === "game" && !event.ended) return <InGame key={current.code} current={current} guest={result} token={pass.token} />;
   return <Between guest={result} />;
 }
 

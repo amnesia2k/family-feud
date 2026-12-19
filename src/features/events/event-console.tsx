@@ -55,13 +55,62 @@ function Console({ data }: { data: HostEvent }) {
   const { event } = data;
   return (
     <>
-      <PageTitle eyebrow="Event" title={event.name} subtitle="Guests join once with this code. Start each game from here and their phones follow along." />
+      <PageTitle
+        eyebrow={event.ended ? "Event · Ended" : "Event"}
+        title={event.name}
+        subtitle={
+          event.ended
+            ? "This event has ended. The TV shows the final results, and no new guests or games can join. Reopen it if the party carries on."
+            : "Guests join once with this code. Start each game from here and their phones follow along."
+        }
+        actions={<EndControl eventId={event.id} name={event.name} ended={event.ended} />}
+      />
       <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
         <JoinPanel eventId={event.id} code={event.code} />
         <ScreenPanel data={data} />
       </div>
       <GamesPanel data={data} />
       <GuestsPanel data={data} />
+    </>
+  );
+}
+
+/** End the event (with a check first), or reopen an ended one. */
+function EndControl({ eventId, name, ended }: { eventId: Id<"events">; name: string; ended: boolean }) {
+  const end = useMutation(api.events.end);
+  const reopen = useMutation(api.events.reopen);
+  const [confirm, dialog] = useConfirm();
+
+  async function run(action: "end" | "reopen") {
+    if (action === "end") {
+      const ok = await confirm({
+        title: `End ${name}?`,
+        body: "The TV switches to the final results and no new guests or games can join. Games still running can finish. You can reopen it later.",
+        confirmLabel: "End event",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
+    try {
+      await (action === "end" ? end({ eventId }) : reopen({ eventId }));
+      notify.success(action === "end" ? "Event ended" : "Event reopened", { description: action === "end" ? "The TV is showing the final results." : "The TV is on the break screen." });
+    } catch (e) {
+      notify.error(errorMessage(e, "Couldn't update the event."));
+    }
+  }
+
+  return (
+    <>
+      {ended ? (
+        <Button variant="secondary" onClick={() => void run("reopen")}>
+          Reopen event
+        </Button>
+      ) : (
+        <Button variant="danger" onClick={() => void run("end")}>
+          End event
+        </Button>
+      )}
+      {dialog}
     </>
   );
 }
@@ -115,7 +164,7 @@ function ScreenPanel({ data }: { data: HostEvent }) {
       <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What the TV shows">
         {SCREENS.map(({ screen, hint }) => {
           const on = event.screen === screen;
-          const disabled = screen === "game" && !hasGame;
+          const disabled = (screen === "game" && !hasGame) || (event.ended && screen !== "results");
           return (
             <button
               key={screen}
@@ -127,7 +176,7 @@ function ScreenPanel({ data }: { data: HostEvent }) {
               className={`flex flex-col items-start gap-1 rounded-[var(--radius-control)] border-2 p-3 text-left transition-colors disabled:opacity-50 ${on ? "border-brand bg-brand text-on-brand" : "border-line hover:border-brand"}`}
             >
               <span className="font-display text-lg font-bold">{SCREEN_LABEL[screen]}</span>
-              <span className={`text-sm ${on ? "" : "text-muted"}`}>{disabled ? "Start a game first." : hint}</span>
+              <span className={`text-sm ${on ? "" : "text-muted"}`}>{event.ended && screen !== "results" ? "Reopen the event first." : disabled ? "Start a game first." : hint}</span>
             </button>
           );
         })}
@@ -155,6 +204,7 @@ function GamesPanel({ data }: { data: HostEvent }) {
       <h2 id="games-title" className="font-display text-2xl font-bold">
         Tonight&apos;s games
       </h2>
+      {!event.ended && (
       <div className="flex flex-wrap gap-2">
         {LIVE_GAMES.map((g) => (
           <Link key={g.id} href={`${g.setupHref}?event=${event.id}`} className={buttonClass("secondary", "sm")}>
@@ -162,6 +212,7 @@ function GamesPanel({ data }: { data: HostEvent }) {
           </Link>
         ))}
       </div>
+      )}
       {data.games.length === 0 ? (
         <EmptyState icon="game" title="No games yet" body="Pick a game above to set it up. It goes on the TV as soon as you start it." />
       ) : (
@@ -178,7 +229,7 @@ function GamesPanel({ data }: { data: HostEvent }) {
                 </p>
               </div>
               {g.current && <Chip tone="brand">On now</Chip>}
-              {!g.current && (
+              {!g.current && !event.ended && (
                 <Button variant="ghost" size="sm" onClick={() => void putOn(g.id)}>
                   Put on TV
                 </Button>
