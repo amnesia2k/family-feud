@@ -15,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
   return renderShareCard({
     eyebrow: "You're invited",
     title: code ? `Join game ${code}` : "Join the game",
-    tagline: "Tap, name your team, buzz.",
+    tagline: "Tap, pick a name, play.",
     body: "Your phone becomes your team's buzzer. No app, no account.",
     art: { kind: "code", code, caption: `${SITE_URL.host}/join` },
   });

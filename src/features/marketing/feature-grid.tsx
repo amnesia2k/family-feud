@@ -3,7 +3,7 @@ import { SiteIcon } from "@/components/site-icon";
 const FEATURES: [icon: string, title: string, body: string][] = [
   ["phone", "One job per phone screen", "Guests see one big button at a time, so even the aunty who never plays games is in on it."],
   ["tv", "Readable from the back row", "Huge type, a QR code that stays up while people arrive, and reveals the whole room can feel."],
-  ["game", "You run it from your phone", "Reveal, strike, next round: the host console fits in one hand while the TV does the show."],
+  ["game", "You run it from your phone", "Start rounds, reveal answers, skip the clock: the host console fits in one hand while the TV does the show."],
   ["users", "No app. No sign-ups.", "Guests join from the browser with a code. Only the host has an account."],
   ["bolt", "Holds up on party Wi-Fi", "Phones reconnect on their own and the board keeps showing the last state while they do."],
   ["palette", "Your party, your look", "Pick the fonts and colours. The TV and every phone follow, in light or dark."],

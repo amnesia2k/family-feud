@@ -7,7 +7,7 @@ import { pageMeta } from "@/lib/site";
 // under it override this with noindex.
 export const metadata: Metadata = pageMeta({
   title: "Your games",
-  description: "Host free party games: start Survey Says, pick a question pack or write your own, and put the board on your TV while guests play from their phones.",
+  description: "Host free party games: Survey Says, Quiz Race or Guess the Word. Pick a pack or write your own, and put the board on your TV while guests play from their phones.",
   path: "/host",
 });
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button.tsx";
 import { SiteIcon } from "@/components/site-icon";
+import { LIVE_GAMES, nameList } from "@/features/games/catalog.ts";
 import { HeroScene } from "./hero-scene.tsx";
 import { JoinCodeBox } from "./join-code-box.tsx";
 
@@ -12,13 +13,13 @@ export function Hero() {
         <div className="flex flex-col items-start gap-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-paper px-4 py-1.5 font-display text-sm font-bold" style={{ boxShadow: "0 3px 0 var(--color-line)" }}>
             <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-            Survey Says and Quiz Race are live · more games on the way
+            {nameList(LIVE_GAMES)} are live · more games on the way
           </span>
           <h1 id="hero-title" className="font-display text-[clamp(3rem,7vw,5.6rem)] leading-[0.95] font-bold tracking-tight text-balance">
             Game night, <span className="hero-highlight">dealt</span> to every phone.
           </h1>
           <p className="max-w-xl text-xl text-pretty text-muted">
-            Party games for weddings, birthdays and office parties. The board goes on the TV, every team buzzes from their phone, and you run the show.
+            Party games for weddings, birthdays and office parties. The game goes on the TV, every guest plays from their phone, and you run the show.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/host" className={buttonClass("primary", "lg")}>

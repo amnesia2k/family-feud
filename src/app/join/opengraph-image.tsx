@@ -9,7 +9,7 @@ export default function Image() {
   return renderShareCard({
     eyebrow: "Join a game",
     title: "Got a room code?",
-    tagline: "Your phone is the buzzer.",
+    tagline: "Your phone is the controller.",
     body: "Type the code from the big screen. No app, no account.",
     art: { kind: "code" },
   });

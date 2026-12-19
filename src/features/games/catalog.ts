@@ -22,3 +22,10 @@ export const GAMES: GameInfo[] = [
 
 export const LIVE_GAMES = GAMES.filter((g) => g.setupHref);
 export const COMING_GAMES = GAMES.filter((g) => !g.setupHref);
+
+/** Game names as a sentence list ("A, B and C"), so public copy follows the catalogue instead of going stale. */
+export function nameList(games: GameInfo[]): string {
+  const names = games.map((g) => g.name);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
