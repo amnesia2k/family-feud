@@ -43,6 +43,7 @@ export const SITE_URL = new URL((serverEnv.SITE_URL || serverEnv.PUBLIC_URL || "
 /** Routes worth finding in search. Everything else is a private game screen. */
 export const PUBLIC_ROUTES = [
   { path: "/", priority: 1, changeFrequency: "monthly" },
+  { path: "/games", priority: 0.8, changeFrequency: "monthly" },
   { path: "/how-to-play", priority: 0.8, changeFrequency: "monthly" },
   { path: "/host", priority: 0.7, changeFrequency: "yearly" },
   { path: "/join", priority: 0.6, changeFrequency: "yearly" },

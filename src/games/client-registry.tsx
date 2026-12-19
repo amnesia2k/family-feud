@@ -5,8 +5,11 @@ import { LoadingScreen } from "@/components/loading-screen.tsx";
 import type { PackTools } from "@/platform/pack-tools.ts";
 import type { GameScreens } from "@/platform/shells/screens.ts";
 import { wordPackFacts } from "./guess-the-word/pack-facts.ts";
+import { WordPackPreview } from "./guess-the-word/pack-preview.tsx";
 import { quizPackFacts } from "./quiz/pack-facts.ts";
+import { QuizPackPreview } from "./quiz/pack-preview.tsx";
 import { surveySaysPackFacts } from "./survey-says/pack-facts.ts";
+import { SurveySaysPackPreview } from "./survey-says/pack-preview.tsx";
 /** Rooms made before M3 have no gameId; they are Survey Says (registry.ts › LEGACY_GAME_ID). Not imported, so the server plugins stay out of the browser bundle. */
 const LEGACY_GAME_ID = "survey-says";
 
@@ -52,8 +55,8 @@ const openingPack = () => <LoadingScreen label="Opening the pack" />;
 const loadingAiHelper = () => <LoadingScreen variant="inline" label="Loading the AI helper" />;
 
 /**
- * Every game that takes packs, by game id: its pack builder, AI helper and
- * how its pack cards read. The Packs page lists these games in this order.
+ * Every game that takes packs, by game id: its pack builder, AI helper, how
+ * its pack cards read and its setup-screen preview. The Packs page lists these games in this order.
  * Editors and helpers are their own chunks, loaded when opened.
  */
 const PACK_TOOLS: Record<string, PackTools> = {
@@ -62,6 +65,7 @@ const PACK_TOOLS: Record<string, PackTools> = {
     Editor: dynamic(() => import("@/features/packs/pack-editor.tsx").then((m) => m.PackEditor), { loading: openingPack }),
     AiHelper: dynamic(() => import("@/features/packs/survey-says-ai-helper.tsx").then((m) => m.SurveySaysAiHelper), { loading: loadingAiHelper }),
     newPackHint: "Write your own questions, answers and survey counts.",
+    Preview: SurveySaysPackPreview,
   },
   "quiz-race": {
     describe: quizPackFacts,
@@ -76,6 +80,7 @@ const PACK_TOOLS: Record<string, PackTools> = {
     ),
     AiHelper: dynamic(() => import("./quiz/editor/quiz-ai-helper.tsx").then((m) => m.QuizAiHelper), { loading: loadingAiHelper }),
     newPackHint: "Write multiple-choice questions and mark the right answer.",
+    Preview: QuizPackPreview,
   },
   "guess-the-word": {
     describe: wordPackFacts,
@@ -90,6 +95,7 @@ const PACK_TOOLS: Record<string, PackTools> = {
     ),
     AiHelper: dynamic(() => import("./guess-the-word/editor/word-ai-helper.tsx").then((m) => m.WordAiHelper), { loading: loadingAiHelper }),
     newPackHint: "List words and phrases to describe or act out, one per line.",
+    Preview: WordPackPreview,
   },
 };
 

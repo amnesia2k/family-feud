@@ -15,7 +15,13 @@ export function GamesRules() {
       <h2 id="games-rules-title" className="font-display text-4xl font-bold text-balance">
         Rules for each game.
       </h2>
-      <p className="mt-2 max-w-2xl text-lg text-pretty text-muted">Each game has its own rules. Open them here, or from the game&apos;s setup screen when you host.</p>
+      <p className="mt-2 max-w-2xl text-lg text-pretty text-muted">
+        Each game has its own rules. Open them here, or from the game&apos;s setup screen when you host. To see how long each game runs and what it needs, browse{" "}
+        <Link href="/games" className="font-semibold text-brand underline-offset-4 hover:underline">
+          every game
+        </Link>
+        .
+      </p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GAMES.map((game) => {
           const team = TEAM_STYLE[game.slot];

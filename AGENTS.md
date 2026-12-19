@@ -107,7 +107,7 @@ the guide for the stack you are touching.
     else's name; Describe and Charades modes, the word only ever on the
     clue giver's phone). Packs are per game but share one Packs page: the server lists them with
     `packs.listAll`, and the page reaches each game's pack builder, AI helper
-    and card facts through `packToolsFor` (`src/games/client-registry.tsx`,
+    and card facts (and setup screens its pack `Preview`) through `packToolsFor` (`src/games/client-registry.tsx`,
     type in `src/platform/pack-tools.ts`). Quiz games share one pack format and scoring in
     `src/games/quiz/` (Live Trivia will reuse it); a game reaches it through
     its own plugin, never through another game.

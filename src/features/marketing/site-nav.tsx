@@ -4,7 +4,7 @@ import { ModeToggle } from "@/features/theme/mode-toggle.tsx";
 import { PartyDeckLogo } from "./partydeck-logo.tsx";
 
 const LINKS = [
-  ["/#games", "Games"],
+  ["/games", "Games"],
   ["/#how-it-works", "How it works"],
   ["/how-to-play", "How to play"],
 ] as const;

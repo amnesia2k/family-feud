@@ -17,6 +17,7 @@ import { DEFAULT_RULES, type GameRules, packFitsRules, parseRules } from "@/game
 import { SURVEY_SAYS_ID } from "@/games/survey-says/plugin.ts";
 import { api } from "../../../convex/_generated/api";
 import { SkeletonGrid } from "@/components/ui/state-panels.tsx";
+import { PackPreviewButton } from "./pack-preview.tsx";
 import { Step, SummaryRow } from "./setup-parts.tsx";
 
 /** The host's last-used rules, remembered on this device. */
@@ -144,6 +145,11 @@ export function SurveySaysSetup() {
                 >
                   <SiteIcon name="plus" className="h-5 w-5" /> Write your own pack
                 </Link>
+              </div>
+            )}
+            {selected && (
+              <div className="flex justify-end">
+                <PackPreviewButton gameId={SURVEY_SAYS_ID} packId={selected.id} packName={selected.name} />
               </div>
             )}
             {selected?.detail.practice && <p className="text-sm text-muted">Practice counts are written for rehearsal, not taken from a real survey.</p>}

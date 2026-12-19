@@ -14,6 +14,7 @@ import { GameRulesButton } from "@/features/how-to-play/game-rules-button.tsx";
 import type { QuizPackDetail } from "@/games/quiz/types.ts";
 import { QUIZ_RACE_ID } from "@/games/quiz-race/plugin.ts";
 import { DEFAULT_SECONDS, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS, type Mode } from "@/games/quiz-race/types.ts";
+import { PackPreviewButton } from "./pack-preview.tsx";
 import { Step, SummaryRow } from "./setup-parts.tsx";
 import { QuizRaceOptions, type RaceToggles } from "./quiz-race-options.tsx";
 import type { PackSummary } from "@/platform/game-plugin.ts";
@@ -114,6 +115,11 @@ export function QuizRaceSetup() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+            {selected && (
+              <div className="flex justify-end">
+                <PackPreviewButton gameId={QUIZ_RACE_ID} packId={selected.id} packName={selected.name} />
               </div>
             )}
           </Step>

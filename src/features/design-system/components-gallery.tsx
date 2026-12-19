@@ -7,6 +7,7 @@ import { BrandKitSection, ColourSection, TypeSection } from "./token-sections.ts
 import { PhoneSections } from "./phone-sections.tsx";
 import { StageSections } from "./stage-sections.tsx";
 import { AvatarsSection } from "./avatar-sections.tsx";
+import { LibrarySection } from "./library-sections.tsx";
 import { ButtonsSection, FormsSection, GamePiecesSection, IdentitySection, MotionSection, TeamsSection } from "./component-sections.tsx";
 
 const SECTIONS = [
@@ -19,6 +20,7 @@ const SECTIONS = [
   ["game", "Game pieces"],
   ["forms", "Forms and empty states"],
   ["avatars", "Avatars"],
+  ["library", "Game library"],
   ["motion", "Motion"],
   ["stage", "Stage (TV)"],
   ["phone", "Phone"],
@@ -70,6 +72,7 @@ export function ComponentsGallery() {
         <GamePiecesSection />
         <FormsSection />
         <AvatarsSection />
+        <LibrarySection />
         <MotionSection />
         <StageSections />
         <PhoneSections />
