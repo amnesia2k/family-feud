@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/site";
 export const metadata: Metadata = pageMeta({
   title: "How PartyDeck Works: Host Party Games on Your TV",
   description:
-    "How a PartyDeck game night works: the big screen, the host's console and guests' phones, step by step, plus the full rules for each game, starting with Survey Says and Fast Money.",
+    "How a PartyDeck game night works: the big screen, the host's console and guests' phones, step by step, plus the full rules for Survey Says, Quiz Race and Guess the Word.",
   path: "/how-to-play",
 });
 

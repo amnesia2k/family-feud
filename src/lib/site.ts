@@ -7,7 +7,7 @@ import { isProduction, serverEnv } from "@/config/server-env.ts";
 export const SITE_NAME = "PartyDeck";
 
 export const SITE_DESCRIPTION =
-  "Party games for weddings, birthdays and office parties. Put the board on the TV, every team buzzes in from their phone, and you run the show. Start with Survey Says, the survey showdown with Fast Money. Free, no app needed.";
+  "Party games for weddings, birthdays and office parties. Put the board on the TV, every guest plays from their phone, and you run the show. Play Survey Says with Fast Money, the Quiz Race speed quiz, or Guess the Word charades. Free, no app needed.";
 
 export const SITE_KEYWORDS = [
   "PartyDeck",
@@ -25,6 +25,12 @@ export const SITE_KEYWORDS = [
   "youth group game",
   "church game night",
   "Fast Money",
+  "Quiz Race",
+  "party quiz game",
+  "live quiz with phones",
+  "Guess the Word",
+  "charades game online",
+  "describe the word game",
 ];
 
 /**

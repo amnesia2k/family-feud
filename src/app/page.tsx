@@ -10,7 +10,7 @@ import { SiteFooter } from "@/features/marketing/site-footer.tsx";
 import { SiteNav } from "@/features/marketing/site-nav.tsx";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, shareTags } from "@/lib/site";
 
-const TITLE = `${SITE_NAME}: Host a Game Night with Phone Buzzers`;
+const TITLE = `${SITE_NAME}: Host Party Games on the TV, Played from Phones`;
 
 export const metadata: Metadata = shareTags("/", TITLE, SITE_DESCRIPTION);
 

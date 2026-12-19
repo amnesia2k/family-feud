@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Chip } from "@/components/ui/chip.tsx";
 import { TeamShape } from "@/components/ui/team-shape.tsx";
 import { TEAM_STYLE } from "@/components/ui/team-palette.ts";
-import { GAMES } from "@/features/games/catalog.ts";
+import { COMING_GAMES, GAMES, LIVE_GAMES, nameList } from "@/features/games/catalog.ts";
 
-/** The games as a hand of cards: one to play tonight, more being dealt. */
+/** The games as a hand of cards: the live ones to play tonight, more being dealt. */
 export function GameDeck() {
   return (
     <section id="games" className="scroll-mt-8 px-5 py-20 sm:px-8" aria-labelledby="games-title">
@@ -16,7 +16,10 @@ export function GameDeck() {
               One room. A whole deck of games.
             </h2>
           </div>
-          <p className="max-w-md text-pretty text-muted">Start with Survey Says tonight. Quizzes, charades, drawing and confession games are joining the deck, all with the same join-by-QR flow.</p>
+          <p className="max-w-md text-pretty text-muted">
+            {nameList(LIVE_GAMES)} are ready to play tonight.
+            {COMING_GAMES.length > 0 && ` ${nameList(COMING_GAMES)} join the deck next.`} Every game uses the same join-by-QR flow.
+          </p>
         </div>
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
           {GAMES.map((game, i) => {

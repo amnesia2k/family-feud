@@ -1,8 +1,9 @@
 export const FAQS: [question: string, answer: string][] = [
-  ["What do we need to play?", "A laptop on the TV or projector for the board, your phone to run the game, and one phone per team as a buzzer."],
+  ["Which games can we play?", "Survey Says (two teams find the most popular answers, then Fast Money), Quiz Race (everyone answers on their phone, fastest right answers win) and Guess the Word (describe or act out the word on your phone while your team guesses). Never Have I Ever and Pictionary are next."],
+  ["What do we need to play?", "A laptop on the TV or projector for the board, your phone to run the game, and guests' phones: one per team in Survey Says, one each in Quiz Race and Guess the Word."],
   ["Do guests need an app or an account?", "No. They scan the QR code on the TV (or type the room code) and play in the browser."],
-  ["Can I write my own questions?", "Yes. Make question packs from the host screen: your questions, answers and survey counts, saved to your account."],
-  ["How many people can play?", "Survey Says is two teams, each with one buzzer phone, and as many people shouting answers as the room holds."],
+  ["Can I write my own questions?", "Yes. Every game has packs you can write yourself: survey questions and answers, quiz questions with pictures, or word lists. Import a list, or copy our prompt into any AI chat assistant and paste its reply back. Packs are saved to your account."],
+  ["How many people can play?", "Survey Says is two teams with one buzzer phone each, and as many people shouting answers as the room holds. Quiz Race and Guess the Word take up to 100 phones, solo or in teams."],
   ["Does it cost anything?", "Hosting is free right now."],
 ];
 

@@ -93,11 +93,11 @@ const STEPS: { title: string; body: ReactNode }[] = [
     title: "Guests join",
     body: (
       <>
-        They scan the QR on the screen, or go to <strong>/join</strong> and type the room code. Teams name themselves and pick an avatar.
+        They scan the QR on the screen, or go to <strong>/join</strong> and type the room code, then pick a name and an avatar. Depending on the game they claim a team&apos;s buzzer, play solo, or get dealt into even teams.
       </>
     ),
   },
-  { title: "Play", body: "You run each round from the console while the big screen plays it out. If a phone dies, release its slot and the team rejoins from another phone." },
+  { title: "Play", body: "You run each round from the console while the big screen plays it out. A phone that drops or reloads picks up where it left off." },
 ];
 
 /** A game night from sign-in to first buzz. */
@@ -131,10 +131,10 @@ const NEEDS = [
 ] as const;
 
 const TIPS = [
-  ["Can guests cheat by looking at their phones?", "No. Hidden answers never leave the server until they're revealed, so neither the big screen nor the phones have them to show."],
-  ["Someone's phone died. Now what?", "Open the console's Teams card and release that team's phone. They rejoin from any other phone with the same room code."],
+  ["Can guests cheat by looking at their phones?", "No. Hidden answers never leave the server until they're revealed, so neither the big screen nor the phones have them to show. In Guess the Word the word goes to the clue giver's phone and nowhere else, not even your console."],
+  ["Someone's phone died. Now what?", "If it comes back, reopening the game link puts it right back in. In Survey Says, if the team needs another phone, open the console's Teams card and release that team's phone; they rejoin from any phone with the same room code."],
   ["Can we play over a video call?", "Yes. Share the board's browser tab on the call, and guests join with the room code on their own phones."],
-  ["Can I write my own questions?", "Yes. Make packs under Packs in the host area, or start from a built-in pack."],
+  ["Can I write my own questions?", "Yes. Under Packs in the host area, write survey questions, quizzes (with pictures) or word lists, import a list you already have, or copy our prompt into any AI chat assistant and paste its reply back. Or start from a built-in pack."],
   ["Can I change how it looks?", "In Settings, pick a palette and fonts. The board and every guest's phone follow your choice; light or dark mode is up to each device."],
 ] as const;
 

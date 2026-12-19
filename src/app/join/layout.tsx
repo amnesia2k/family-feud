@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/site";
 // (/join/[code]) override this with noindex.
 export const metadata: Metadata = pageMeta({
   title: "Join a Game",
-  description: "Joining a Survey Says game? Enter the room code from the big screen and your phone becomes your team's buzzer. No app or account needed.",
+  description: "Joining a party game? Enter the room code from the big screen and your phone becomes your buzzer, answer pad or clue card. No app or account needed.",
   path: "/join",
 });
 
