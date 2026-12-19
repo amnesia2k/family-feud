@@ -17,6 +17,7 @@ import { GUESS_THE_WORD_ID } from "@/games/guess-the-word/plugin.ts";
 import { DEFAULT_PASSES, DEFAULT_ROUNDS, DEFAULT_SECONDS, DEFAULT_TEAMS, MAX_ROUNDS, MAX_TEAMS, MIN_ROUNDS, MIN_TEAMS, type Mode, type WordPackDetail } from "@/games/guess-the-word/types.ts";
 import type { PackSummary } from "@/platform/game-plugin.ts";
 import { api } from "../../../convex/_generated/api";
+import { PackPreviewButton } from "./pack-preview.tsx";
 import { Step, SummaryRow } from "./setup-parts.tsx";
 
 const MODES: { value: Mode; title: string; hint: string }[] = [
@@ -127,6 +128,11 @@ export function GuessTheWordSetup() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+            {selected && (
+              <div className="flex justify-end">
+                <PackPreviewButton gameId={GUESS_THE_WORD_ID} packId={selected.id} packName={selected.name} />
               </div>
             )}
           </Step>
