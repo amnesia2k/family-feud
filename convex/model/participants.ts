@@ -11,9 +11,6 @@ export interface Participant extends PlayerRef {
   presenceId: string;
 }
 
-/** Prefix for phones that joined before participants existed (see schema: teamSessions). */
-const LEGACY_PREFIX = "legacy-";
-
 /** The phone a token belongs to in this room, or null if it holds no place here. */
 export async function participantForToken(ctx: QueryCtx, roomId: Id<"rooms">, token: string | undefined): Promise<Participant | null> {
   if (!token) return null;
@@ -22,32 +19,18 @@ export async function participantForToken(ctx: QueryCtx, roomId: Id<"rooms">, to
     .query("participants")
     .withIndex("by_room_and_token", (q) => q.eq("roomId", roomId).eq("tokenHash", tokenHash))
     .unique();
-  if (row) {
-    const seat = row.seat ?? null;
-    return { participantId: row._id, seat, name: row.name, avatar: row.avatar ?? null, presenceId: seat ?? row._id };
-  }
-  // A Survey Says phone that joined before M3 step 3. Remove with teamSessions.
-  const legacy = await ctx.db
-    .query("teamSessions")
-    .withIndex("by_room_and_token", (q) => q.eq("roomId", roomId).eq("tokenHash", tokenHash))
-    .unique();
-  if (!legacy) return null;
-  return { participantId: `${LEGACY_PREFIX}${legacy.team}`, seat: legacy.team, name: "", avatar: null, presenceId: legacy.team };
+  if (!row) return null;
+  const seat = row.seat ?? null;
+  return { participantId: row._id, seat, name: row.name, avatar: row.avatar ?? null, presenceId: seat ?? row._id };
 }
 
-/** Free a seat: every phone holding it (new or legacy) stops working at once. */
+/** Free a seat: every phone holding it stops working at once. */
 export async function removeSeatHolders(ctx: MutationCtx, roomId: Id<"rooms">, seat: string): Promise<void> {
   const holders = await ctx.db
     .query("participants")
     .withIndex("by_room_and_seat", (q) => q.eq("roomId", roomId).eq("seat", seat))
     .collect();
   for (const h of holders) await ctx.db.delete(h._id);
-  if (seat !== "A" && seat !== "B") return;
-  const legacy = await ctx.db
-    .query("teamSessions")
-    .withIndex("by_room_and_team", (q) => q.eq("roomId", roomId).eq("team", seat))
-    .collect();
-  for (const l of legacy) await ctx.db.delete(l._id);
 }
 
 /** How many player-mode phones a room has, to enforce the game's limit. */
