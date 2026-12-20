@@ -3,7 +3,8 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { use, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { use, useState, useSyncExternalStore } from "react";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { SiteIcon } from "@/components/site-icon";
 import { notify } from "@/components/toast.tsx";
@@ -53,23 +54,19 @@ export function EventConsole({ params }: { params: Promise<{ id: string }> }) {
 
 function Console({ data }: { data: HostEvent }) {
   const { event } = data;
+  const subtitle = event.ended
+    ? "This event has ended. The TV shows the final results, and no new guests or games can join. Reopen it if the party carries on."
+    : event.started
+      ? "The night is on. Run each game from its console; the event bar at the bottom moves everyone to the next one."
+      : "Build tonight's lineup, put the TV link up so guests can scan in, then start the event.";
   return (
     <>
-      <PageTitle
-        eyebrow={event.ended ? "Event · Ended" : "Event"}
-        title={event.name}
-        subtitle={
-          event.ended
-            ? "This event has ended. The TV shows the final results, and no new guests or games can join. Reopen it if the party carries on."
-            : "Guests join once with this code. Start each game from here and their phones follow along."
-        }
-        actions={<EndControl eventId={event.id} name={event.name} ended={event.ended} />}
-      />
+      <PageTitle eyebrow={event.ended ? "Event · Ended" : event.started ? "Event · Live" : "Event · Getting ready"} title={event.name} subtitle={subtitle} actions={<EndControl eventId={event.id} name={event.name} ended={event.ended} />} />
       <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
         <JoinPanel eventId={event.id} code={event.code} />
-        <ScreenPanel data={data} />
+        {event.started || event.ended ? <LivePanel data={data} /> : <StartPanel data={data} />}
       </div>
-      <GamesPanel data={data} />
+      <LineupPanel data={data} />
       <GuestsPanel data={data} />
     </>
   );
@@ -136,111 +133,219 @@ function JoinPanel({ eventId, code }: { eventId: string; code: string }) {
   );
 }
 
-const SCREENS: { screen: Screen; hint: string }[] = [
-  { screen: "welcome", hint: "The QR code and who has joined." },
-  { screen: "game", hint: "The board of the game on now." },
-  { screen: "break", hint: "A break card, with the standings so far." },
-  { screen: "results", hint: "The night's champion and the final board." },
+/** Before the night: what to do, and the button that starts it. */
+function StartPanel({ data }: { data: HostEvent }) {
+  const start = useMutation(api.events.start);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const upcoming = data.games.filter((g) => g.status === "upcoming");
+  const first = upcoming[0];
+
+  async function go() {
+    setBusy(true);
+    try {
+      const { roomId } = await start({ eventId: data.event.id });
+      notify.success("The event has started", { description: "The first game is on the TV and guests' phones are moving to it." });
+      router.push(`/host/${roomId}`);
+    } catch (e) {
+      notify.error(errorMessage(e, "Couldn't start the event."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="start-title" className="flex flex-col gap-4 rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-5">
+      <h2 id="start-title" className="font-display text-2xl font-bold">
+        Ready to start?
+      </h2>
+      <ol className="flex flex-col gap-2 text-pretty">
+        <Step done={data.games.length > 0}>Add tonight&apos;s games below: pick each game, its pack and its rules, then &ldquo;Add to event&rdquo;.</Step>
+        <Step done={data.standings.length > 0}>Open the TV link on the big screen. Guests scan the code and join with a name.</Step>
+        <Step done={false}>Start the event. The first game goes on the TV and every phone moves to it.</Step>
+      </ol>
+      <Button variant="accent" size="lg" className="self-start" disabled={!first} loading={busy} loadingLabel="Starting…" onClick={() => void go()} icon={<SiteIcon name="play" className="h-5 w-5" />}>
+        {first ? `Start event with ${first.gameName}` : "Add a game to start"}
+      </Button>
+    </section>
+  );
+}
+
+function Step({ done, children }: { done: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2">
+      <SiteIcon name={done ? "check" : "arrow"} className={`mt-1 h-4 w-4 shrink-0 ${done ? "text-brand" : "text-muted"}`} />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+const SCREENS: { screen: Exclude<Screen, "game">; label: string }[] = [
+  { screen: "welcome", label: "Welcome & QR" },
+  { screen: "break", label: "Break & standings" },
+  { screen: "results", label: "Final results" },
 ];
 
-function ScreenPanel({ data }: { data: HostEvent }) {
+/** During the night: the game on now, Next game, and the TV's in-between screens. */
+function LivePanel({ data }: { data: HostEvent }) {
   const setScreen = useMutation(api.events.setScreen);
+  const next = useMutation(api.events.next);
+  const router = useRouter();
   const { event } = data;
-  const hasGame = data.games.some((g) => g.current);
+  const current = data.games.find((g) => g.status === "current");
+  const upNext = data.games.find((g) => g.next);
 
-  async function show(screen: Screen) {
+  async function run(action: () => Promise<unknown>, done?: string) {
     try {
-      await setScreen({ eventId: event.id, screen });
+      await action();
+      if (done) notify.success(done);
     } catch (e) {
       notify.error(errorMessage(e, "Couldn't change the TV."));
     }
   }
 
+  async function goNext() {
+    try {
+      const { roomId } = await next({ eventId: event.id });
+      router.push(`/host/${roomId}`);
+    } catch (e) {
+      notify.error(errorMessage(e, "Couldn't move on."));
+    }
+  }
+
   return (
-    <section aria-labelledby="screen-title" className="flex flex-col gap-3 rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-5">
-      <h2 id="screen-title" className="font-display text-2xl font-bold">
-        On the TV
+    <section aria-labelledby="live-title" className="flex flex-col gap-4 rounded-[var(--radius-sheet)] border-2 border-line bg-paper p-5">
+      <h2 id="live-title" className="font-display text-2xl font-bold">
+        Now on
       </h2>
-      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What the TV shows">
-        {SCREENS.map(({ screen, hint }) => {
-          const on = event.screen === screen;
-          const disabled = (screen === "game" && !hasGame) || (event.ended && screen !== "results");
-          return (
-            <button
+      {current ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <RoomCode code={current.code} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl font-bold">{current.gameName}</p>
+            <p className="text-sm text-muted">{current.label}</p>
+          </div>
+          <Link href={`/host/${current.id}`} className={buttonClass("primary")}>
+            Open its console <SiteIcon name="arrow" className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : (
+        <p className="text-muted">No game is on.</p>
+      )}
+      {!event.ended && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="accent" disabled={!upNext} onClick={() => void goNext()} icon={<SiteIcon name="play" className="h-4 w-4" />}>
+            {upNext ? `Next game: ${upNext.gameName}` : "That was the last game"}
+          </Button>
+          {current && event.screen !== "game" && (
+            <Button variant="secondary" onClick={() => void run(() => setScreen({ eventId: event.id, screen: "game" }), "Back to the game")}>
+              Back to the game
+            </Button>
+          )}
+        </div>
+      )}
+      <div>
+        <p className="label mb-2">On the TV: {SCREEN_LABEL[event.screen]}</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Show on the TV">
+          {SCREENS.map(({ screen, label }) => (
+            <Button
               key={screen}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              disabled={disabled}
-              onClick={() => void show(screen)}
-              className={`flex flex-col items-start gap-1 rounded-[var(--radius-control)] border-2 p-3 text-left transition-colors disabled:opacity-50 ${on ? "border-brand bg-brand text-on-brand" : "border-line hover:border-brand"}`}
+              size="sm"
+              variant={event.screen === screen ? "primary" : "secondary"}
+              aria-pressed={event.screen === screen}
+              disabled={event.ended && screen !== "results"}
+              onClick={() => void run(() => setScreen({ eventId: event.id, screen }))}
             >
-              <span className="font-display text-lg font-bold">{SCREEN_LABEL[screen]}</span>
-              <span className={`text-sm ${on ? "" : "text-muted"}`}>{event.ended && screen !== "results" ? "Reopen the event first." : disabled ? "Start a game first." : hint}</span>
-            </button>
-          );
-        })}
+              {label}
+            </Button>
+          ))}
+        </div>
       </div>
-      <p className="text-sm text-muted">Starting a game puts it on the TV and moves every guest&apos;s phone to it.</p>
     </section>
   );
 }
 
-function GamesPanel({ data }: { data: HostEvent }) {
-  const setScreen = useMutation(api.events.setScreen);
-  const { event } = data;
+const STATUS_CHIP = { current: { tone: "brand", label: "On now" }, played: { tone: "success", label: "Played" }, upcoming: { tone: "neutral", label: "Waiting" } } as const;
 
-  async function putOn(roomId: Id<"rooms">) {
+/** Tonight's games in order: add, reorder, play one next, remove, or open one's console. */
+function LineupPanel({ data }: { data: HostEvent }) {
+  const move = useMutation(api.events.move);
+  const playNext = useMutation(api.events.playNext);
+  const removeGame = useMutation(api.events.removeGame);
+  const [confirm, dialog] = useConfirm();
+  const { event, games } = data;
+
+  async function run(action: () => Promise<unknown>, fallback: string) {
     try {
-      await setScreen({ eventId: event.id, screen: "game", roomId });
-      notify.success("On the TV now");
+      await action();
     } catch (e) {
-      notify.error(errorMessage(e, "Couldn't change the TV."));
+      notify.error(errorMessage(e, fallback));
     }
+  }
+
+  async function remove(id: Id<"rooms">, name: string) {
+    if (!(await confirm({ title: `Remove ${name}?`, body: "It comes out of tonight's lineup and its room is deleted.", confirmLabel: "Remove", tone: "danger" }))) return;
+    await run(() => removeGame({ eventId: event.id, roomId: id }), "Couldn't remove the game.");
   }
 
   return (
     <section aria-labelledby="games-title" className="flex flex-col gap-3">
       <h2 id="games-title" className="font-display text-2xl font-bold">
-        Tonight&apos;s games
+        Tonight&apos;s lineup
       </h2>
       {!event.ended && (
-      <div className="flex flex-wrap gap-2">
-        {LIVE_GAMES.map((g) => (
-          <Link key={g.id} href={`${g.setupHref}?event=${event.id}`} className={buttonClass("secondary", "sm")}>
-            <SiteIcon name="plus" className="h-4 w-4" /> {g.name}
-          </Link>
-        ))}
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-muted">Add a game:</span>
+          {LIVE_GAMES.map((g) => (
+            <Link key={g.id} href={`${g.setupHref}?event=${event.id}`} className={buttonClass("secondary", "sm")}>
+              <SiteIcon name="plus" className="h-4 w-4" /> {g.name}
+            </Link>
+          ))}
+        </div>
       )}
-      {data.games.length === 0 ? (
-        <EmptyState icon="game" title="No games yet" body="Pick a game above to set it up. It goes on the TV as soon as you start it." />
+      {games.length === 0 ? (
+        <EmptyState icon="game" title="No games yet" body="Pick a game above, choose its pack and rules, then press Add to event. Add as many as the night needs." />
       ) : (
         <ol className="flex flex-col gap-2">
-          {data.games.map((g) => (
-            <li key={g.id} className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border-2 bg-paper p-3 ${g.current ? "border-brand" : "border-line"}`}>
-              <RoomCode code={g.code} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-lg font-bold">{g.gameName}</p>
-                <p className="truncate text-sm text-muted">
-                  {g.label}
-                  {g.detail ? ` · ${g.detail}` : ""}
-                  {!g.scored && " · doesn't score at events"}
-                </p>
-              </div>
-              {g.current && <Chip tone="brand">On now</Chip>}
-              {!g.current && !event.ended && (
-                <Button variant="ghost" size="sm" onClick={() => void putOn(g.id)}>
-                  Put on TV
-                </Button>
-              )}
-              <Link href={`/host/${g.id}`} className={buttonClass("primary", "sm")}>
-                Console <SiteIcon name="arrow" className="h-4 w-4" />
-              </Link>
-            </li>
-          ))}
+          {games.map((g, i) => {
+            const chip = g.next && g.status === "upcoming" ? { tone: "accent" as const, label: "Up next" } : STATUS_CHIP[g.status];
+            return (
+              <li key={g.id} className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border-2 bg-paper p-3 ${g.status === "current" ? "border-brand" : "border-line"}`}>
+                <span className="w-6 text-center font-display text-xl font-bold text-muted tabular">{i + 1}</span>
+                {!event.ended && (
+                  <span className="flex flex-col">
+                    <button type="button" className="rounded px-1 text-muted hover:text-brand disabled:opacity-30" disabled={i === 0} onClick={() => void run(() => move({ eventId: event.id, roomId: g.id, by: -1 }), "Couldn't move it.")} aria-label={`Move ${g.gameName} earlier`}>
+                      ▲
+                    </button>
+                    <button type="button" className="rounded px-1 text-muted hover:text-brand disabled:opacity-30" disabled={i === games.length - 1} onClick={() => void run(() => move({ eventId: event.id, roomId: g.id, by: 1 }), "Couldn't move it.")} aria-label={`Move ${g.gameName} later`}>
+                      ▼
+                    </button>
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-lg font-bold">{g.gameName}</p>
+                  <p className="truncate text-sm text-muted">
+                    {g.detail || g.label}
+                    {!g.scored && " · doesn't score at events"}
+                  </p>
+                </div>
+                <Chip tone={chip.tone}>{chip.label}</Chip>
+                {event.started && !event.ended && g.status === "upcoming" && !g.next && (
+                  <Button variant="ghost" size="sm" onClick={() => void run(() => playNext({ eventId: event.id, roomId: g.id }), "Couldn't move it.")}>
+                    Play next
+                  </Button>
+                )}
+                {g.status === "upcoming" && g.phase === "lobby" && !event.ended && (
+                  <Button variant="ghost" size="sm" onClick={() => void remove(g.id, g.gameName)} aria-label={`Remove ${g.gameName}`} icon={<SiteIcon name="trash" className="h-4 w-4" />} />
+                )}
+                <Link href={`/host/${g.id}`} className={buttonClass(g.status === "current" ? "primary" : "secondary", "sm")}>
+                  {g.status === "upcoming" ? "Settings" : "Console"} <SiteIcon name="arrow" className="h-4 w-4" />
+                </Link>
+              </li>
+            );
+          })}
         </ol>
       )}
+      {dialog}
     </section>
   );
 }

@@ -69,6 +69,10 @@ export default defineSchema({
     screen: v.optional(v.union(v.literal("welcome"), v.literal("game"), v.literal("break"), v.literal("results"))),
     /** Event Mode only: the game on now (or last), which guests' phones follow. */
     currentRoomId: v.optional(v.id("rooms")),
+    /** Event Mode only: the night's games in running order. Older events have none: their games run in the order they were made. */
+    lineup: v.optional(v.array(v.id("rooms"))),
+    /** Event Mode only: when the host started the night (the first game went on). */
+    startedAt: v.optional(v.number()),
     /** Event Mode only: when the host ended it. No new guests or games after that; the TV shows the results. */
     endedAt: v.optional(v.number()),
   })

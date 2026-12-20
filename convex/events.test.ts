@@ -47,11 +47,16 @@ describe("event mode", () => {
     await expect(t.mutation(api.events.join, { code: "NOPE1", name: "Bo" })).rejects.toThrow(/No event/);
   });
 
-  test("a new game becomes the one on now, and a guest joins it with their event token", async () => {
+  test("a game added to the event waits in the lineup; Start puts it on, and a guest joins it with their event token", async () => {
     const { t, host, eventId, code, guests } = await eventWithGuests(["Ada"]);
     const [ada] = guests;
     const { roomId, code: roomCode } = await host.mutation(api.rooms.create, { gameId: "quiz-race", packId: "quiz-naija", eventId });
+    const waiting = await t.query(api.events.guest, { code, token: ada.token });
+    if (waiting.status !== "ok") throw new Error(waiting.status);
+    expect(waiting.event).toMatchObject({ screen: "welcome", started: false });
+    expect(waiting.current).toBeNull();
 
+    expect(await host.mutation(api.events.start, { eventId })).toEqual({ roomId });
     const phone = await t.query(api.events.guest, { code, token: ada.token });
     if (phone.status !== "ok") throw new Error(phone.status);
     expect(phone.event.screen).toBe("game");
@@ -120,5 +125,40 @@ describe("event mode", () => {
     await host.mutation(api.events.reopen, { eventId });
     expect((await host.query(api.events.mine, {}))[0]).toMatchObject({ ended: false, screen: "break" });
     expect((await t.mutation(api.events.join, { code, name: "Bo" })).ok).toBe(true);
+  });
+
+  test("the lineup runs in order, can be reordered, and Next game skips what's been played", async () => {
+    const { t, host, eventId } = await eventWithGuests([]);
+    await expect(host.mutation(api.events.start, { eventId })).rejects.toThrow(/Add a game/);
+    const add = async () => (await host.mutation(api.rooms.create, { gameId: "quiz-race", packId: "quiz-naija", eventId })).roomId;
+    const [a, b, c] = [await add(), await add(), await add()];
+    const order = async () => {
+      const r = await host.query(api.events.hostEvent, { eventId });
+      if (r.status !== "ok") throw new Error(r.status);
+      return r.games.map((g) => [g.id, g.status]);
+    };
+    expect(await order()).toEqual([[a, "upcoming"], [b, "upcoming"], [c, "upcoming"]]);
+
+    await host.mutation(api.events.move, { eventId, roomId: c, by: -1 });
+    expect((await order()).map(([id]) => id)).toEqual([a, c, b]);
+
+    await host.mutation(api.events.start, { eventId });
+    // "Play this one next": b jumps straight after the game on now.
+    await host.mutation(api.events.playNext, { eventId, roomId: b });
+    expect(await order()).toEqual([[a, "current"], [b, "upcoming"], [c, "upcoming"]]);
+    const bar = await host.query(api.events.bar, { eventId });
+    expect(bar).toMatchObject({ position: 1, total: 3, current: { roomId: a }, next: { roomId: b } });
+
+    // c is finished already (say, played early from the console): Next skips it at the end.
+    await finishQuiz(t, c, {});
+    expect(await host.mutation(api.events.next, { eventId })).toEqual({ roomId: b });
+    await expect(host.mutation(api.events.next, { eventId })).rejects.toThrow(/last game/);
+
+    // A game on now or already played can't be removed; an unplayed one can.
+    await expect(host.mutation(api.events.removeGame, { eventId, roomId: b })).rejects.toThrow(/on now/);
+    await expect(host.mutation(api.events.removeGame, { eventId, roomId: c })).rejects.toThrow(/played/);
+    const d = await add();
+    await host.mutation(api.events.removeGame, { eventId, roomId: d });
+    expect((await order()).map(([id]) => id)).toEqual([a, b, c]);
   });
 });

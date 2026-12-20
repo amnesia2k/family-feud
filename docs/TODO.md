@@ -153,7 +153,7 @@ break and results screens, and a leaderboard from finished games' places
 - [x] Event leaderboard; games without `placings` simply don't score
 - [x] Host controls: what the TV shows, put any earlier game back up, remove a guest, end and reopen the event
 - [ ] Event branding beyond the host's look (cover image, colours per event)
-- [ ] Planned, reorderable game sequence (games are added as the night goes for now)
+- [x] Planned, reorderable lineup: games are set up and added first, then Start event and Next game run them in order (with "play next")
 - [ ] Scoring off / custom points per event
 - [ ] End-of-event summary page to share afterwards
 

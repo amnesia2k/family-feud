@@ -12,12 +12,16 @@ import {
   eventRooms,
   eventStandings,
   guestForToken,
+  isFinished,
+  lineupRooms,
+  nextInLineup,
   ownedEvent,
   requireOwnedEvent,
   unusedJoinCode,
   type EventDoc,
 } from "./model/events";
 import { roomLook } from "./model/look";
+import { deleteRoomChildren, type RoomDoc } from "./model/rooms";
 import { countEvent } from "./model/metrics";
 import { newToken, sha256Hex } from "./model/tokens";
 import { currentUser, ensureUser } from "./model/users";
@@ -78,11 +82,13 @@ export const hostEvent = query({
     const event = await ownedEvent(ctx, eventId);
     if (!event?.code) return { status: "notFound" as const };
     const guests = await eventGuests(ctx, event._id);
-    const rooms = await eventRooms(ctx, event._id);
-    const games = rooms.flatMap((room) => {
+    const lineup = await lineupRooms(ctx, event);
+    const next = nextInLineup(lineup, event.currentRoomId);
+    const games = lineup.flatMap((room) => {
       const game = findGame(room.gameId ?? LEGACY_GAME_ID);
       if (!game) return [];
-      return [{ id: room._id, code: room.code, gameId: game.id, gameName: game.name, current: room._id === event.currentRoomId, scored: !!game.placings, ...game.summary(room.state) }];
+      const status = room._id === event.currentRoomId ? ("current" as const) : isFinished(room) ? ("played" as const) : ("upcoming" as const);
+      return [{ id: room._id, code: room.code, gameId: game.id, gameName: game.name, status, next: room._id === next?._id, scored: !!game.placings, ...game.summary(room.state) }];
     });
     return {
       status: "ok" as const,
@@ -92,6 +98,93 @@ export const hostEvent = query({
       guestCap: EVENT_GUEST_MAX,
       look: await roomLook(ctx, event),
     };
+  },
+});
+
+/** The event bar on a game's console: where the night is, and what "Next game" leads to. */
+export const bar = query({
+  args: { eventId: v.string() },
+  handler: async (ctx, { eventId }) => {
+    const event = await ownedEvent(ctx, eventId);
+    if (!event?.code) return null;
+    const lineup = await lineupRooms(ctx, event);
+    const at = lineup.findIndex((r) => r._id === event.currentRoomId);
+    const next = nextInLineup(lineup, event.currentRoomId);
+    return { event: eventCard(event), position: at + 1, total: lineup.length, current: at >= 0 ? lineupCard(lineup[at]) : null, next: next ? lineupCard(next) : null };
+  },
+});
+
+/** Start the night: the first game of the lineup goes on the TV and every guest's phone moves to it. */
+export const start = mutation({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, { eventId }) => {
+    const event = await requireOpenEvent(ctx, eventId);
+    const first = nextInLineup(await lineupRooms(ctx, event), undefined);
+    if (!first) fail(ErrorCode.invalidInput, "Add a game to the lineup first.");
+    const now = Date.now();
+    await ctx.db.patch(event._id, { startedAt: event.startedAt ?? now, currentRoomId: first._id, screen: "game", updatedAt: now });
+    return { roomId: first._id };
+  },
+});
+
+/** "Next game": the next unplayed game of the lineup goes on. */
+export const next = mutation({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, { eventId }) => {
+    const event = await requireOpenEvent(ctx, eventId);
+    const following = nextInLineup(await lineupRooms(ctx, event), event.currentRoomId);
+    if (!following) fail(ErrorCode.invalidInput, "That was the last game. Show the results or add another game.");
+    const now = Date.now();
+    await ctx.db.patch(event._id, { startedAt: event.startedAt ?? now, currentRoomId: following._id, screen: "game", updatedAt: now });
+    return { roomId: following._id };
+  },
+});
+
+/** "Play this one next": moves a game straight after the one on now. */
+export const playNext = mutation({
+  args: { eventId: v.id("events"), roomId: v.id("rooms") },
+  handler: async (ctx, { eventId, roomId }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    const ids = (await lineupRooms(ctx, event)).map((r) => r._id);
+    if (!ids.includes(roomId)) fail(ErrorCode.roomNotFound, "That game isn't part of this event.");
+    if (roomId === event.currentRoomId) return;
+    const rest = ids.filter((id) => id !== roomId);
+    const at = event.currentRoomId ? rest.indexOf(event.currentRoomId) + 1 : 0;
+    await ctx.db.patch(event._id, { lineup: [...rest.slice(0, at), roomId, ...rest.slice(at)], updatedAt: Date.now() });
+  },
+});
+
+/** Move a game one place earlier (-1) or later (1) in the lineup. */
+export const move = mutation({
+  args: { eventId: v.id("events"), roomId: v.id("rooms"), by: v.union(v.literal(-1), v.literal(1)) },
+  handler: async (ctx, { eventId, roomId, by }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    const ids = (await lineupRooms(ctx, event)).map((r) => r._id);
+    const at = ids.indexOf(roomId);
+    if (at < 0) fail(ErrorCode.roomNotFound, "That game isn't part of this event.");
+    const to = at + by;
+    if (to < 0 || to >= ids.length) return;
+    [ids[at], ids[to]] = [ids[to], ids[at]];
+    await ctx.db.patch(event._id, { lineup: ids, updatedAt: Date.now() });
+  },
+});
+
+/** Phones and records a removed game can have: its lobby only, so a small budget always finishes. */
+const REMOVE_BUDGET = 400;
+
+/** Take a game out of the lineup. Only one that hasn't started: a played game's places count on the board. */
+export const removeGame = mutation({
+  args: { eventId: v.id("events"), roomId: v.id("rooms") },
+  handler: async (ctx, { eventId, roomId }) => {
+    const event = await requireOwnedEvent(ctx, eventId);
+    const room = await ctx.db.get(roomId);
+    if (!room || room.eventId !== event._id) fail(ErrorCode.roomNotFound, "That game isn't part of this event.");
+    if (room._id === event.currentRoomId) fail(ErrorCode.invalidInput, "That game is on now. Move on to another first.");
+    if (findGame(room.gameId ?? LEGACY_GAME_ID)?.summary(room.state).phase !== "lobby") fail(ErrorCode.invalidInput, "That game has been played, so it stays on the board.");
+    const ids = (await lineupRooms(ctx, event)).map((r) => r._id).filter((id) => id !== roomId);
+    await deleteRoomChildren(ctx, roomId, REMOVE_BUDGET);
+    await ctx.db.delete(roomId);
+    await ctx.db.patch(event._id, { lineup: ids, updatedAt: Date.now() });
   },
 });
 
@@ -241,11 +334,24 @@ export const display = query({
       board: standings.slice(0, BOARD_ROWS),
       guests: guests.slice(-BOARD_ROWS * 3).map((g) => ({ name: g.name, avatar: g.avatar ?? null })),
       guestCount: guests.length,
-      gamesPlayed: (await eventRooms(ctx, event._id)).filter((r) => findGame(r.gameId ?? LEGACY_GAME_ID)?.summary(r.state).phase === "finished").length,
+      gamesPlayed: (await eventRooms(ctx, event._id)).filter(isFinished).length,
+      /** Tonight's games in order, for the welcome screen. */
+      lineup: (await lineupRooms(ctx, event)).map((r) => lineupCard(r).gameName),
       look: await roomLook(ctx, event),
     };
   },
 });
+
+/** The owner's Event Mode event, still running (not ended). */
+async function requireOpenEvent(ctx: QueryCtx, eventId: Id<"events">): Promise<EventDoc> {
+  const event = await requireOwnedEvent(ctx, eventId);
+  if (event.endedAt) fail(ErrorCode.invalidInput, "This event has ended. Reopen it first.");
+  return event;
+}
+
+function lineupCard(room: RoomDoc) {
+  return { roomId: room._id, code: room.code, gameName: findGame(room.gameId ?? LEGACY_GAME_ID)?.name ?? "Game" };
+}
 
 function eventCard(event: EventDoc) {
   return {
@@ -254,6 +360,8 @@ function eventCard(event: EventDoc) {
     code: event.code!,
     screen: event.screen ?? ("welcome" as const),
     currentRoomId: event.currentRoomId ?? null,
+    // Older events never pressed Start: one with a game on counts as started.
+    started: !!event.startedAt || !!event.currentRoomId,
     ended: !!event.endedAt,
   };
 }

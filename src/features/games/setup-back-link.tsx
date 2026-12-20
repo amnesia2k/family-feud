@@ -32,3 +32,30 @@ export function SetupBackLink() {
     </Link>
   );
 }
+
+/**
+ * What a setup page's main button does: on its own it creates a room and opens
+ * its console; opened from an event it adds the game to the event's lineup
+ * (it waits in its lobby until the host puts it on) and goes back to the event.
+ */
+export function useSetupTarget() {
+  const eventId = useSetupEventId();
+  if (!eventId) {
+    return {
+      label: "Create room",
+      busyLabel: "Creating…",
+      hint: "You'll get a room code and a QR for the TV.",
+      loading: "Creating your room…",
+      success: (code: string) => `Room ${code} is ready`,
+      hrefAfter: (roomId: string) => `/host/${roomId}`,
+    };
+  }
+  return {
+    label: "Add to event",
+    busyLabel: "Adding…",
+    hint: "It joins the event's lineup and waits there until you put it on.",
+    loading: "Adding it to the event…",
+    success: () => "Added to the lineup",
+    hrefAfter: () => `/host/events/${eventId}`,
+  };
+}

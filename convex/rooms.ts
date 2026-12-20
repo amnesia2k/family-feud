@@ -11,7 +11,7 @@ import { currentUser, ensureUser } from "./model/users";
 import { actionIdArg, isValidActionId } from "./model/validators";
 import { roomLook } from "./model/look";
 import { hasExpired } from "../src/platform/deadline.ts";
-import { eventForNewRoom, followNewRoom, unusedJoinCode } from "./model/events";
+import { addToLineup, eventForNewRoom, unusedJoinCode } from "./model/events";
 import { countEvent } from "./model/metrics";
 
 // Rooms for every game. Nothing here names a game: each room's plugin
@@ -66,7 +66,7 @@ export const create = mutation({
     });
     const state = game.create({ roomId, code, settings: parsed.data, pack, now });
     await ctx.db.patch(roomId, { state, revision: game.revision(state) });
-    await followNewRoom(ctx, eventId, roomId);
+    await addToLineup(ctx, eventId, roomId);
     await countEvent(ctx, `rooms.created.${game.id}`, now);
     return { roomId, code, eventId };
   },

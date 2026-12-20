@@ -21,7 +21,7 @@ instead, because a rejected move is normal play.
 
 | Function | Kind | Who can call | What it does |
 |---|---|---|---|
-| `create` | mutation | Host | Start a new game of `gameId` from a pack (built-in or the host's own), inside an event; in an Event Mode event it becomes the game on now |
+| `create` | mutation | Host | Start a new game of `gameId` from a pack (built-in or the host's own), inside an event; in an Event Mode event it joins the end of the lineup and waits in its lobby |
 | `mine` | query | Host | The host's recent games, newest first |
 | `page` | query | Host | Every room the host made, a page at a time (My Rooms) |
 | `hostRoom` | query | Room host | Everything the host console shows, hidden answers included (and its Event Mode event, if any); others get a status, not data |
@@ -49,6 +49,12 @@ Event Mode: one join code for a night of games, and one leaderboard.
 | `create` | mutation | Host | Start an Event Mode event with its own join code |
 | `mine` | query | Host | The host's Event Mode events, newest first |
 | `hostEvent` | query | Event host | The event console: games, standings, TV screen; others get a status |
+| `bar` | query | Event host | The event bar on a game console: game N of M, what's on, what's next |
+| `start` | mutation | Event host | Start the night: the first unplayed lineup game goes on |
+| `next` | mutation | Event host | Next game: the next unplayed lineup game goes on |
+| `playNext` | mutation | Event host | Move a game straight after the one on now |
+| `move` | mutation | Event host | Move a game one place earlier or later in the lineup |
+| `removeGame` | mutation | Event host | Take an unplayed game out of the lineup (deletes its room) |
 | `setScreen` | mutation | Event host | What the TV shows (welcome, game, break, results), optionally which game |
 | `end` | mutation | Event host | End the event: the TV shows the results, no new guests or games |
 | `reopen` | mutation | Event host | Reopen an ended event |
