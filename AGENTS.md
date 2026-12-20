@@ -108,8 +108,10 @@ the guide for the stack you are touching.
     clue giver's phone). **Event Mode** (`convex/events.ts`,
     `src/features/events/`): an event with a `code` is a night of games.
     Guests join it once (`eventGuests`) and keep one token; a game's join
-    reuses it, so its participant row points at the guest. Phones and the
-    event TV follow `events.currentRoomId`/`screen`. The leaderboard comes
+    reuses it, so its participant row points at the guest. Games are set up
+    ahead into `events.lineup` (rooms waiting in their lobby); Start event and
+    Next game move `events.currentRoomId`, which phones and the event TV
+    follow, and every game console in the event carries the event bar. The leaderboard comes
     from each finished game's optional `placings` (3/2/1 points,
     `src/platform/event-scoring.ts`); a game without it doesn't score.
     Packs are per game but share one Packs page: the server lists them with

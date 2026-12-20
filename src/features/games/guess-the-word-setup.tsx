@@ -1,6 +1,6 @@
 "use client";
 
-import { SetupBackLink } from "./setup-back-link.tsx";
+import { SetupBackLink, useSetupTarget } from "./setup-back-link.tsx";
 import { useCreateRoom } from "./use-create-room.ts";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -40,6 +40,7 @@ const ROUND_COUNTS = Array.from({ length: MAX_ROUNDS - MIN_ROUNDS + 1 }, (_, i) 
 /** Guess the Word setup: pick a word pack, a mode and how the turns run, then open the room. */
 export function GuessTheWordSetup() {
   const router = useRouter();
+  const target = useSetupTarget();
   // The server re-parses every pack with the word format, so the detail cast is safe.
   const packs = useQuery(api.packs.list, { gameId: GUESS_THE_WORD_ID }) as PackSummary<WordPackDetail>[] | undefined;
   const createRoom = useCreateRoom();
@@ -60,11 +61,11 @@ export function GuessTheWordSetup() {
     setBusy(true);
     try {
       const r = await notify.promise(createRoom({ gameId: GUESS_THE_WORD_ID, packId, settings: { mode, teams, seconds, rounds, passes }}), {
-        loading: "Creating your room…",
-        success: (res) => `Room ${res.code} is ready`,
+        loading: target.loading,
+        success: (res) => target.success(res.code),
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
       });
-      router.push(`/host/${r.roomId}`);
+      router.push(target.hrefAfter(r.roomId));
     } catch {
       // The toast already explains it.
       setBusy(false);
@@ -164,10 +165,10 @@ export function GuessTheWordSetup() {
             <SummaryRow label="Passes">{passes === null ? "No limit" : passes === 0 ? "No passing" : `${passes} a turn`}</SummaryRow>
             <SummaryRow label="Players">Up to 100, each on their own phone</SummaryRow>
           </dl>
-          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel="Creating…" disabled={!packId} icon={<SiteIcon name="play" className="h-5 w-5" />}>
-            Create room
+          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel={target.busyLabel} disabled={!packId} icon={<SiteIcon name="play" className="h-5 w-5" />}>
+            {target.label}
           </Button>
-          <p className="text-center text-xs opacity-75">You&apos;ll get a room code and a QR for the TV.</p>
+          <p className="text-center text-xs opacity-75">{target.hint}</p>
         </aside>
       </form>
     </AppShell>

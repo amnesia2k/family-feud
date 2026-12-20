@@ -1,6 +1,6 @@
 "use client";
 
-import { SetupBackLink } from "./setup-back-link.tsx";
+import { SetupBackLink, useSetupTarget } from "./setup-back-link.tsx";
 import { useCreateRoom } from "./use-create-room.ts";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -29,6 +29,7 @@ const SECONDS_HINT: Record<(typeof SECONDS_CHOICES)[number], string> = { 10: "Qu
 /** Quiz Race setup: pick a pack and an answer time, then open the room. */
 export function QuizRaceSetup() {
   const router = useRouter();
+  const target = useSetupTarget();
   // The server re-parses every pack with the quiz format, so the detail cast is safe.
   const packs = useQuery(api.packs.list, { gameId: QUIZ_RACE_ID }) as PackSummary<QuizPackDetail>[] | undefined;
   const createRoom = useCreateRoom();
@@ -47,11 +48,11 @@ export function QuizRaceSetup() {
     setBusy(true);
     try {
       const r = await notify.promise(createRoom({ gameId: QUIZ_RACE_ID, packId, settings: { seconds, mode, teams, ...toggles }}), {
-        loading: "Creating your room…",
-        success: (res) => `Room ${res.code} is ready`,
+        loading: target.loading,
+        success: (res) => target.success(res.code),
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
       });
-      router.push(`/host/${r.roomId}`);
+      router.push(target.hrefAfter(r.roomId));
     } catch {
       // The toast already explains it.
       setBusy(false);
@@ -158,10 +159,10 @@ export function QuizRaceSetup() {
             <SummaryRow label="Extras">{extrasLine(toggles)}</SummaryRow>
             <SummaryRow label="Players">Up to 100, each on their own phone</SummaryRow>
           </dl>
-          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel="Creating…" disabled={!packId} icon={<SiteIcon name="play" className="h-5 w-5" />}>
-            Create room
+          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel={target.busyLabel} disabled={!packId} icon={<SiteIcon name="play" className="h-5 w-5" />}>
+            {target.label}
           </Button>
-          <p className="text-center text-xs opacity-75">You&apos;ll get a room code and a QR for the TV.</p>
+          <p className="text-center text-xs opacity-75">{target.hint}</p>
         </aside>
       </form>
     </AppShell>

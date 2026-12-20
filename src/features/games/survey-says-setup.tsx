@@ -1,6 +1,6 @@
 "use client";
 
-import { SetupBackLink } from "./setup-back-link.tsx";
+import { SetupBackLink, useSetupTarget } from "./setup-back-link.tsx";
 import { useCreateRoom } from "./use-create-room.ts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,6 +46,7 @@ function savedRules(raw: string | null): GameRules | null {
 /** Survey Says setup: choose a pack, name a prize, pick the rules, open the room. */
 export function SurveySaysSetup() {
   const router = useRouter();
+  const target = useSetupTarget();
   const packs = useSurveySaysPacks();
   const createRoom = useCreateRoom();
   const [chosenPack, setChosenPack] = useState("");
@@ -65,8 +66,8 @@ export function SurveySaysSetup() {
     setBusy(true);
     try {
       const r = await notify.promise(createRoom({ gameId: SURVEY_SAYS_ID, packId, settings: { prize, rules }}), {
-        loading: "Creating your room…",
-        success: (res) => `Room ${res.code} is ready`,
+        loading: target.loading,
+        success: (res) => target.success(res.code),
         error: (err) => errorMessage(err, "Couldn't create the room. Check the connection and try again."),
       });
       try {
@@ -74,7 +75,7 @@ export function SurveySaysSetup() {
       } catch {
         /* storage unavailable */
       }
-      router.push(`/host/${r.roomId}`);
+      router.push(target.hrefAfter(r.roomId));
     } catch {
       // The toast already explains it.
       setBusy(false);
@@ -173,10 +174,10 @@ export function SurveySaysSetup() {
             <SummaryRow label="Rules">{rulesSummary(rules)}</SummaryRow>
           </dl>
           {misfit && <p className="rounded-[var(--radius-control)] bg-strike/20 p-3 text-sm">{misfit}</p>}
-          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel="Creating…" disabled={!packId || !!misfit} icon={<SiteIcon name="play" className="h-5 w-5" />}>
-            Create room
+          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy} loadingLabel={target.busyLabel} disabled={!packId || !!misfit} icon={<SiteIcon name="play" className="h-5 w-5" />}>
+            {target.label}
           </Button>
-          <p className="text-center text-xs opacity-75">You&apos;ll get a room code and a QR for the TV.</p>
+          <p className="text-center text-xs opacity-75">{target.hint}</p>
         </aside>
       </form>
     </AppShell>

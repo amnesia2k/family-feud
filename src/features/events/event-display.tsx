@@ -63,6 +63,12 @@ function Welcome({ board }: { board: EventBoard }) {
           {onBreak ? "The next game starts soon. New here? Scan to join." : "Join once on your phone and play every game tonight. Every win adds to the leaderboard."}
         </p>
         <RoomCode code={board.event.code} size="tv" />
+        {!onBreak && board.lineup.length > 0 && (
+          <p className="font-display text-[3vh] font-bold">
+            <span className="text-on-scene/60">Tonight: </span>
+            {board.lineup.join(" · ")}
+          </p>
+        )}
         {scored ? <Standings rows={board.board.slice(0, 5)} /> : <Crowd guests={board.guests} />}
       </div>
     </div>

@@ -2,6 +2,7 @@ import { findGame, LEGACY_GAME_ID } from "../../src/games/registry.ts";
 import { eventPoints, type ScoredGame } from "../../src/platform/event-scoring.ts";
 import { rankScores } from "../../src/platform/leaderboard.ts";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { RoomDoc } from "./rooms";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { ErrorCode, fail } from "./errors";
 import { currentUser } from "./users";
@@ -45,12 +46,37 @@ export async function eventForNewRoom(
 }
 
 /**
- * A new game at an Event Mode event becomes the one on now: guests' phones
- * move to it and the TV switches to its board.
+ * A game set up for an Event Mode event joins the end of its lineup, waiting
+ * in its lobby until the host puts it on ("Start event", "Next game").
  */
-export async function followNewRoom(ctx: MutationCtx, eventId: Id<"events">, roomId: Id<"rooms">): Promise<void> {
+export async function addToLineup(ctx: MutationCtx, eventId: Id<"events">, roomId: Id<"rooms">): Promise<void> {
   const event = await ctx.db.get(eventId);
-  if (event?.code) await ctx.db.patch(eventId, { currentRoomId: roomId, screen: "game" });
+  if (!event?.code) return;
+  const before = event.lineup ?? (await eventRooms(ctx, eventId)).map((r) => r._id).filter((id) => id !== roomId);
+  await ctx.db.patch(eventId, { lineup: [...before, roomId] });
+}
+
+/**
+ * The event's games in running order: the saved lineup, then any game of the
+ * event it doesn't list (older events, which had no lineup), oldest first.
+ */
+export async function lineupRooms(ctx: QueryCtx, event: EventDoc): Promise<RoomDoc[]> {
+  const rooms = await eventRooms(ctx, event._id);
+  const byId = new Map(rooms.map((r) => [r._id as string, r]));
+  const listed = (event.lineup ?? []).flatMap((id) => byId.get(id) ?? []);
+  const listedIds = new Set(listed.map((r) => r._id as string));
+  return [...listed, ...rooms.filter((r) => !listedIds.has(r._id))];
+}
+
+/** Whether a game has reached its end screen. */
+export function isFinished(room: RoomDoc): boolean {
+  return findGame(room.gameId ?? LEGACY_GAME_ID)?.summary(room.state).phase === "finished";
+}
+
+/** The game "Next game" moves to: the first one after the current that hasn't been played, or null at the end. */
+export function nextInLineup(lineup: RoomDoc[], currentId: Id<"rooms"> | undefined): RoomDoc | null {
+  const from = currentId ? lineup.findIndex((r) => r._id === currentId) + 1 : 0;
+  return lineup.slice(from).find((r) => !isFinished(r)) ?? null;
 }
 
 /**
